@@ -118,3 +118,10 @@ Direction: dark futuristic interface, cyan and purple accents, gold for medals, 
 - Leaderboards use raw records; filters change rank, never division
 - Medals are cosmetic only and cannot buy ranking power
 - English and Korean from the first screen
+
+## Branches
+
+- Feature branch `feat/<issue>-<slug>`, cut from `dev`.
+- Open a PR into `dev`; CI (`flutter analyze` + `flutter test`) must pass.
+- `dev` is merged into `master` on release.
+- No direct pushes to `dev` or `master`.

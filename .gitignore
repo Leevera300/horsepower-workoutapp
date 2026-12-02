@@ -12,3 +12,17 @@ yarn-error.*
 *.mobileprovision
 *.orig.*
 web-build/
+
+# Flutter
+.dart_tool/
+/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+*.iml
+.idea/
+/coverage/
+/android/app/debug
+/android/app/profile
+/android/app/release
