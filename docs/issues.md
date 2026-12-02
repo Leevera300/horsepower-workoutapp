@@ -1,6 +1,7 @@
 # Horsepower issue drafts
 
-39 issues. D1–D38 were created as #1–#38 on 2026-10-23 (`D<n>` = `#<n>`). D39 and D40 were created as #39 and #40 on 2026-11-12.
+40 issues. D1–D38 were created as #1–#38 on 2026-10-23 (`D<n>` = `#<n>`). D39 and D40 were created as #39 and #40 on 2026-11-12.
+D47 was created as #47 on 2026-12-02; #41–#46 are pull requests, so the D number jumps to 47 to keep `D<n>` = `#<n>`.
 
 Revision 2026-11-12 (applied to the issues and board the same day):
 - Start moved to 2026-11-30 (new computer first); every issue now starts after its last dependency ends
@@ -58,6 +59,7 @@ Re-sequenced 2026-11-12, workout logger first (applied the same day):
 | D38 | P7 Extras | feature | Low | M | 07-16 → 07-29 | Body diagram muscle map | D21 |
 | D39 | P4 Accounts & sync | task | High | S | 03-27 → 03-29 | Developer accounts, bundle IDs and signing | D27 |
 | D40 | P6 Premium & release | task | Medium | M | 07-06 → 07-15 | Store release | D36, D29 |
+| D47 | P1 Workout logger | feature | High | M | – | Neon Pulse design system: theme and shared widgets | D2, D4 |
 
 ---
 
@@ -654,3 +656,26 @@ Depends on: D27
 - [ ] Submitted for review on both stores
 
 Depends on: D36, D29
+
+---
+
+## D47 · Neon Pulse design system: theme and shared widgets
+`P1 Workout logger` · `type:feature` · High · M · dates not set
+
+- Build the Neon Pulse look from `docs/mockups/v2.webp` and `v2-home-ko.webp` once, before the first real screens (D13, D14); mockups are visual reference only
+- Direction: dark futuristic, cyan and purple accents, gold for medals, glowing outlined panels
+- Theme tokens in `lib/app/theme.dart` replacing the Expo colours: background and panel, cyan primary, purple secondary, medal gold, success, warning/missed, text and muted text, outline and glow, one colour per division (Rookie to Legend)
+- Type scale and spacing scale; Korean and English must both fit (Korean Home is the reference, scroll rather than shrink text)
+- Shared widgets in `lib/shared`: panel card, stat card, division badge (8 divisions, small and large), primary and secondary buttons, segmented tabs, chip (trained, missed, neutral), progress bar, medal balance pill, bottom tab bar on the existing 5-tab shell
+- Apply the theme to the placeholder screens and the language toggle; all text through ARB lookups
+- Not in this issue: screen layouts, pixel-art sprites (D22), radar chart (D19), body figure (D38), logo artwork
+- Do not copy mockup errors: bell icon on Home, division names doubled as "골드 (Gold)", "Lv." and a "+" on the medal balance
+
+## Done when
+- [ ] A debug-only gallery screen shows every shared widget in every state, in English and Korean
+- [ ] All 8 division badges render with distinct colours and stay readable on the dark background
+- [ ] The placeholder screens and bottom tab bar use the new theme; no screen still uses the Expo colours
+- [ ] Widget tests cover each shared widget; `flutter analyze` clean
+- [ ] Owner compares the gallery on the simulator with the mockups
+
+Depends on: D2, D4

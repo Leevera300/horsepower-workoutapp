@@ -27,13 +27,23 @@ void main() {
 
   test('Profile', () {
     final full = Profile(
-      id: _id, name: 'A', gender: Gender.female, age: 30, heightCm: 170.5,
-      weightKg: 62.5, goal: 'g', trainingExperience: 'e', createdAt: t,
+      id: _id,
+      name: 'A',
+      gender: Gender.female,
+      age: 30,
+      heightCm: 170.5,
+      weightKg: 62.5,
+      goal: 'g',
+      trainingExperience: 'e',
+      createdAt: t,
       equipment: const ['barbell'],
     );
     roundTrip(full, (m) => m.toJson(), Profile.fromJson);
-    roundTrip(full.copyWith(equipment: const []), (m) => m.toJson(),
-        Profile.fromJson);
+    roundTrip(
+      full.copyWith(equipment: const []),
+      (m) => m.toJson(),
+      Profile.fromJson,
+    );
   });
 
   test('Exercise', () {
@@ -50,14 +60,22 @@ void main() {
 
   test('Workout nested, date-only', () {
     final w = Workout(
-      id: _id, name: 'Push', date: d, createdAt: t, notes: 'n',
+      id: _id,
+      name: 'Push',
+      date: d,
+      createdAt: t,
+      notes: 'n',
       exercises: const [
-        WorkoutExercise(id: 'e1', exerciseId: 'bench_press', sets: [
-          WorkoutSet(id: 's1', weightKg: 80, reps: 10),
-        ]),
-        WorkoutExercise(id: 'e2', exerciseId: 'run', sets: [
-          WorkoutSet(id: 's2', distanceKm: 5.2, durationSeconds: 1500),
-        ]),
+        WorkoutExercise(
+          id: 'e1',
+          exerciseId: 'bench_press',
+          sets: [WorkoutSet(id: 's1', weightKg: 80, reps: 10)],
+        ),
+        WorkoutExercise(
+          id: 'e2',
+          exerciseId: 'run',
+          sets: [WorkoutSet(id: 's2', distanceKm: 5.2, durationSeconds: 1500)],
+        ),
       ],
     );
     expect(w.toJson()['date'], '2026-12-02');
@@ -69,24 +87,40 @@ void main() {
     );
     expect(
       () => Workout(
-          id: _id, name: 'x', date: DateTime(2026, 12, 2, 5), createdAt: t,
-          exercises: const []),
+        id: _id,
+        name: 'x',
+        date: DateTime(2026, 12, 2, 5),
+        createdAt: t,
+        exercises: const [],
+      ),
       throwsA(isA<AssertionError>()),
     );
   });
 
   test('PersonalRecord', () {
     final r = PersonalRecord(
-      id: _id, type: RecordType.squat, value: 140, workoutId: 'w',
-      achievedOn: d, bodyweightKg: 80, weightClass: WeightClass.from80to90,
-      ageGroup: AgeGroup.from25to29, previousValue: 135, setId: 's',
+      id: _id,
+      type: RecordType.squat,
+      value: 140,
+      workoutId: 'w',
+      achievedOn: d,
+      bodyweightKg: 80,
+      weightClass: WeightClass.from80to90,
+      ageGroup: AgeGroup.from25to29,
+      previousValue: 135,
+      setId: 's',
       isEstimate: true,
     );
     roundTrip(r, (m) => m.toJson(), PersonalRecord.fromJson);
     roundTrip(
       PersonalRecord(
-        id: _id, type: RecordType.squat, value: 140, workoutId: 'w',
-        achievedOn: d, bodyweightKg: 80, weightClass: WeightClass.from80to90,
+        id: _id,
+        type: RecordType.squat,
+        value: 140,
+        workoutId: 'w',
+        achievedOn: d,
+        bodyweightKg: 80,
+        weightClass: WeightClass.from80to90,
         ageGroup: AgeGroup.from25to29,
       ),
       (m) => m.toJson(),
@@ -97,8 +131,12 @@ void main() {
   test('MedalTransaction', () {
     roundTrip(
       MedalTransaction(
-        id: _id, amount: 5, reason: MedalReason.workoutLogged, createdAt: t,
-        params: const {'exercises': 3, 'x': null}, periodKey: '2026-W49',
+        id: _id,
+        amount: 5,
+        reason: MedalReason.workoutLogged,
+        createdAt: t,
+        params: const {'exercises': 3, 'x': null},
+        periodKey: '2026-W49',
         workoutId: 'w',
       ),
       (m) => m.toJson(),
@@ -106,7 +144,11 @@ void main() {
     );
     roundTrip(
       MedalTransaction(
-          id: _id, amount: -5, reason: MedalReason.reversal, createdAt: t),
+        id: _id,
+        amount: -5,
+        reason: MedalReason.reversal,
+        createdAt: t,
+      ),
       (m) => m.toJson(),
       MedalTransaction.fromJson,
     );
@@ -131,15 +173,25 @@ void main() {
       (m) => m.toJson(),
       UserCharacter.fromJson,
     );
-    roundTrip(const UserCharacter(id: _id), (m) => m.toJson(),
-        UserCharacter.fromJson);
+    roundTrip(
+      const UserCharacter(id: _id),
+      (m) => m.toJson(),
+      UserCharacter.fromJson,
+    );
   });
 
   test('UserStats', () {
     roundTrip(
       UserStats(
-        id: _id, strength: 1, cardio: 2, endurance: 3, consistency: 4,
-        volume: 5, muscleBalance: 6, overall: 7, computedAt: t,
+        id: _id,
+        strength: 1,
+        cardio: 2,
+        endurance: 3,
+        consistency: 4,
+        volume: 5,
+        muscleBalance: 6,
+        overall: 7,
+        computedAt: t,
       ),
       (m) => m.toJson(),
       UserStats.fromJson,

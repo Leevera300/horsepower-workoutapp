@@ -11,6 +11,5 @@ class DateOnlyConverter implements JsonConverter<DateTime, String> {
   }
 
   @override
-  String toJson(DateTime object) =>
-      object.toIso8601String().substring(0, 10);
+  String toJson(DateTime object) => object.toIso8601String().substring(0, 10);
 }

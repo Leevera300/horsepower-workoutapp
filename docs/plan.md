@@ -10,7 +10,7 @@ Each step ends with something you can use on your own phone.
 | Step | What | Issues | You can… |
 |---|---|---|---|
 | 0 | Setup | #1 #2 #3 #4 | open an empty app with 5 tabs, in English and Korean |
-| 1 | Workout logger | #5 #6 #12 #13 #14 #15 #17 | set up a profile and log, edit and delete real workouts and runs |
+| 1 | Workout logger | #5 #47 #6 #12 #13 #14 #15 #17 | set up a profile and log, edit and delete real workouts and runs |
 | 2 | Stats and records | #7 #8 #9 #10 #11 #16 #18 #19 #20 #21 | see stats, divisions, PRs, medals earned, muscles trained and a suggestion |
 | 3 | Game layer and remaining screens | #22 #26 #23 #24 #25 #27 | spend medals, see mock rankings, pass the spec's 11-point list; Expo code removed |
 | 4 | Accounts and sync | #39 #28 #29 #30 | sign in and see the same data on two devices |
@@ -110,7 +110,7 @@ Direction: dark futuristic interface, cyan and purple accents, gold for medals, 
 - Pixel-art items need one sprite layer per item on a fixed canvas, aligned to the base character
 - Radar chart needs a scale rule for uncapped stats
 - The English Home fits six cards and three panels on one screen only at very small text sizes; plan for scrolling as in the Korean layout
-- No issue yet for the shared theme and widgets (stat card, 8 division badges, neon button, tab bar)
+- Shared theme and widgets (stat card, 8 division badges, neon button, tab bar): #47
 
 ## Rules that never change
 

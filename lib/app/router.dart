@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/design_gallery.dart';
+import 'package:horsepower/shared/neon_tab_bar.dart';
 import 'package:horsepower/shared/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,9 +128,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/settings',
-        builder: (_, _) =>
-            PlaceholderScreen(title: (l) => l.settings, languageToggle: true),
+        builder: (_, _) => PlaceholderScreen(
+          title: (l) => l.settings,
+          languageToggle: true,
+          links: [if (kDebugMode) ((l) => l.designGallery, '/gallery')],
+        ),
       ),
+      if (kDebugMode)
+        GoRoute(path: '/gallery', builder: (_, _) => const DesignGallery()),
     ],
   );
   // Refresh (not rebuild) so tab state survives the profile change.
@@ -151,13 +159,13 @@ class _AppShell extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: NeonTabBar(
         selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
+        onSelected: (i) =>
             shell.goBranch(i, initialLocation: i == shell.currentIndex),
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.speed),
+            icon: const Icon(Icons.home),
             label: l.dashboard,
           ),
           NavigationDestination(
@@ -173,7 +181,7 @@ class _AppShell extends StatelessWidget {
             label: l.rankings,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.account_circle),
+            icon: const Icon(Icons.person_outline),
             label: l.character,
           ),
         ],

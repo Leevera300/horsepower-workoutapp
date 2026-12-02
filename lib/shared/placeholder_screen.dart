@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/language_toggle.dart';
+import 'package:horsepower/shared/neon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef Lookup = String Function(AppLocalizations l);
@@ -36,13 +37,12 @@ class PlaceholderScreen extends StatelessWidget {
           for (final (label, location) in links)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: FilledButton(
+              child: NeonButton(
+                label: label(l),
                 onPressed: () => context.push(location),
-                child: Text(label(l)),
               ),
             ),
-          if (onDone != null)
-            FilledButton(onPressed: onDone, child: Text(l.finish)),
+          if (onDone != null) NeonButton(label: l.finish, onPressed: onDone),
         ],
       ),
     );
