@@ -3,29 +3,51 @@ import 'package:material_ui/material_ui.dart';
 
 /// Neon Pulse tokens, read from docs/mockups/v2*.webp.
 class AppColors {
-  static const bg = Color(0xFF070A1C);
-  static const panel = Color(0xFF0E1430);
-  static const panelRaised = Color(0xFF161D3D);
+  static const bg = Color(0xFF060818);
+  static const panel = Color(0xFF0B1030);
+  static const panelRaised = Color(0xFF151C42);
   static const primary = Color(0xFF2BE4F5);
-  static const secondary = Color(0xFFA35BFF);
+  static const secondary = Color(0xFF9B5CFF);
   static const medalGold = Color(0xFFFFC53D);
   static const success = Color(0xFF3DDC97);
-  static const warning = Color(0xFFFF6B57);
+  static const warning = Color(0xFFFF5C6C);
   static const text = Color(0xFFF2F5FF);
   static const textMuted = Color(0xFF9AA3C7);
   static const outline = Color(0xFF2C3A70);
   static const primaryDim = Color(0xFF0B4A63);
 
+  /// Cyan to violet, the panel outline.
+  static const panelBorder = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [primary, secondary],
+  );
+
   static Color division(Division d) => switch (d) {
-    Division.rookie => const Color(0xFFA3ABBD),
-    Division.bronze => const Color(0xFFE08A52),
-    Division.silver => const Color(0xFFC9D3E0),
+    Division.rookie => const Color(0xFF8A93A8),
+    Division.bronze => const Color(0xFFD9803F),
+    Division.silver => const Color(0xFFB9D0F5),
     Division.gold => const Color(0xFFFFC53D),
-    Division.platinum => const Color(0xFFC15CFF),
+    Division.platinum => const Color(0xFFA55BFF),
     Division.diamond => const Color(0xFF3D8BFF),
-    Division.elite => const Color(0xFF8F86FF),
+    Division.elite => const Color(0xFF6D6EFF),
     Division.legend => const Color(0xFFFF4FD8),
   };
+
+  /// Metallic crest fill: light highlight, base, dark shade.
+  static LinearGradient metal(Division d) {
+    final c = division(d);
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(c, Colors.white, 0.6)!,
+        c,
+        Color.lerp(c, Colors.black, 0.5)!,
+      ],
+      stops: const [0, 0.5, 1],
+    );
+  }
 }
 
 class AppSpacing {
@@ -42,9 +64,14 @@ class AppRadius {
   static const double control = 12;
 }
 
-/// A single soft glow, cheap on purpose (no shaders).
+/// Layered glow: tight and bright plus wide and soft.
 List<BoxShadow> neonGlow(Color color, {double alpha = 0.35}) => [
-  BoxShadow(color: color.withValues(alpha: alpha), blurRadius: 12),
+  BoxShadow(
+    color: color.withValues(alpha: (alpha * 1.4).clamp(0, 1)),
+    blurRadius: 6,
+  ),
+  BoxShadow(color: color.withValues(alpha: alpha), blurRadius: 18),
+  BoxShadow(color: color.withValues(alpha: alpha * 0.5), blurRadius: 36),
 ];
 
 const _tabular = [FontFeature.tabularFigures()];
@@ -52,8 +79,8 @@ const _tabular = [FontFeature.tabularFigures()];
 // Platform fonts only: SF Pro with Apple SD Gothic Neo as the Korean fallback.
 const _textTheme = TextTheme(
   displayLarge: TextStyle(
-    fontSize: 56,
-    fontWeight: FontWeight.w800,
+    fontSize: 68,
+    fontWeight: FontWeight.w900,
     fontFeatures: _tabular,
   ),
   displayMedium: TextStyle(
@@ -63,7 +90,7 @@ const _textTheme = TextTheme(
   ),
   displaySmall: TextStyle(
     fontSize: 28,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w900,
     fontFeatures: _tabular,
   ),
   headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
@@ -111,7 +138,8 @@ ThemeData _build() {
       titleTextStyle: _textTheme.headlineSmall!.copyWith(color: AppColors.text),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.panel,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       surfaceTintColor: Colors.transparent,
       indicatorColor: Colors.transparent,
       iconTheme: WidgetStateProperty.resolveWith(
@@ -123,6 +151,7 @@ ThemeData _build() {
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => _textTheme.labelMedium!.copyWith(
+          fontWeight: FontWeight.w700,
           color: s.contains(WidgetState.selected)
               ? AppColors.primary
               : AppColors.textMuted,

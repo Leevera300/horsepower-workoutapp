@@ -12,7 +12,31 @@ enum MuscleGroup {
   cardio,
 }
 
-enum Division { rookie, bronze, silver, gold, platinum, diamond, elite, legend }
+enum Division {
+  rookie(0),
+  bronze(20),
+  silver(40),
+  gold(60),
+  platinum(80),
+  diamond(100),
+  elite(120),
+  legend(150);
+
+  Division(this.minScore);
+
+  /// Lowest overall/stat score in this division.
+  final int minScore;
+
+  /// Highest score in this division; null for the uncapped Legend.
+  int? get maxScore =>
+      index == values.length - 1 ? null : values[index + 1].minScore - 1;
+
+  /// The next division up, or null at Legend.
+  Division? get next => index == values.length - 1 ? null : values[index + 1];
+
+  static Division fromScore(int score) =>
+      values.lastWhere((d) => score >= d.minScore, orElse: () => rookie);
+}
 
 enum Gender { male, female, other }
 

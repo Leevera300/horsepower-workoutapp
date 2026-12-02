@@ -12,6 +12,21 @@ void main() {
     expect(WeightClass.fromKg(120), WeightClass.from120);
   });
 
+  test('Division.fromScore boundaries and ranges', () {
+    const edges = [20, 40, 60, 80, 100, 120, 150];
+    for (var i = 0; i < edges.length; i++) {
+      expect(Division.fromScore(edges[i] - 1), Division.values[i]);
+      expect(Division.fromScore(edges[i]), Division.values[i + 1]);
+      expect(Division.values[i].maxScore, edges[i] - 1);
+    }
+    expect(Division.fromScore(0), Division.rookie);
+    expect(Division.fromScore(-5), Division.rookie);
+    expect(Division.fromScore(10000), Division.legend);
+    expect(Division.legend.maxScore, isNull);
+    expect(Division.legend.next, isNull);
+    expect(Division.gold.next, Division.platinum);
+  });
+
   test('AgeGroup.fromAge boundaries', () {
     expect(AgeGroup.fromAge(17), AgeGroup.under18);
     expect(AgeGroup.fromAge(18), AgeGroup.from18to24);

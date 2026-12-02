@@ -18,17 +18,20 @@ class StatusChip extends StatelessWidget {
     };
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        color: border.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(color: border),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
+          horizontal: AppSpacing.sm,
+          vertical: 2,
         ),
         child: Text(
           label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: text),
+          maxLines: 1,
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: text, fontWeight: FontWeight.w700),
         ),
       ),
     );

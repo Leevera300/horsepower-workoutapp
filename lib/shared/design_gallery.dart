@@ -1,6 +1,7 @@
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/language_toggle.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
@@ -61,6 +62,13 @@ class _DesignGalleryState extends State<DesignGallery> {
                 PanelCard(child: Text(l.strength)),
                 gap,
                 PanelCard(
+                  accent: AppColors.secondary,
+                  icon: Icons.bolt,
+                  title: l.overall,
+                  child: Text(l.cardio),
+                ),
+                gap,
+                PanelCard(
                   icon: Icons.bar_chart,
                   title: l.strength,
                   child: Text(l.cardio),
@@ -77,26 +85,34 @@ class _DesignGalleryState extends State<DesignGallery> {
           ),
           section(
             'StatCard',
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final (icon, name, score, d) in [
-                  (Icons.fitness_center, l.strength, 86, Division.platinum),
-                  (Icons.favorite_border, l.cardio, 61, Division.gold),
-                  (Icons.calendar_month, l.consistency, 72, Division.gold),
-                  (Icons.bar_chart, l.muscleBalance, 39, Division.bronze),
-                ])
-                  SizedBox(
-                    width: 170,
-                    child: StatCard(
-                      icon: icon,
-                      name: name,
-                      score: score,
-                      division: d,
+            LayoutBuilder(
+              builder: (context, box) => Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final (icon, name, score, d) in [
+                    (Icons.fitness_center, l.strength, 86, Division.platinum),
+                    (Icons.favorite_border, l.cardio, 61, Division.gold),
+                    (Icons.calendar_month, l.consistency, 72, Division.gold),
+                    (Icons.bar_chart, l.muscleBalance, 39, Division.bronze),
+                    (Icons.bar_chart, l.volume, 48, Division.silver),
+                    (Icons.bar_chart, l.endurance, 15, Division.rookie),
+                    (Icons.bar_chart, l.endurance, 105, Division.diamond),
+                    (Icons.bar_chart, l.endurance, 130, Division.elite),
+                    (Icons.bar_chart, l.endurance, 155, Division.legend),
+                  ])
+                    SizedBox(
+                      width: (box.maxWidth - 2 * AppSpacing.sm - 1) / 3,
+                      height: 82,
+                      child: StatCard(
+                        icon: icon,
+                        name: name,
+                        score: score,
+                        division: d,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           section(
@@ -215,6 +231,21 @@ class _DesignGalleryState extends State<DesignGallery> {
             ),
           ),
           section(
+            'AssetSlot',
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final slot in AssetSlotName.values)
+                  AssetSlot(
+                    slot,
+                    width: slot.width / 1.5,
+                    height: slot.height / 1.5,
+                  ),
+              ],
+            ),
+          ),
+          section(
             'NeonTabBar',
             NeonTabBar(
               selectedIndex: _bar,
@@ -222,15 +253,23 @@ class _DesignGalleryState extends State<DesignGallery> {
               destinations: [
                 NavigationDestination(
                   icon: const Icon(Icons.home),
-                  label: l.dashboard,
+                  label: l.tabHome,
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.fitness_center),
-                  label: l.log,
+                  label: l.tabLog,
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.bar_chart),
                   label: l.stats,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.emoji_events_outlined),
+                  label: l.rankings,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.person_outline),
+                  label: l.character,
                 ),
               ],
             ),

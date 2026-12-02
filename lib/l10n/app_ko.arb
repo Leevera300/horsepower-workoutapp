@@ -147,5 +147,60 @@
   "focusPullDay": "당기기 데이: 풀업, 데드리프트, 로우, 바이셉 컬",
   "focusPushDay": "밀기 데이: 벤치프레스, 숄더 프레스, 트라이셉스 푸시다운",
   "focusCardioDay": "유산소 데이: 20~30분 가벼운 러닝",
-  "focusBalanced": "균형 잡힌 한 주입니다. 운동량을 계속 늘려가세요."
+  "focusBalanced": "균형 잡힌 한 주입니다. 운동량을 계속 늘려가세요.",
+  "tabHome": "홈",
+  "tabLog": "운동 기록",
+  "homeOverall": "종합 스탯",
+  "nextDivisionLabel": "다음 등급: {division} ({score})",
+  "pointsLeft": "{points}점 남음",
+  "thisWeek": "이번 주 운동",
+  "daysSuffix": "일",
+  "dayMon": "월",
+  "dayTue": "화",
+  "dayWed": "수",
+  "dayThu": "목",
+  "dayFri": "금",
+  "daySat": "토",
+  "daySun": "일",
+  "yourStats": "세부 스탯",
+  "trainedCount": "운동한 부위 ({count})",
+  "missedCount": "미진행 부위 ({count})",
+  "muscleActivity": "이번 주 근육 활동",
+  "today": "오늘",
+  "focusHeadline": "하체 & 코어 강화",
+  "focusBody": "이번 주에 하체와 코어 운동이 부족해요.\n스쿼트, 런지, 레그레이스, 플랭크를 추천합니다.",
+  "divisionSystem": "디비전 시스템",
+  "divisionSystemNote": "(스탯 점수 기준 · 무제한 성장)",
+  "muscleCardio": "유산소",
+  "@nextDivisionLabel": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "@pointsLeft": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "@trainedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@missedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/shared/neon_frame.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SegmentedTabs<T> extends StatelessWidget {
@@ -34,30 +35,32 @@ class SegmentedTabs<T> extends StatelessWidget {
       excludeSemantics: true,
       label: label,
       onTap: () => onChanged(value),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(
-            color: on ? AppColors.primary : AppColors.outline,
-            width: on ? 1.5 : 1,
-          ),
-          boxShadow: on ? neonGlow(AppColors.primary, alpha: 0.3) : null,
-        ),
-        child: InkWell(
-          borderRadius: radius,
-          onTap: () => onChanged(value),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: AppSpacing.md,
-              horizontal: AppSpacing.sm,
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: on ? AppColors.primary : AppColors.textMuted,
+      child: NeonFrame(
+        accent: on ? AppColors.primary : AppColors.outline,
+        fill: on ? AppColors.primaryDim : AppColors.bg,
+        radius: AppRadius.control,
+        strokeWidth: on ? 1.5 : 1,
+        glowAlpha: 0.4,
+        glow: on,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () => onChanged(value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: AppSpacing.md,
+                horizontal: AppSpacing.sm,
+              ),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: on ? AppColors.text : AppColors.textMuted,
+                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                ),
               ),
             ),
           ),
