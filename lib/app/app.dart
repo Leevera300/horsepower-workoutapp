@@ -1,16 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:horsepower/app/router.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-class HorsePowerApp extends StatelessWidget {
+class HorsePowerApp extends ConsumerWidget {
   const HorsePowerApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // Placeholder shell; #3 replaces it with go_router.
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       title: 'HorsePower',
       theme: appTheme,
-      home: const Scaffold(body: Center(child: Text('HorsePower'))),
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }
