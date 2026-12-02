@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
+import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-// Titles and labels are hardcoded English until #4 (localization).
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/dashboard',
@@ -18,22 +18,23 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/welcome',
-        builder: (_, _) => const PlaceholderScreen(
-          title: 'Welcome',
-          links: [('Next', '/welcome/language')],
+        builder: (_, _) => PlaceholderScreen(
+          title: (l) => l.welcomeTitle,
+          links: [((l) => l.next, '/welcome/language')],
         ),
         routes: [
           GoRoute(
             path: 'language',
-            builder: (_, _) => const PlaceholderScreen(
-              title: 'Language',
-              links: [('Next', '/welcome/language/profile')],
+            builder: (_, _) => PlaceholderScreen(
+              title: (l) => l.language,
+              languageToggle: true,
+              links: [((l) => l.next, '/welcome/language/profile')],
             ),
             routes: [
               GoRoute(
                 path: 'profile',
                 builder: (_, _) => PlaceholderScreen(
-                  title: 'Profile setup',
+                  title: (l) => l.profileSetup,
                   onDone: () =>
                       ref.read(hasProfileProvider.notifier).complete(),
                 ),
@@ -47,81 +48,85 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           _branch(
             '/dashboard',
-            const PlaceholderScreen(
-              title: 'Dashboard',
+            PlaceholderScreen(
+              title: (l) => l.dashboard,
               links: [
-                ('Settings', '/settings'),
-                ('AI coach', '/ai-coach'),
-                ('Stat: strength', '/stat/strength'),
-                ('Add workout', '/add-workout'),
+                ((l) => l.settings, '/settings'),
+                ((l) => l.aiCoach, '/ai-coach'),
+                ((l) => l.statTitle('strength'), '/stat/strength'),
+                ((l) => l.addWorkout, '/add-workout'),
               ],
             ),
           ),
           _branch(
             '/log',
-            const PlaceholderScreen(
-              title: 'Log',
-              links: [('Add workout', '/add-workout')],
+            PlaceholderScreen(
+              title: (l) => l.log,
+              links: [((l) => l.addWorkout, '/add-workout')],
             ),
           ),
           _branch(
             '/stats',
-            const PlaceholderScreen(
-              title: 'Stats: overall',
+            PlaceholderScreen(
+              title: (l) => l.statTitle('overall'),
               links: [
-                ('Records', '/records'),
-                ('Muscle map', '/muscle-map'),
-                ('Stat: endurance', '/stat/endurance'),
+                ((l) => l.records, '/records'),
+                ((l) => l.muscleMap, '/muscle-map'),
+                ((l) => l.statTitle('endurance'), '/stat/endurance'),
               ],
             ),
           ),
-          _branch('/rankings', const PlaceholderScreen(title: 'Rankings')),
+          _branch('/rankings', PlaceholderScreen(title: (l) => l.rankings)),
           _branch(
             '/character',
-            const PlaceholderScreen(
-              title: 'Character',
-              links: [('Medal shop', '/medal-shop')],
+            PlaceholderScreen(
+              title: (l) => l.character,
+              links: [((l) => l.medalShop, '/medal-shop')],
             ),
           ),
         ],
       ),
       GoRoute(
         path: '/add-workout',
-        builder: (_, _) => const PlaceholderScreen(
-          title: 'Add workout',
-          links: [('Workout summary', '/workout-summary')],
+        builder: (_, _) => PlaceholderScreen(
+          title: (l) => l.addWorkout,
+          links: [((l) => l.workoutSummary, '/workout-summary')],
         ),
       ),
       GoRoute(
         path: '/workout-summary',
-        builder: (_, _) => const PlaceholderScreen(title: 'Workout summary'),
+        builder: (_, _) => PlaceholderScreen(title: (l) => l.workoutSummary),
       ),
       GoRoute(
         path: '/stat/:statKey',
         builder: (_, state) => PlaceholderScreen(
-          title: 'Stat: ${state.pathParameters['statKey']}',
-          links: const [('Records', '/records'), ('Muscle map', '/muscle-map')],
+          title: (l) => l.statTitle(state.pathParameters['statKey']!),
+          links: [
+            ((l) => l.records, '/records'),
+            ((l) => l.muscleMap, '/muscle-map'),
+          ],
         ),
       ),
       GoRoute(
         path: '/records',
-        builder: (_, _) => const PlaceholderScreen(title: 'Records'),
+        builder: (_, _) => PlaceholderScreen(title: (l) => l.records),
       ),
       GoRoute(
         path: '/muscle-map',
-        builder: (_, _) => const PlaceholderScreen(title: 'Muscle map'),
+        builder: (_, _) => PlaceholderScreen(title: (l) => l.muscleMap),
       ),
       GoRoute(
         path: '/medal-shop',
-        builder: (_, _) => const PlaceholderScreen(title: 'Medal shop'),
+        builder: (_, _) => PlaceholderScreen(title: (l) => l.medalShop),
       ),
       GoRoute(
         path: '/ai-coach',
-        builder: (_, _) => const PlaceholderScreen(title: 'AI coach'),
+        builder: (_, _) => PlaceholderScreen(title: (l) => l.aiCoach),
       ),
       GoRoute(
         path: '/settings',
-        builder: (_, _) => const PlaceholderScreen(title: 'Settings'),
+        builder: (_, _) =>
+            PlaceholderScreen(title: (l) => l.settings, languageToggle: true),
       ),
     ],
   );
@@ -143,23 +148,33 @@ class _AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (i) =>
             shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.speed), label: 'Dashboard'),
-          NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Log'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Stats'),
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.emoji_events),
-            label: 'Rankings',
+            icon: const Icon(Icons.speed),
+            label: l.dashboard,
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_circle),
-            label: 'Character',
+            icon: const Icon(Icons.fitness_center),
+            label: l.log,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.bar_chart),
+            label: l.stats,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.emoji_events),
+            label: l.rankings,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.account_circle),
+            label: l.character,
           ),
         ],
       ),
