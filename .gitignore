@@ -27,3 +27,5 @@ web-build/
 /android/app/profile
 /android/app/release
 lib/l10n/app_localizations*.dart
+*.g.dart
+*.freezed.dart

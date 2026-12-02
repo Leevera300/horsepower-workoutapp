@@ -1,0 +1,91 @@
+enum MuscleGroup {
+  chest,
+  back,
+  shoulders,
+  biceps,
+  triceps,
+  quads,
+  hamstrings,
+  glutes,
+  calves,
+  core,
+  cardio,
+}
+
+enum Division { rookie, bronze, silver, gold, platinum, diamond, elite, legend }
+
+enum Gender { male, female, other }
+
+enum ExerciseTracking { weightReps, distanceTime, bodyweight }
+
+enum WeightClass {
+  under50,
+  from50to60,
+  from60to70,
+  from70to80,
+  from80to90,
+  from90to100,
+  from100to110,
+  from110to120,
+  from120;
+
+  /// Lower bound inclusive, upper bound exclusive.
+  static WeightClass fromKg(double kg) {
+    if (kg < 50) return under50;
+    if (kg >= 120) return from120;
+    return values[1 + (kg - 50) ~/ 10];
+  }
+}
+
+enum AgeGroup {
+  under18,
+  from18to24,
+  from25to29,
+  from30to34,
+  from35to39,
+  from40to44,
+  from45to49,
+  from50to59,
+  from60;
+
+  /// Lower bound inclusive, upper bound exclusive.
+  static AgeGroup fromAge(int age) {
+    if (age < 18) return under18;
+    if (age < 25) return from18to24;
+    if (age < 50) return values[2 + (age - 25) ~/ 5];
+    if (age < 60) return from50to59;
+    return from60;
+  }
+}
+
+enum RecordType {
+  benchPress, // value: kg
+  squat, // kg
+  deadlift, // kg
+  powerliftingTotal, // kg
+  fastestMile, // seconds
+  fastest5k, // seconds
+  longestRun, // km
+  mostWeeklyDistance, // km
+  longestStreak, // days
+  mostWeeklyVolume, // kg volume
+}
+
+enum MedalReason {
+  workoutLogged,
+  multiExerciseBonus,
+  personalRecordBonus,
+  shopPurchase,
+  reversal,
+}
+
+enum CharacterSlot {
+  shirt,
+  shorts,
+  shoes,
+  gloves,
+  belt,
+  background,
+  badge,
+  frame,
+}
