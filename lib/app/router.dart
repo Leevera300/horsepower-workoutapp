@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
+import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/design_gallery.dart';
 import 'package:horsepower/shared/neon_tab_bar.dart';
@@ -49,18 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => _AppShell(shell),
         branches: [
-          _branch(
-            '/dashboard',
-            PlaceholderScreen(
-              title: (l) => l.dashboard,
-              links: [
-                ((l) => l.settings, '/settings'),
-                ((l) => l.aiCoach, '/ai-coach'),
-                ((l) => l.statTitle('strength'), '/stat/strength'),
-                ((l) => l.addWorkout, '/add-workout'),
-              ],
-            ),
-          ),
+          _branch('/dashboard', const HomeScreen()),
           _branch(
             '/log',
             PlaceholderScreen(
@@ -164,13 +154,10 @@ class _AppShell extends StatelessWidget {
         onSelected: (i) =>
             shell.goBranch(i, initialLocation: i == shell.currentIndex),
         destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home),
-            label: l.dashboard,
-          ),
+          NavigationDestination(icon: const Icon(Icons.home), label: l.tabHome),
           NavigationDestination(
             icon: const Icon(Icons.fitness_center),
-            label: l.log,
+            label: l.tabLog,
           ),
           NavigationDestination(
             icon: const Icon(Icons.bar_chart),

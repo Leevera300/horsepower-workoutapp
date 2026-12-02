@@ -175,5 +175,60 @@
         "type": "String"
       }
     }
+  },
+  "tabHome": "Home",
+  "tabLog": "Log",
+  "homeOverall": "Overall",
+  "nextDivisionLabel": "Next: {division} ({score})",
+  "pointsLeft": "{points, plural, =1{1 point left} other{{points} points left}}",
+  "thisWeek": "This week",
+  "daysSuffix": "days",
+  "dayMon": "M",
+  "dayTue": "T",
+  "dayWed": "W",
+  "dayThu": "T",
+  "dayFri": "F",
+  "daySat": "S",
+  "daySun": "S",
+  "yourStats": "Your Stats",
+  "trainedCount": "Trained ({count})",
+  "missedCount": "Missed ({count})",
+  "muscleActivity": "Muscles this week",
+  "today": "Today",
+  "focusHeadline": "Lower Body & Core",
+  "focusBody": "Your lower body and core are behind this week.\nTry squats, lunges, leg raises and planks.",
+  "divisionSystem": "Division system",
+  "divisionSystemNote": "(by stat score · uncapped)",
+  "muscleCardio": "Cardio",
+  "@nextDivisionLabel": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "@pointsLeft": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "@trainedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@missedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

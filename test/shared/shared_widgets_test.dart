@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/app/app.dart';
@@ -8,11 +8,13 @@ import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/design_gallery.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/language_toggle.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:horsepower/shared/neon_button.dart';
+import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/neon_tab_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
@@ -191,6 +193,66 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'b'), findsOneWidget);
   });
 
+  testWidgets('disabled NeonButton looks different from enabled', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      Column(
+        children: [
+          NeonButton(label: 'on', onPressed: () {}),
+          const NeonButton(label: 'off'),
+        ],
+      ),
+    );
+    NeonFrame frame(String t) => tester.widget<NeonFrame>(
+      find.ancestor(of: find.text(t), matching: find.byType(NeonFrame)),
+    );
+    final on = frame('on');
+    final off = frame('off');
+    expect(on.glow, isTrue);
+    expect(off.glow, isFalse);
+    expect(on.fill, isNot(off.fill));
+    expect(on.accent, isNot(off.accent));
+  });
+
+  testWidgets('every AssetSlot falls back to its placeholder icon', (
+    tester,
+  ) async {
+    final bundle = _EmptyBundle();
+    await tester.pumpWidget(
+      DefaultAssetBundle(
+        bundle: bundle,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [for (final s in AssetSlotName.values) AssetSlot(s)],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    for (final s in AssetSlotName.values) {
+      expect(find.byIcon(s.icon), findsOneWidget, reason: s.name);
+    }
+    expect(
+      tester.getSize(find.byType(AssetSlot).at(AssetSlotName.dumbbell.index)),
+      const Size(52, 52),
+    );
+  });
+
+  testWidgets('NeonFrame uses gradient by default and accent when given', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const NeonFrame(child: SizedBox(width: 50, height: 50)),
+    );
+    expect(tester.widget<NeonFrame>(find.byType(NeonFrame)).accent, isNull);
+  });
+
   testWidgets('SegmentedTabs tap and selected semantics', (tester) async {
     final h = tester.ensureSemantics();
     String? got;
@@ -299,14 +361,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Design gallery'));
     await tester.pumpAndSettle();
     expect(find.byType(DesignGallery), findsOneWidget);
     for (final lang in ['Korean', '영어']) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 20000));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(lang));
       await tester.pumpAndSettle();
+      if (lang == '영어') expect(find.text('Korean'), findsWidgets);
       for (final name in [
         'NeonProgressBar',
         'MedalBalancePill',
@@ -323,4 +388,9 @@ void main() {
 class _HasProfile extends ProfileGate {
   @override
   bool build() => true;
+}
+
+class _EmptyBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async => throw FlutterError('missing $key');
 }

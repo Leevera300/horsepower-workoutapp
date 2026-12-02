@@ -2,6 +2,7 @@ import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
+import 'package:horsepower/shared/neon_frame.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StatCard extends StatelessWidget {
@@ -24,71 +25,109 @@ class StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
     final color = AppColors.division(division);
-    final radius = BorderRadius.circular(AppRadius.panel);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.panel,
-        borderRadius: radius,
-        border: Border.all(color: color.withValues(alpha: 0.7)),
-        boxShadow: neonGlow(color, alpha: 0.15),
-      ),
-      // Transparent Material so the InkWell ripple paints above the panel fill.
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                Icon(icon, color: AppColors.text, size: 28),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: theme.bodySmall?.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+    final radius = BorderRadius.circular(AppRadius.control);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final narrow = box.maxWidth < 140;
+        Widget nameText(double size) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            name,
+            style: theme.labelMedium?.copyWith(
+              color: AppColors.text,
+              fontSize: size,
+            ),
+            maxLines: 1,
+          ),
+        );
+        Widget scoreText(double size) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '$score',
+            style: theme.displaySmall?.copyWith(fontSize: size),
+            maxLines: 1,
+          ),
+        );
+        Widget crestColumn(double crest, double maxWidth, double nameSize) =>
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DivisionBadge(division, dimension: crest),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      divisionName(AppLocalizations.of(context), division),
+                      style: theme.labelSmall?.copyWith(
+                        color: color,
+                        fontSize: nameSize,
                       ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '$score',
-                          style: theme.displaySmall,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
+                      maxLines: 1,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 56),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DivisionBadge(division),
-                      Text(
-                        divisionName(AppLocalizations.of(context), division),
-                        style: theme.labelSmall?.copyWith(color: color),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                ],
+              ),
+            );
+        return NeonFrame(
+          accent: color,
+          radius: AppRadius.control,
+          glowAlpha: 0.22,
+          // Transparent Material so the ripple paints above the panel fill.
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onTap,
+              child: Padding(
+                padding: EdgeInsets.all(narrow ? 6 : AppSpacing.md),
+                child: narrow
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(icon, color: AppColors.text, size: 16),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: nameText(10),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Expanded(child: scoreText(26)),
+                                crestColumn(26, 40, 9),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Icon(icon, color: AppColors.text, size: 28),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [nameText(12), scoreText(30)],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          crestColumn(32, 56, 11),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
