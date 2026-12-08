@@ -202,5 +202,44 @@
         "type": "int"
       }
     }
-  }
+  },
+  "logWorkoutTitle": "운동 기록",
+  "notesOptional": "메모 (선택)",
+  "muscles": "근육",
+  "setColumn": "세트",
+  "weightColumn": "무게",
+  "setDone": "완료",
+  "addSet": "세트 추가",
+  "distance": "거리",
+  "duration": "시간",
+  "averagePace": "평균 페이스",
+  "paceValue": "{pace} /km",
+  "@paceValue": {
+    "placeholders": {
+      "pace": {
+        "type": "String"
+      }
+    }
+  },
+  "kmValue": "{value} km",
+  "@kmValue": {
+    "placeholders": {
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "kgValue": "{value} kg",
+  "@kgValue": {
+    "placeholders": {
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "saveWorkout": "운동 저장",
+  "calendar": "달력",
+  "exerciseMenu": "운동 메뉴"
 }

@@ -7,6 +7,7 @@ class SegmentedTabs<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChanged,
+    this.icons,
     super.key,
   });
 
@@ -14,21 +15,36 @@ class SegmentedTabs<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onChanged;
 
+  /// Optional leading icon per option, same length as [options].
+  final List<IconData>? icons;
+
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         for (var i = 0; i < options.length; i++) ...[
           if (i > 0) const SizedBox(width: AppSpacing.sm),
-          Expanded(child: _pill(context, options[i].$1, options[i].$2)),
+          Expanded(
+            child: _pill(context, options[i].$1, options[i].$2, icons?[i]),
+          ),
         ],
       ],
     );
   }
 
-  Widget _pill(BuildContext context, T value, String label) {
+  Widget _pill(BuildContext context, T value, String label, IconData? icon) {
     final on = value == selected;
     final radius = BorderRadius.circular(AppRadius.control);
+    final text = Text(
+      label,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: on ? AppColors.text : AppColors.textMuted,
+        fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+      ),
+    );
     return Semantics(
       button: true,
       selected: on,
@@ -52,15 +68,19 @@ class SegmentedTabs<T> extends StatelessWidget {
                 vertical: AppSpacing.md,
                 horizontal: AppSpacing.sm,
               ),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: on ? AppColors.text : AppColors.textMuted,
-                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(
+                      icon,
+                      size: 18,
+                      color: on ? AppColors.text : AppColors.textMuted,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
+                  Flexible(child: text),
+                ],
               ),
             ),
           ),

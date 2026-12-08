@@ -9,26 +9,13 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
+import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:material_ui/material_ui.dart';
-
-String _muscle(AppLocalizations l, MuscleGroup m) => switch (m) {
-  MuscleGroup.chest => l.chest,
-  MuscleGroup.back => l.back,
-  MuscleGroup.shoulders => l.shoulders,
-  MuscleGroup.biceps => l.biceps,
-  MuscleGroup.triceps => l.triceps,
-  MuscleGroup.quads => l.quads,
-  MuscleGroup.hamstrings => l.hamstrings,
-  MuscleGroup.glutes => l.glutes,
-  MuscleGroup.calves => l.calves,
-  MuscleGroup.core => l.core,
-  MuscleGroup.cardio => l.muscleCardio,
-};
 
 /// Large text or narrow screens rearrange the denser sections.
 bool _bigText(BuildContext context) =>
@@ -585,8 +572,9 @@ class _RecentPanel extends StatelessWidget {
                       Text(
                         data.recentWorkoutMuscles
                             .map(
-                              (m) =>
-                                  ko ? keepAll(_muscle(l, m)) : _muscle(l, m),
+                              (m) => ko
+                                  ? keepAll(muscleName(l, m))
+                                  : muscleName(l, m),
                             )
                             // NBSP: no line starts with the dot.
                             .join('\u00A0· '),
@@ -657,7 +645,7 @@ class _MusclePanel extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final m in ms)
-                StatusChip(label: _muscle(l, m), status: status),
+                StatusChip(label: muscleName(l, m), status: status),
             ],
           ),
         ],
