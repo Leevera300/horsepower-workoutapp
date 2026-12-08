@@ -62,7 +62,7 @@
   "nextDivision": "Next Division",
   "pointsNeeded": "points needed",
   "relatedRecords": "Related records",
-  "workoutName": "Workout name",
+  "workoutName": "Workout Name",
   "date": "Date",
   "type": "Type",
   "strengthWorkout": "Strength",
@@ -230,5 +230,86 @@
         "type": "int"
       }
     }
+  },
+  "logWorkoutTitle": "Log Workout",
+  "@logWorkoutTitle": {
+    "description": "logWorkoutTitle"
+  },
+  "notesOptional": "Notes (Optional)",
+  "@notesOptional": {
+    "description": "notesOptional"
+  },
+  "muscles": "Muscles",
+  "@muscles": {
+    "description": "muscles"
+  },
+  "setColumn": "Set",
+  "@setColumn": {
+    "description": "setColumn"
+  },
+  "weightColumn": "Weight",
+  "@weightColumn": {
+    "description": "weightColumn"
+  },
+  "setDone": "Done",
+  "@setDone": {
+    "description": "setDone"
+  },
+  "addSet": "Add Set",
+  "@addSet": {
+    "description": "addSet"
+  },
+  "distance": "Distance",
+  "@distance": {
+    "description": "distance"
+  },
+  "duration": "Duration",
+  "@duration": {
+    "description": "duration"
+  },
+  "averagePace": "Average Pace",
+  "@averagePace": {
+    "description": "averagePace"
+  },
+  "paceValue": "{pace} /km",
+  "@paceValue": {
+    "description": "paceValue",
+    "placeholders": {
+      "pace": {
+        "type": "String"
+      }
+    }
+  },
+  "kmValue": "{value} km",
+  "@kmValue": {
+    "description": "kmValue",
+    "placeholders": {
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "kgValue": "{value} kg",
+  "@kgValue": {
+    "description": "kgValue",
+    "placeholders": {
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "saveWorkout": "Save Workout",
+  "@saveWorkout": {
+    "description": "saveWorkout"
+  },
+  "calendar": "Calendar",
+  "@calendar": {
+    "description": "calendar"
+  },
+  "exerciseMenu": "Exercise menu",
+  "@exerciseMenu": {
+    "description": "exerciseMenu"
   }
 }

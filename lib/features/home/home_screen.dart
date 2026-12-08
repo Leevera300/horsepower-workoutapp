@@ -9,26 +9,13 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
+import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:material_ui/material_ui.dart';
-
-String _muscle(AppLocalizations l, MuscleGroup m) => switch (m) {
-  MuscleGroup.chest => l.chest,
-  MuscleGroup.back => l.back,
-  MuscleGroup.shoulders => l.shoulders,
-  MuscleGroup.biceps => l.biceps,
-  MuscleGroup.triceps => l.triceps,
-  MuscleGroup.quads => l.quads,
-  MuscleGroup.hamstrings => l.hamstrings,
-  MuscleGroup.glutes => l.glutes,
-  MuscleGroup.calves => l.calves,
-  MuscleGroup.core => l.core,
-  MuscleGroup.cardio => l.muscleCardio,
-};
 
 /// Large text or narrow screens rearrange the denser sections.
 bool _bigText(BuildContext context) =>
@@ -555,7 +542,7 @@ class _RecentPanel extends StatelessWidget {
                       ),
                       Text(
                         data.recentWorkoutMuscles
-                            .map((m) => _muscle(l, m))
+                            .map((m) => muscleName(l, m))
                             .join(' · '),
                         maxLines: 2,
                         style: t.bodySmall?.copyWith(
@@ -625,7 +612,7 @@ class _MusclePanel extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final m in ms)
-                StatusChip(label: _muscle(l, m), status: status),
+                StatusChip(label: muscleName(l, m), status: status),
             ],
           ),
         ],
