@@ -202,7 +202,13 @@ void main() {
               return t.maxLines == 2 && t.style?.fontWeight == FontWeight.w900;
             }),
       );
-      final m = tester.getTopLeft(find.text(muscles));
+      final m = tester.getTopLeft(
+        find.text(
+          lang == 'ko'
+              ? keepAll(muscles).replaceAll(' · ', '\u00A0· ')
+              : muscles.replaceAll(' · ', '\u00A0· '),
+        ),
+      );
       final td = tester.getTopLeft(find.text(today));
       expect(title.dy, lessThan(m.dy));
       expect(m.dy, lessThan(td.dy));
