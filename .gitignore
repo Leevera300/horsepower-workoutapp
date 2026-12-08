@@ -29,3 +29,6 @@ web-build/
 lib/l10n/app_localizations*.dart
 *.g.dart
 *.freezed.dart
+
+# Claude Code agent worktrees
+.claude/worktrees/

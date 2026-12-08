@@ -6,6 +6,8 @@ import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/features/home/sample_home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
+import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/stat_card.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<GoRouter> _pump(
@@ -149,5 +151,140 @@ void main() {
       );
     }
     handle.dispose();
+  });
+
+  testWidgets('Gear and info hit areas are 44pt and a corner tap works', (
+    tester,
+  ) async {
+    await _pump(tester, lang: 'en', scale: 1);
+    for (final label in ['Settings', 'Division system']) {
+      final g = find.ancestor(
+        of: find.byTooltip(label),
+        matching: find.byType(GestureDetector),
+      );
+      final hit = find.descendant(
+        of: find.byTooltip(label),
+        matching: find.byType(GestureDetector),
+      );
+      final size = tester.getSize(hit.first);
+      expect(size.width, greaterThanOrEqualTo(44), reason: label);
+      expect(size.height, greaterThanOrEqualTo(44), reason: label);
+      expect(g, findsNothing);
+    }
+    final gear = tester.getRect(
+      find.descendant(
+        of: find.byTooltip('Settings'),
+        matching: find.byType(GestureDetector),
+      ),
+    );
+    await tester.tapAt(gear.topLeft + const Offset(3, 3));
+    await tester.pumpAndSettle();
+    expect(find.text('SETTINGS'), findsOneWidget);
+  });
+
+  for (final (lang, label, muscles, today) in [
+    ('en', 'This week', 'Chest · Shoulders · Triceps', 'Today'),
+    ('ko', '이번 주 운동', '가슴 · 어깨 · 삼두', '오늘'),
+  ]) {
+    testWidgets('Home $lang: week row and recent panel layout', (tester) async {
+      await _pump(tester, lang: lang, scale: 1);
+      final w = tester.getCenter(find.text(label));
+      final count = tester.getCenter(find.textContaining('4/7'));
+      expect((w.dy - count.dy).abs(), lessThan(4));
+
+      final title = tester.getTopLeft(
+        find
+            .byType(Text)
+            .evaluate()
+            .map((e) => find.byWidget(e.widget))
+            .firstWhere((f) {
+              final t = tester.widget<Text>(f);
+              return t.maxLines == 2 && t.style?.fontWeight == FontWeight.w900;
+            }),
+      );
+      final m = tester.getTopLeft(find.text(muscles));
+      final td = tester.getTopLeft(find.text(today));
+      expect(title.dy, lessThan(m.dy));
+      expect(m.dy, lessThan(td.dy));
+      expect((title.dx - m.dx).abs(), lessThan(2));
+      expect((m.dx - td.dx).abs(), lessThan(2));
+    });
+  }
+
+  testWidgets('ko: recent and muscle panels have equal height', (tester) async {
+    await _pump(tester, lang: 'ko', scale: 1);
+    final recent = find.ancestor(
+      of: find.text('오늘'),
+      matching: find.byType(PanelCard),
+    );
+    final muscle = find.byWidgetPredicate(
+      (w) => w is PanelCard && w.icon == Icons.accessibility_new,
+    );
+    expect(
+      (tester.getBottomLeft(recent).dy - tester.getBottomLeft(muscle).dy).abs(),
+      lessThan(1),
+    );
+  });
+
+  testWidgets('Stat card columns and layout: ko 3, en 2', (tester) async {
+    for (final (lang, cols) in [('ko', 3), ('en', 2)]) {
+      await _pump(tester, lang: lang, scale: 1);
+      final cards = find.byType(StatCard);
+      expect(cards, findsNWidgets(6));
+      final xs = {
+        for (var i = 0; i < 6; i++) tester.getTopLeft(cards.at(i)).dx.round(),
+      };
+      expect(xs.length, cols, reason: lang);
+      final card = cards.first;
+      final icon = tester.getCenter(
+        find.descendant(of: card, matching: find.byIcon(Icons.fitness_center)),
+      );
+      final score = tester.getCenter(
+        find.descendant(of: card, matching: find.text('86')),
+      );
+      final crest = tester.getCenter(
+        find.descendant(of: card, matching: find.byType(DivisionBadge)),
+      );
+      expect(icon.dx, lessThan(score.dx), reason: lang);
+      expect(crest.dx, greaterThan(score.dx), reason: lang);
+    }
+  });
+
+  testWidgets('Division names share one font size; ko focus header', (
+    tester,
+  ) async {
+    await _pump(tester, lang: 'en', scale: 1);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+    await tester.pumpAndSettle();
+    final sizes = {
+      for (final n in [
+        'Rookie',
+        'Bronze',
+        'Silver',
+        'Gold',
+        'Platinum',
+        'Diamond',
+        'Elite',
+        'Legend',
+      ])
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const Key('divisionPanel')),
+                matching: find.text(n),
+              ),
+            )
+            .style!
+            .fontSize,
+    };
+    expect(sizes.length, 1);
+
+    await _pump(tester, lang: 'ko', scale: 1);
+    expect(find.text('추천 운동 포커스'), findsOneWidget);
+  });
+
+  test('keepAll joins words but never touches spaces', () {
+    final r = keepAll('가나 다');
+    expect(r, '가\u2060나 다');
   });
 }

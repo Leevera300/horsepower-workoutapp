@@ -29,18 +29,25 @@ class StatCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final narrow = box.maxWidth < 140;
-        Widget nameText(double size) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
+        Widget nameText(double size) {
+          final text = Text(
             name,
             style: theme.labelMedium?.copyWith(
               color: AppColors.text,
               fontSize: size,
             ),
-            maxLines: 1,
-          ),
-        );
+            maxLines: narrow ? 1 : 2,
+          );
+          // Wide cards wrap long names so every label keeps the same size.
+          return narrow
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: text,
+                )
+              : text;
+        }
+
         Widget scoreText(double size) => FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -82,45 +89,49 @@ class StatCard extends StatelessWidget {
               borderRadius: radius,
               onTap: onTap,
               child: Padding(
-                padding: EdgeInsets.all(narrow ? 6 : AppSpacing.md),
+                padding: narrow
+                    ? const EdgeInsets.all(6)
+                    : const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: 10,
+                      ),
                 child: narrow
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    ? Row(
                         children: [
-                          Row(
-                            children: [
-                              Icon(icon, color: AppColors.text, size: 16),
-                              const SizedBox(width: 3),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: nameText(10),
-                                ),
-                              ),
-                            ],
-                          ),
+                          Icon(icon, color: AppColors.text, size: 22),
+                          const SizedBox(width: 4),
                           Expanded(
-                            child: Row(
-                              children: [
-                                Expanded(child: scoreText(26)),
-                                crestColumn(26, 40, 9),
-                              ],
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [nameText(11), scoreText(24)],
                             ),
                           ),
+                          Container(
+                            width: 1,
+                            height: double.infinity,
+                            margin: const EdgeInsets.symmetric(
+                              vertical: 8,
+                              horizontal: 3,
+                            ),
+                            color: AppColors.outline.withValues(alpha: 0.5),
+                          ),
+                          crestColumn(24, 34, 9),
                         ],
                       )
                     : Row(
                         children: [
-                          Icon(icon, color: AppColors.text, size: 28),
-                          const SizedBox(width: AppSpacing.sm),
+                          Icon(icon, color: AppColors.text, size: 26),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [nameText(12), scoreText(30)],
+                              children: [nameText(12), scoreText(28)],
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
-                          crestColumn(32, 56, 11),
+                          crestColumn(32, 64, 11),
                         ],
                       ),
               ),

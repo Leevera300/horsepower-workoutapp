@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
@@ -32,6 +34,17 @@ String _muscle(AppLocalizations l, MuscleGroup m) => switch (m) {
 bool _bigText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) > 1.15;
 
+/// The English mockup uses a roomier arrangement than the Korean one.
+bool _roomy(BuildContext c) =>
+    _bigText(c) || Localizations.localeOf(c).languageCode != 'ko';
+
+/// Hangul wraps between syllables; joiners inside each word keep words whole.
+String keepAll(String s) => s.splitMapJoin(
+  RegExp(r'\s+'),
+  onMatch: (m) => m[0]!,
+  onNonMatch: (w) => w.split('').join('\u2060'),
+);
+
 const _hPad = 12.0;
 const _gap = 10.0;
 
@@ -48,7 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(homeDataProvider);
-    final stack = _bigText(context);
+    final stack = _roomy(context);
     return ColoredBox(
       key: const Key('home'),
       color: AppColors.bg,
@@ -82,9 +95,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: _RecentPanel(data: data)),
+                      Expanded(
+                        flex: 2,
+                        child: _RecentPanel(data: data, expand: true),
+                      ),
                       const SizedBox(width: _gap),
-                      Expanded(child: _MusclePanel(data: data)),
+                      Expanded(flex: 3, child: _MusclePanel(data: data)),
                     ],
                   ),
                 ),
@@ -154,13 +170,14 @@ class _Header extends StatelessWidget {
           child: Tooltip(
             message: l.settings,
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => context.push('/settings'),
-              child: const NeonFrame(
-                radius: 10,
-                glowAlpha: 0.25,
-                child: SizedBox.square(
-                  dimension: 42,
-                  child: Icon(Icons.settings, size: 24),
+              child: const SizedBox.square(
+                dimension: 44,
+                child: NeonFrame(
+                  radius: 10,
+                  glowAlpha: 0.25,
+                  child: Center(child: Icon(Icons.settings, size: 24)),
                 ),
               ),
             ),
@@ -209,7 +226,12 @@ class _Hero extends StatelessWidget {
         Expanded(
           child: NeonFrame(
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -225,7 +247,6 @@ class _Hero extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 4),
                       Semantics(
                         button: true,
                         label: l.divisionSystem,
@@ -236,11 +257,11 @@ class _Hero extends StatelessWidget {
                           child: GestureDetector(
                             onTap: onInfo,
                             behavior: HitTestBehavior.opaque,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
+                            child: const SizedBox.square(
+                              dimension: 44,
                               child: Icon(
                                 Icons.info_outline,
-                                size: 16,
+                                size: 18,
                                 color: AppColors.textMuted,
                               ),
                             ),
@@ -342,48 +363,48 @@ class _WeekRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              flex: 4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_month, size: 20),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          l.thisWeek,
-                          maxLines: 2,
-                          style: t.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+              flex: 5,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.calendar_month, size: 20),
+                    const SizedBox(width: 6),
+                    Text(
+                      l.thisWeek,
+                      maxLines: 1,
+                      style: t.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
-                    ],
-                  ),
-                  Text.rich(
-                    TextSpan(
-                      text: '${done.length}/7',
-                      style: t.headlineSmall?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w900,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: ' ${l.daysSuffix}',
-                          style: t.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
                     ),
-                    maxLines: 1,
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Text.rich(
+                      TextSpan(
+                        text: '${done.length}/7',
+                        style: t.headlineSmall?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: ' ${l.daysSuffix}',
+                            style: t.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
               ),
             ),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
-              flex: 7,
+              flex: 6,
               child: Row(
                 children: [
                   for (var i = 0; i < 7; i++)
@@ -453,9 +474,9 @@ class _StatsPanel extends StatelessWidget {
       (Icons.bar_chart, l.volume, s.volume, 'volume'),
       (Icons.balance, l.muscleBalance, s.muscleBalance, 'muscleBalance'),
     ];
-    final cols = _bigText(context) ? 2 : 3;
+    final cols = _roomy(context) ? 2 : 3;
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.5);
-    final cardHeight = (cols == 3 ? 82 : 84) * scale.toDouble();
+    final cardHeight = (cols == 3 ? 82 : 92) * scale.toDouble();
     const gap = 6.0;
     return PanelCard(
       icon: Icons.fitness_center,
@@ -492,10 +513,10 @@ class _StatsPanel extends StatelessWidget {
 }
 
 class _RecentPanel extends StatelessWidget {
-  const _RecentPanel({required this.data});
+  const _RecentPanel({required this.data, this.expand = false});
 
   final HomeData data;
-
+  final bool expand;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -512,41 +533,46 @@ class _RecentPanel extends StatelessWidget {
           icon: Icons.assignment_outlined,
           title: l.recentWorkout,
           trailing: const Icon(Icons.chevron_right, size: 22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const AssetSlot(AssetSlotName.dumbbell),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 2,
-                          style: t.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
+          expand: expand,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AssetSlot(AssetSlotName.dumbbell),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
                         ),
-                        Text(
-                          l.today,
-                          style: t.labelMedium?.copyWith(
-                            color: AppColors.textMuted,
-                          ),
+                      ),
+                      Text(
+                        data.recentWorkoutMuscles
+                            .map((m) => _muscle(l, m))
+                            .join(' · '),
+                        maxLines: 2,
+                        style: t.bodySmall?.copyWith(
+                          color: AppColors.textMuted,
                         ),
-                      ],
-                    ),
+                      ),
+                      Text(
+                        l.today,
+                        style: t.labelMedium?.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                data.recentWorkoutMuscles.map((m) => _muscle(l, m)).join(' · '),
-                style: t.bodySmall?.copyWith(color: AppColors.textMuted),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -578,12 +604,16 @@ class _MusclePanel extends StatelessWidget {
               Icon(icon, size: 16, color: color),
               const SizedBox(width: 4),
               Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  style: t.labelLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w800,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: t.labelLarge?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -602,29 +632,40 @@ class _MusclePanel extends StatelessWidget {
       );
     }
 
+    final trained = group(
+      Icons.check_circle_outline,
+      AppColors.primary,
+      l.trainedCount(data.trained.length),
+      data.trained,
+      ChipStatus.trained,
+    );
+    final missed = group(
+      Icons.cancel_outlined,
+      AppColors.warning,
+      l.missedCount(data.missed.length),
+      data.missed,
+      ChipStatus.missed,
+    );
     return PanelCard(
       icon: Icons.accessibility_new,
       title: l.muscleActivity,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          group(
-            Icons.check_circle_outline,
-            AppColors.primary,
-            l.trainedCount(data.trained.length),
-            data.trained,
-            ChipStatus.trained,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          group(
-            Icons.cancel_outlined,
-            AppColors.warning,
-            l.missedCount(data.missed.length),
-            data.missed,
-            ChipStatus.missed,
-          ),
-        ],
-      ),
+      child: _bigText(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                trained,
+                const SizedBox(height: AppSpacing.sm),
+                missed,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: trained),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: missed),
+              ],
+            ),
     );
   }
 }
@@ -635,6 +676,8 @@ class _FocusPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    String k(String s) => ko ? keepAll(s) : s;
     final t = Theme.of(context).textTheme;
     return Semantics(
       button: true,
@@ -651,14 +694,14 @@ class _FocusPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l.focusHeadline,
+                      k(l.focusHeadline),
                       style: t.headlineMedium?.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(l.focusBody, style: t.bodySmall),
+                    Text(k(l.focusBody), style: t.bodySmall),
                   ],
                 ),
               ),
@@ -680,33 +723,29 @@ class _DivisionPanel extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final cols = _bigText(context) ? 4 : 8;
-    Widget cell(Division d) {
+    Widget cell(Division d, double nameSize, double rangeSize) {
       final max = d.maxScore;
       return Column(
         children: [
           DivisionBadge(d, dimension: cols == 8 ? 38 : 52),
           const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              divisionName(l, d),
-              maxLines: 1,
-              style: t.labelSmall?.copyWith(
-                color: AppColors.division(d),
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-              ),
+          Text(
+            divisionName(l, d),
+            maxLines: 1,
+            softWrap: false,
+            style: t.labelSmall?.copyWith(
+              color: AppColors.division(d),
+              fontSize: nameSize,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              max == null ? '${d.minScore}+' : '${d.minScore}–$max',
-              maxLines: 1,
-              style: t.labelSmall?.copyWith(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-              ),
+          Text(
+            max == null ? '${d.minScore}+' : '${d.minScore}–$max',
+            maxLines: 1,
+            softWrap: false,
+            style: t.labelSmall?.copyWith(
+              fontSize: rangeSize,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -714,29 +753,68 @@ class _DivisionPanel extends StatelessWidget {
     }
 
     const divs = Division.values;
-    return PanelCard(
-      icon: Icons.emoji_events_outlined,
-      title: l.divisionSystem,
-      titleSuffix: l.divisionSystemNote,
-      padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
-      child: Column(
-        children: [
-          for (var r = 0; r < divs.length; r += cols) ...[
-            if (r > 0) const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                for (var c = 0; c < cols; c++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: cell(divs[r + c]),
-                    ),
-                  ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Panel padding 6 + cell padding 2 on both sides.
+        final cellWidth = (box.maxWidth - 12) / cols - 4;
+        final names = [for (final d in divs) divisionName(l, d)];
+        final ranges = [
+          for (final d in divs)
+            if (d.maxScore == null)
+              '${d.minScore}+'
+            else
+              '${d.minScore}–${d.maxScore}',
+        ];
+        final nameSize = _fitSize(context, names, cellWidth, FontWeight.w800);
+        final rangeSize = _fitSize(context, ranges, cellWidth, FontWeight.w700);
+        return PanelCard(
+          icon: Icons.emoji_events_outlined,
+          title: l.divisionSystem,
+          titleSuffix: l.divisionSystemNote,
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+          child: Column(
+            children: [
+              for (var r = 0; r < divs.length; r += cols) ...[
+                if (r > 0) const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    for (var c = 0; c < cols; c++)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: cell(divs[r + c], nameSize, rangeSize),
+                        ),
+                      ),
+                  ],
+                ),
               ],
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
+}
+
+/// One size for every label: 10 unless the widest would not fit the cell.
+double _fitSize(
+  BuildContext context,
+  List<String> labels,
+  double width,
+  FontWeight w,
+) {
+  final t = Theme.of(context).textTheme;
+  var widest = 1.0;
+  for (final s in labels) {
+    final p = TextPainter(
+      text: TextSpan(
+        text: s,
+        style: t.labelSmall?.copyWith(fontSize: 10, fontWeight: w),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    widest = math.max(widest, p.width);
+  }
+  return math.min(10, 10 * width / widest);
 }
