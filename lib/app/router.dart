@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/features/home/home_screen.dart';
+import 'package:horsepower/features/log/log_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/design_gallery.dart';
 import 'package:horsepower/shared/neon_tab_bar.dart';
@@ -51,13 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => _AppShell(shell),
         branches: [
           _branch('/dashboard', const HomeScreen()),
-          _branch(
-            '/log',
-            PlaceholderScreen(
-              title: (l) => l.log,
-              links: [((l) => l.addWorkout, '/add-workout')],
-            ),
-          ),
+          _branch('/log', const LogScreen()),
           _branch(
             '/stats',
             PlaceholderScreen(

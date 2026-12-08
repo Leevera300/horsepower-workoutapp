@@ -62,7 +62,7 @@
   "nextDivision": "Next Division",
   "pointsNeeded": "points needed",
   "relatedRecords": "Related records",
-  "workoutName": "Workout name",
+  "workoutName": "Workout Name",
   "date": "Date",
   "type": "Type",
   "strengthWorkout": "Strength",
@@ -230,5 +230,44 @@
         "type": "int"
       }
     }
-  }
+  },
+  "logWorkoutTitle": "Log Workout",
+  "notesOptional": "Notes (Optional)",
+  "muscles": "Muscles",
+  "setColumn": "Set",
+  "weightColumn": "Weight",
+  "setDone": "Done",
+  "addSet": "Add Set",
+  "distance": "Distance",
+  "duration": "Duration",
+  "averagePace": "Average Pace",
+  "paceValue": "{pace} /km",
+  "@paceValue": {
+    "placeholders": {
+      "pace": {
+        "type": "String"
+      }
+    }
+  },
+  "kmValue": "{value} km",
+  "@kmValue": {
+    "placeholders": {
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "kgValue": "{value} kg",
+  "@kgValue": {
+    "placeholders": {
+      "value": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "saveWorkout": "Save Workout",
+  "calendar": "Calendar",
+  "exerciseMenu": "Exercise menu"
 }

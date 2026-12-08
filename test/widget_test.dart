@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/app/app.dart';
@@ -116,7 +118,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('이번 주 운동'), findsOneWidget);
     await _tab(tester, '운동 기록'); // offstage branch rebuilt in Korean
-    expect(_title('기록'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('log')),
+        matching: find.text('운동 저장'),
+      ),
+      findsOneWidget,
+    );
     expect(identical(c.read(routerProvider), router), isTrue);
   });
 
@@ -150,7 +158,7 @@ void main() {
 
   testWidgets('all 16 screens reachable', (tester) async {
     phone(tester);
-    await _pump(tester, profile: false);
+    final c = await _pump(tester, profile: false);
     expect(_title('Horsepower'), findsOneWidget);
     await _tap(tester, 'Next');
     expect(_title('Language'), findsOneWidget);
@@ -173,10 +181,11 @@ void main() {
       () => _tapHome(tester, find.text('Strength')),
       'Strength',
     );
-    // Recent workout opens the Log tab, which links to Add Workout.
+    // Recent workout opens the Log tab; Add Workout is pushed directly.
     await _tapHome(tester, find.text('Recent workout'));
-    expect(_title('Log'), findsOneWidget);
-    await _tap(tester, 'Add Workout');
+    expect(find.byKey(const Key('log')), findsOneWidget);
+    unawaited(c.read(routerProvider).push('/add-workout'));
+    await tester.pumpAndSettle();
     expect(_title('Add Workout'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     await _tap(tester, 'Workout Summary');
@@ -185,6 +194,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('log')), findsOneWidget);
 
     await _tab(tester, 'Stats');
     expect(_title('Overall'), findsOneWidget);
@@ -212,7 +222,7 @@ void main() {
     await _pump(tester);
     final before = tester.element(_home);
     await _tab(tester, 'Log');
-    expect(_title('Log'), findsOneWidget);
+    expect(find.byKey(const Key('log')), findsOneWidget);
     expect(_home, findsNothing); // offstage...
     expect(_home.hitTestable(), findsNothing);
     expect(find.byKey(const Key('home'), skipOffstage: false), findsOneWidget);
