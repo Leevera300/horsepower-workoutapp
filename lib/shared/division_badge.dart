@@ -116,30 +116,81 @@ class CrestPainter extends CustomPainter {
     return p..close();
   }
 
-  Path _wing(Offset c, double r, double w, int dir) {
-    // Three feathers sweeping up and out from the crest side.
-    Offset o(double x, double y) => Offset(c.dx + dir * x, c.dy + y);
-    final x0 = r * 0.8;
-    final p = Path()..moveTo(o(x0, -r * 0.1).dx, o(x0, -r * 0.1).dy);
-    for (final (x, y) in [
-      (w, -r * 0.95),
-      (w * 0.86, -r * 0.55),
-      (w, -r * 0.35),
-      (w * 0.8, -r * 0.0),
-      (w * 0.92, r * 0.1),
-      (w * 0.7, r * 0.3),
-    ]) {
-      p.lineTo(o(x, y).dx, o(x, y).dy);
-    }
-    return p
-      ..lineTo(o(x0, r * 0.3).dx, o(x0, r * 0.3).dy)
+  /// Leaf-shaped feather from [root] at [deg] above horizontal, outward by dir.
+  (Path, Offset, Offset) _feather(
+    Offset root,
+    double deg,
+    double len,
+    int dir,
+  ) {
+    final a = deg * math.pi / 180;
+    final d = Offset(dir * math.cos(a), -math.sin(a));
+    final n = Offset(-d.dy, d.dx);
+    final wd = len * 0.2;
+    Offset at(double f, double side) => root + d * (len * f) + n * (wd * side);
+    final tip = at(1, 0);
+    final p = Path()
+      ..moveTo(root.dx, root.dy)
+      ..cubicTo(
+        at(0.3, 1).dx,
+        at(0.3, 1).dy,
+        at(0.8, 1.1).dx,
+        at(0.8, 1.1).dy,
+        tip.dx,
+        tip.dy,
+      )
+      ..cubicTo(
+        at(0.8, -1.1).dx,
+        at(0.8, -1.1).dy,
+        at(0.3, -1).dx,
+        at(0.3, -1).dy,
+        root.dx,
+        root.dy,
+      )
       ..close();
+    return (p, root, at(0.85, 0));
+  }
+
+  /// Four feathers fanning up and out, shortest at the bottom, drawn first.
+  void _wing(
+    Canvas canvas,
+    Offset c,
+    double r,
+    double halfW,
+    int dir,
+    Paint fill,
+    Paint rim,
+    Paint quill,
+  ) {
+    final x0 = r * 0.7;
+    final base = r * 1.15;
+    for (final (deg, y, f) in [
+      (20.0, 0.25, 0.75),
+      (38.0, 0.05, 0.85),
+      (55.0, -0.15, 0.93),
+      (72.0, -0.35, 1.0),
+    ]) {
+      final root = Offset(c.dx + dir * x0, c.dy + y * r);
+      final rad = deg * math.pi / 180;
+      // Keep the tip inside the canvas width and below the top edge.
+      final len = math.min(
+        base * f,
+        math.min((halfW - x0) / math.cos(rad), (root.dy - 1) / math.sin(rad)) *
+            0.95,
+      );
+      final (path, from, to) = _feather(root, deg, len, dir);
+      canvas
+        ..drawPath(path, fill)
+        ..drawPath(path, rim)
+        ..drawLine(from, to, quill);
+    }
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = size.height * 0.46;
+    // Winged crests get a smaller hex so the feathers have room outside it.
+    final r = size.height * (winged(division) ? 0.36 : 0.46);
     final color = AppColors.division(division);
     final dark = Color.lerp(color, Colors.black, 0.55)!;
     final rect = Offset.zero & size;
@@ -159,13 +210,19 @@ class CrestPainter extends CustomPainter {
       );
     }
     if (winged(division)) {
+      final wingRim = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.height * 0.03
+        ..strokeJoin = StrokeJoin.round
+        ..color = dark;
+      final quill = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.height * 0.015
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: 0.4);
       for (final dir in [-1, 1]) {
-        final w = _wing(c, r, size.width * 0.5, dir);
-        canvas
-          ..drawPath(w, fill)
-          ..drawPath(w, rim..strokeWidth = size.height * 0.03);
+        _wing(canvas, c, r, size.width * 0.5, dir, fill, wingRim, quill);
       }
-      rim.strokeWidth = size.height * 0.05;
     }
     canvas
       ..drawPath(hex, fill)

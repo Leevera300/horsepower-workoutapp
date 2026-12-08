@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,6 +130,26 @@ void main() {
   });
 
   group('StatCard', () {
+    testWidgets('narrow 115px Korean at 1.3 scale, score on one line', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const StatCard(
+          icon: Icons.bolt,
+          name: '근육 밸런스',
+          score: 39,
+          division: Division.platinum,
+        ),
+        lang: 'ko',
+        width: 115,
+        textScale: 1.3,
+      );
+      expect(tester.takeException(), isNull);
+      final fs = tester.widget<Text>(find.text('39')).style!.fontSize!;
+      expect(tester.getSize(find.text('39')).height, lessThan(fs * 1.3 * 2));
+    });
+
     testWidgets('shows name, score, division', (tester) async {
       await _pump(
         tester,

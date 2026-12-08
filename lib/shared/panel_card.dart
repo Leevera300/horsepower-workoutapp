@@ -12,6 +12,7 @@ class PanelCard extends StatelessWidget {
     this.titleSuffix,
     this.trailing,
     this.padding = const EdgeInsets.all(AppSpacing.md),
+    this.expand = false,
     super.key,
   });
 
@@ -24,6 +25,18 @@ class PanelCard extends StatelessWidget {
   final String? titleSuffix;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
+
+  /// Fill the remaining height; only valid with bounded height, e.g. in an
+  /// IntrinsicHeight row.
+  final bool expand;
+
+  Widget _fit(Widget w) => titleSuffix == null
+      ? FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: w,
+        )
+      : w;
 
   @override
   Widget build(BuildContext context) {
@@ -43,26 +56,28 @@ class PanelCard extends StatelessWidget {
                     const SizedBox(width: AppSpacing.sm),
                   ],
                   Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        text: title,
-                        children: [
-                          if (titleSuffix != null)
-                            TextSpan(
-                              text: '  $titleSuffix',
-                              style: t.labelSmall?.copyWith(
-                                color: AppColors.textMuted,
-                                fontWeight: FontWeight.w500,
+                    child: _fit(
+                      Text.rich(
+                        TextSpan(
+                          text: title,
+                          children: [
+                            if (titleSuffix != null)
+                              TextSpan(
+                                text: '  $titleSuffix',
+                                style: t.labelSmall?.copyWith(
+                                  color: AppColors.textMuted,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
+                        style: t.titleMedium?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        maxLines: titleSuffix == null ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      style: t.titleMedium?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   ?trailing,
@@ -70,7 +85,7 @@ class PanelCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
             ],
-            child,
+            if (expand) Expanded(child: child) else child,
           ],
         ),
       ),

@@ -138,6 +138,7 @@ ThemeData _build() {
       titleTextStyle: _textTheme.headlineSmall!.copyWith(color: AppColors.text),
     ),
     navigationBarTheme: NavigationBarThemeData(
+      height: 60,
       backgroundColor: Colors.transparent,
       elevation: 0,
       surfaceTintColor: Colors.transparent,

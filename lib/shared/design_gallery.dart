@@ -102,8 +102,8 @@ class _DesignGalleryState extends State<DesignGallery> {
                     (Icons.bar_chart, l.endurance, 155, Division.legend),
                   ])
                     SizedBox(
-                      width: (box.maxWidth - 2 * AppSpacing.sm - 1) / 3,
-                      height: 82,
+                      width: (box.maxWidth - AppSpacing.sm - 1) / 2,
+                      height: 92,
                       child: StatCard(
                         icon: icon,
                         name: name,
