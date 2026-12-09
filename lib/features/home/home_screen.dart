@@ -29,7 +29,7 @@ bool _roomy(BuildContext c) =>
 String keepAll(String s) => s.splitMapJoin(
   RegExp(r'\s+'),
   onMatch: (m) => m[0]!,
-  onNonMatch: (w) => w.split('').join('\u2060'),
+  onNonMatch: (w) => w.characters.join('\u2060'),
 );
 
 const _hPad = 12.0;
@@ -78,18 +78,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(height: _gap),
                 _MusclePanel(data: data),
               ] else
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: _RecentPanel(data: data, expand: true),
+                // IntrinsicHeight rejects LayoutBuilder, so measure out here.
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final panelW = (box.maxWidth - _gap) * 2 / 5;
+                    final textW =
+                        panelW -
+                        2 * AppSpacing.md -
+                        AssetSlotName.dumbbell.width -
+                        AppSpacing.sm;
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: _RecentPanel(
+                              data: data,
+                              expand: true,
+                              stacked: textW < _recentTextMinWidth,
+                            ),
+                          ),
+                          const SizedBox(width: _gap),
+                          Expanded(flex: 3, child: _MusclePanel(data: data)),
+                        ],
                       ),
-                      const SizedBox(width: _gap),
-                      Expanded(flex: 3, child: _MusclePanel(data: data)),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               const SizedBox(height: _gap),
               const _FocusPanel(),
@@ -499,18 +514,28 @@ class _StatsPanel extends StatelessWidget {
   }
 }
 
+// Min text column (pt) beside the thumbnail: 375 pt phones get 52, 390 get 58.
+const _recentTextMinWidth = 55.0;
+
 class _RecentPanel extends StatelessWidget {
-  const _RecentPanel({required this.data, this.expand = false});
+  const _RecentPanel({
+    required this.data,
+    this.expand = false,
+    this.stacked = false,
+  });
 
   final HomeData data;
   final bool expand;
+
+  /// Thumbnail above the text instead of beside it.
+  final bool stacked;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final name = Localizations.localeOf(context).languageCode == 'ko'
-        ? data.recentWorkoutName.ko
-        : data.recentWorkoutName.en;
+    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    final name = ko ? data.recentWorkoutName.ko : data.recentWorkoutName.en;
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -523,18 +548,22 @@ class _RecentPanel extends StatelessWidget {
           expand: expand,
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Row(
+            child: Flex(
+              direction: stacked ? Axis.vertical : Axis.horizontal,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const AssetSlot(AssetSlotName.dumbbell),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
+                SizedBox(
+                  width: stacked ? 0 : AppSpacing.sm,
+                  height: stacked ? AppSpacing.sm : 0,
+                ),
+                Flexible(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name,
+                        ko ? keepAll(name) : name,
                         maxLines: 2,
                         style: t.titleMedium?.copyWith(
                           fontWeight: FontWeight.w900,
@@ -542,9 +571,13 @@ class _RecentPanel extends StatelessWidget {
                       ),
                       Text(
                         data.recentWorkoutMuscles
-                            .map((m) => muscleName(l, m))
-                            .join(' · '),
-                        maxLines: 2,
+                            .map(
+                              (m) => ko
+                                  ? keepAll(muscleName(l, m))
+                                  : muscleName(l, m),
+                            )
+                            // NBSP: no line starts with the dot.
+                            .join('\u00A0· '),
                         style: t.bodySmall?.copyWith(
                           color: AppColors.textMuted,
                         ),

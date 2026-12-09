@@ -92,7 +92,7 @@ class StatCard extends StatelessWidget {
                 padding: narrow
                     ? const EdgeInsets.all(6)
                     : const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
+                        horizontal: AppSpacing.sm,
                         vertical: 10,
                       ),
                 child: narrow
