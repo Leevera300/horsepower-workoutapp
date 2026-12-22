@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/muscle_sets.dart';
+import 'package:horsepower/features/muscle_map/body_figure.dart';
 import 'package:horsepower/features/muscle_map/muscle_map_data.dart';
 import 'package:horsepower/features/muscle_map/muscle_map_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
@@ -188,6 +191,49 @@ void main() {
     );
     expect(secondary(MuscleGroup.triceps), findsOneWidget);
     expect(secondary(MuscleGroup.chest), findsNothing);
+  });
+
+  testWidgets('trained groups are coloured on the figure like the legend', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      overrides: [
+        muscleMapDataProvider.overrideWithValue(
+          const MuscleMapData(
+            week: {
+              MuscleGroup.shoulders: (primary: 4, assisted: 1),
+              MuscleGroup.triceps: (primary: 0, assisted: 2),
+            },
+            month: {},
+          ),
+        ),
+      ],
+    );
+    Color? tint(BodySide side, MuscleGroup m) {
+      final f = find.byKey(ValueKey((side, m)));
+      return f.evaluate().isEmpty ? null : tester.widget<Image>(f).color;
+    }
+
+    const pink = AppColors.musclePrimary;
+    expect(tint(BodySide.front, MuscleGroup.shoulders), pink);
+    expect(tint(BodySide.back, MuscleGroup.shoulders), pink);
+    expect(tint(BodySide.back, MuscleGroup.triceps), AppColors.muscleSecondary);
+    expect(tint(BodySide.front, MuscleGroup.chest), isNull);
+    await tester.tap(find.text('This Month'));
+    await tester.pumpAndSettle();
+    expect(tint(BodySide.front, MuscleGroup.shoulders), isNull);
+  });
+
+  test('every group but cardio is on the figure, with its own layer', () {
+    expect({
+      for (final s in BodySide.values) ...s.muscles,
+    }, {...MuscleGroup.values}..remove(MuscleGroup.cardio));
+    for (final side in BodySide.values) {
+      for (final m in side.muscles) {
+        expect(File(side.maskPath(m)).existsSync(), isTrue, reason: '$side $m');
+      }
+    }
   });
 
   testWidgets('a new user has trained nothing', (tester) async {

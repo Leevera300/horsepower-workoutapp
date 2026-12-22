@@ -5,9 +5,9 @@ import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/muscle_sets.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
+import 'package:horsepower/features/muscle_map/body_figure.dart';
 import 'package:horsepower/features/muscle_map/muscle_map_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
-import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
@@ -30,6 +30,7 @@ class _MuscleMapScreenState extends ConsumerState<MuscleMapScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final data = ref.watch(muscleMapDataProvider);
+    final counts = _period == MusclePeriod.week ? data.week : data.month;
     const gap = SizedBox(height: AppSpacing.md);
     return Scaffold(
       appBar: AppBar(title: Text(l.muscleMap)),
@@ -53,19 +54,19 @@ class _MuscleMapScreenState extends ConsumerState<MuscleMapScreen> {
                 onChanged: (p) => setState(() => _period = p),
               ),
               gap,
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  Flexible(child: AssetSlot(AssetSlotName.muscleFront)),
-                  Flexible(child: AssetSlot(AssetSlotName.muscleBack)),
+                  for (final side in BodySide.values)
+                    Flexible(
+                      child: BodyFigure(side: side, counts: counts),
+                    ),
                 ],
               ),
               gap,
               const _Legend(),
               gap,
-              _Coverage(
-                counts: _period == MusclePeriod.week ? data.week : data.month,
-              ),
+              _Coverage(counts: counts),
             ],
           ),
         ),
@@ -226,11 +227,10 @@ class _MuscleRow extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final cardio = muscle == MuscleGroup.cardio;
-    final color = assistedOnly
-        ? AppColors.muscleSecondary
-        : count > 0
-        ? AppColors.musclePrimary
-        : AppColors.muscleUntrained;
+    final color = muscleColor((
+      primary: assistedOnly ? 0 : count,
+      assisted: assistedOnly ? count : 0,
+    ));
     Widget fit(String s, Alignment a, [TextStyle? style]) => FittedBox(
       fit: BoxFit.scaleDown,
       alignment: a,

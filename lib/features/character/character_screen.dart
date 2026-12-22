@@ -301,9 +301,10 @@ class _SlotTile extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ItemArt(
-                      slot,
-                      color: worn == null ? AppColors.textMuted : null,
+                    // Dimmed while empty, so it does not look owned.
+                    Opacity(
+                      opacity: worn == null ? 0.3 : 1,
+                      child: ItemArt(slot),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     // A single long word shrinks a little instead of
