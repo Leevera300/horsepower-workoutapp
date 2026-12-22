@@ -1,0 +1,59 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:horsepower/app/clock.dart';
+import 'package:horsepower/data/ledger_repository.dart';
+import 'package:horsepower/data/profile_repository.dart';
+import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/domain/calendar.dart';
+import 'package:horsepower/domain/catalog.dart';
+import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/medals.dart';
+import 'package:horsepower/domain/personal_record.dart';
+import 'package:horsepower/domain/records.dart';
+import 'package:horsepower/domain/stats/recalculate.dart';
+import 'package:horsepower/domain/user_stats.dart';
+
+// What the screens show, computed from the workouts, which are the only truth.
+
+/// The device's calendar date. Invalidate it when the app resumes.
+final todayProvider = Provider<DateTime>(
+  (ref) => todayOf(ref.watch(clockProvider)),
+);
+
+/// Every record improvement in the history, oldest first.
+final recordEventsProvider = Provider<List<PersonalRecord>>((ref) {
+  final profile = ref.watch(profileProvider).value;
+  return replayRecords(
+    ref.watch(workoutsProvider).value ?? const [],
+    fallbackBodyweightKg: profile?.weightKg ?? 0,
+    fallbackAge: profile?.age ?? 0,
+  );
+});
+
+final standingRecordsProvider = Provider<Map<RecordType, PersonalRecord>>(
+  (ref) => currentRecords(ref.watch(recordEventsProvider)),
+);
+
+/// Scores as of today; all zero without workouts.
+final statsProvider = Provider<UserStats>(
+  (ref) => recalculateStats(
+    ref.watch(workoutsProvider).value ?? const [],
+    ref.watch(recordEventsProvider),
+    ref.watch(todayProvider),
+    'live',
+    ref.watch(clockProvider)(),
+  ),
+);
+
+final medalBalanceProvider = Provider<int>(
+  (ref) => medalBalance(ref.watch(ledgerProvider).value ?? const []),
+);
+
+/// Muscle groups trained in this calendar week.
+final trainedThisWeekProvider = Provider<Set<MuscleGroup>>(
+  (ref) => detectMuscles(
+    workoutsInWeek(
+      ref.watch(workoutsProvider).value ?? const [],
+      ref.watch(todayProvider),
+    ).expand((w) => w.exercises),
+  ),
+);
