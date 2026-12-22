@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/mock_rankings.dart';
 import 'package:horsepower/features/rankings/rankings_screen.dart';
+import 'package:horsepower/features/rankings/sample_rankings_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,66 +41,123 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+Future<void> _pick(WidgetTester tester, String filter, String option) async {
+  await tester.tap(find.byTooltip(filter));
+  await tester.pumpAndSettle();
+  final item = find.widgetWithText(CheckedPopupMenuItem<int>, option);
+  await tester.ensureVisible(item);
+  await tester.pumpAndSettle();
+  await tester.tap(item);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _category(WidgetTester tester, String name) async {
+  await tester.ensureVisible(find.text(name).first);
+  await tester.tap(find.text(name).first);
+  await tester.pumpAndSettle();
+}
+
+/// The "#rank / total" line the screen should show for my sample bench.
+String _mine({Gender? gender, WeightClass? weight, AgeGroup? age}) {
+  final me = ProviderContainer().read(myRankingProvider);
+  final r = rank(
+    RecordType.benchPress,
+    me: me,
+    gender: gender,
+    weightClass: weight,
+    ageGroup: age,
+  );
+  return '#${r.mine!.rank} / ${r.total}';
+}
+
+final String _start = _mine(
+  gender: Gender.male,
+  weight: WeightClass.from90to100,
+  age: AgeGroup.from30to34,
+);
+
 void main() {
-  for (final (lang, title, yours, user, name, last) in [
-    ('en', 'Rankings', 'Your Rank', 'User', 'HorseKing', 'Weekly volume'),
-    ('ko', '랭킹', '내 순위', '사용자', '마력왕', '주간 볼륨'),
+  for (final (lang, title, yours, user, last) in [
+    ('en', 'Rankings', 'Your Rank', 'User', 'Weekly volume'),
+    ('ko', '랭킹', '내 순위', '사용자', '주간 볼륨'),
   ]) {
     for (final (scale, width) in [(1.0, 390.0), (1.3, 390.0), (1.3, 360.0)]) {
       testWidgets('sections, no overflow $lang x$scale w$width', (
         tester,
       ) async {
         await _pump(tester, lang: lang, scale: scale, width: width);
-        for (final s in [title, yours, user, name, last, '#24 / 1,042']) {
+        for (final s in [title, yours, user, last, _start]) {
           expect(find.text(s), findsOneWidget);
         }
-        for (var i = 1; i <= 3; i++) {
-          expect(find.byKey(Key('medal$i')), findsOneWidget);
-        }
+        expect(find.byKey(const Key('medal1')), findsWidgets);
+        expect(find.byType(DivisionBadge), findsOneWidget);
         expect(find.byType(PopupMenuButton<int>), findsNWidgets(3));
         expect(tester.takeException(), isNull);
       });
     }
   }
 
-  testWidgets('category chip selects and hides values of other categories', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
+  testWidgets('each category formats its own values', (tester) async {
     await _pump(tester);
-    expect(find.text('120 kg'), findsOneWidget);
-    expect(find.text('180 kg'), findsOneWidget);
-    await tester.ensureVisible(find.text('Mile'));
-    await tester.tap(find.text('Mile'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Mile').first),
-      isSemantics(isSelected: true),
-    );
-    // Chip, rank card and table header.
-    expect(find.text('Mile'), findsNWidgets(3));
-    expect(find.textContaining(RegExp(r'^\d+ kg$')), findsNothing);
-    expect(find.text('–'), findsNWidgets(6));
-    expect(find.text('IronK'), findsOneWidget);
-    semantics.dispose();
+    expect(find.text('120 kg'), findsWidgets);
+    for (final (chip, format) in [
+      ('Mile', RegExp(r'^\d+:\d\d$')),
+      ('5K', RegExp(r'^(\d+:)?\d+:\d\d$')),
+      ('Distance', RegExp(r'^\d+\.\d km$')),
+      ('Streak', RegExp(r'^\d+ days?$')),
+      ('Weekly volume', RegExp(r'^\d{1,3}(,\d{3})* kg$')),
+    ]) {
+      await _category(tester, chip);
+      expect(find.textContaining(format), findsWidgets, reason: chip);
+      // I have no record there.
+      expect(find.text('No record yet'), findsOneWidget, reason: chip);
+      expect(tester.takeException(), isNull);
+    }
   });
 
-  testWidgets('filters change their selection, including All', (tester) async {
+  testWidgets('filters change rows and rank, never the division', (
+    tester,
+  ) async {
     await _pump(tester);
-    Future<void> pick(String filter, String option) async {
-      await tester.tap(find.byTooltip(filter));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(CheckedPopupMenuItem<int>, option));
-      await tester.pumpAndSettle();
-    }
+    Division division() =>
+        tester.widget<DivisionBadge>(find.byType(DivisionBadge)).division;
+    final start = division();
+    expect(find.text(_start), findsOneWidget);
 
-    await pick('Gender', 'Female');
-    expect(find.textContaining('Female'), findsOneWidget);
-    await pick('Weight', 'All');
-    expect(find.textContaining('All'), findsOneWidget);
-    await pick('Age', 'Under 18');
-    expect(find.textContaining('Under 18'), findsOneWidget);
-    expect(find.text('180 kg'), findsOneWidget);
+    await _pick(tester, 'Age', 'All');
+    final anyAge = _mine(gender: Gender.male, weight: WeightClass.from90to100);
+    expect(anyAge, isNot(_start));
+    expect(find.text(anyAge), findsOneWidget);
+    expect(division(), start);
+
+    await _pick(tester, 'Weight', 'All');
+    expect(find.text(_mine(gender: Gender.male)), findsOneWidget);
+    await _pick(tester, 'Gender', 'All');
+    expect(find.text(_mine()), findsOneWidget);
+    expect(division(), start);
+
+    await _pick(tester, 'Gender', 'Female');
+    expect(find.text('Not in this filter'), findsOneWidget);
+    expect(find.byKey(const Key('rankingsMyRow')), findsNothing);
+    await _pick(tester, 'Gender', 'Other');
+    expect(find.text('No records for these filters'), findsOneWidget);
+    expect(division(), start);
+  });
+
+  testWidgets('the list is lazy and highlights my row', (tester) async {
+    await _pump(tester);
+    await _pick(tester, 'Gender', 'All');
+    await _pick(tester, 'Weight', 'All');
+    await _pick(tester, 'Age', 'All');
+    // 501 rows, a screenful built.
+    expect(find.byType(MergeSemantics).evaluate().length, lessThan(60));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('rankingsMyRow')),
+      400,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 100,
+    );
+    expect(find.text('Horsepower'), findsOneWidget);
   });
 
   test('profile labels', () async {

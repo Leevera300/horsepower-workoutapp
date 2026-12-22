@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/mock_rankings.dart';
+import 'package:horsepower/features/home/sample_home_data.dart';
 import 'package:horsepower/features/rankings/sample_rankings_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
+import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:intl/intl.dart';
@@ -38,6 +41,37 @@ const List<RecordType> _categories = [
 
 const _rankAccent = Color(0xFFD99BFF);
 
+/// Indexed by a person's tint.
+const _tints = [
+  Color(0xFF3D8BFF),
+  Color(0xFF2BE4F5),
+  Color(0xFF3DDC97),
+  Color(0xFFD9803F),
+  Color(0xFFFF4FD8),
+  Color(0xFF9B6BFF),
+];
+
+String _formatValue(AppLocalizations l, RecordType type, double v) {
+  switch (type) {
+    case RecordType.benchPress ||
+        RecordType.squat ||
+        RecordType.deadlift ||
+        RecordType.powerliftingTotal ||
+        RecordType.mostWeeklyVolume:
+      return l.kgValue(v);
+    case RecordType.longestRun || RecordType.mostWeeklyDistance:
+      return l.rankingsKm(NumberFormat('#,##0.0', l.localeName).format(v));
+    case RecordType.longestStreak:
+      return l.rankingsDays(v.round());
+    case RecordType.fastestMile || RecordType.fastest5k:
+      final s = v.round();
+      String two(int n) => '$n'.padLeft(2, '0');
+      return s < 3600
+          ? '${s ~/ 60}:${two(s % 60)}'
+          : '${s ~/ 3600}:${two(s ~/ 60 % 60)}:${two(s % 60)}';
+  }
+}
+
 class RankingsScreen extends ConsumerStatefulWidget {
   const RankingsScreen({super.key});
 
@@ -46,98 +80,110 @@ class RankingsScreen extends ConsumerStatefulWidget {
 }
 
 class _RankingsScreenState extends ConsumerState<RankingsScreen> {
-  // Unset means the sample's initial selection; a null filter means "All".
-  RecordType? _category;
-  late Gender? _gender = ref.read(rankingsDataProvider).gender;
-  late WeightClass? _weight = ref.read(rankingsDataProvider).weightClass;
-  late AgeGroup? _age = ref.read(rankingsDataProvider).ageGroup;
+  RecordType _category = RecordType.benchPress;
+  // Filters start at my own groups; null means "All".
+  late Gender? _gender = ref.read(myRankingProvider).gender;
+  late WeightClass? _weight = ref.read(myRankingProvider).weightClass;
+  late AgeGroup? _age = ref.read(myRankingProvider).ageGroup;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final data = ref.watch(rankingsDataProvider);
-    final category = _category ?? data.category;
-    // The sample only has values for its own category.
-    String value(double kg) => category == data.category ? l.kgValue(kg) : '–';
+    final me = ref.watch(myRankingProvider);
+    final stats = ref.watch(homeDataProvider.select((h) => h.stats));
+    final category = _category;
+    final ranking = rank(
+      category,
+      me: me,
+      gender: _gender,
+      weightClass: _weight,
+      ageGroup: _age,
+    );
+    final myValue = me.values[category];
     const gap = SizedBox(height: AppSpacing.md);
     return ColoredBox(
       key: const Key('rankings'),
       color: AppColors.bg,
       child: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            12,
-            AppSpacing.md,
-            12,
-            AppSpacing.xl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _Title(),
-              gap,
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                child: Row(
-                  children: [
-                    for (final c in _categories)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: _Chip(
-                          label: _categoryName(l, c),
-                          selected: c == category,
-                          onTap: () => setState(() => _category = c),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: AppSpacing.sm,
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, AppSpacing.md, 12, 0),
+              sliver: SliverList.list(
                 children: [
-                  _Filter<Gender>(
-                    label: l.gender,
-                    values: Gender.values,
-                    selected: _gender,
-                    name: (g) => genderName(l, g),
-                    onChanged: (g) => setState(() => _gender = g),
+                  const _Title(),
+                  gap,
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: Row(
+                      children: [
+                        for (final c in _categories)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: _Chip(
+                              label: _categoryName(l, c),
+                              selected: c == category,
+                              onTap: () => setState(() => _category = c),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                  _Filter<WeightClass>(
-                    label: l.rankingsWeight,
-                    values: WeightClass.values,
-                    selected: _weight,
-                    name: (w) => weightClassName(l, w),
-                    onChanged: (w) => setState(() => _weight = w),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      _Filter<Gender>(
+                        label: l.gender,
+                        values: Gender.values,
+                        selected: _gender,
+                        name: (g) => genderName(l, g),
+                        onChanged: (g) => setState(() => _gender = g),
+                      ),
+                      _Filter<WeightClass>(
+                        label: l.rankingsWeight,
+                        values: WeightClass.values,
+                        selected: _weight,
+                        name: (w) => weightClassName(l, w),
+                        onChanged: (w) => setState(() => _weight = w),
+                      ),
+                      _Filter<AgeGroup>(
+                        label: l.age,
+                        values: AgeGroup.values,
+                        selected: _age,
+                        name: (a) => ageGroupName(l, a),
+                        onChanged: (a) => setState(() => _age = a),
+                      ),
+                    ],
                   ),
-                  _Filter<AgeGroup>(
-                    label: l.age,
-                    values: AgeGroup.values,
-                    selected: _age,
-                    name: (a) => ageGroupName(l, a),
-                    onChanged: (a) => setState(() => _age = a),
+                  gap,
+                  _YourRank(
+                    status: ranking.status,
+                    rank: ranking.mine?.rank,
+                    total: ranking.total,
+                    category: _categoryName(l, category),
+                    value: myValue == null
+                        ? '–'
+                        : _formatValue(l, category, myValue),
+                    division: Division.fromScore(statScore(category, stats)),
                   ),
+                  gap,
                 ],
               ),
-              gap,
-              _YourRank(
-                rank: data.yourRank,
-                total: data.totalUsers,
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, AppSpacing.xl),
+              sliver: _Table(
                 category: _categoryName(l, category),
-                value: value(data.yourKg),
+                type: category,
+                rows: ranking.rows,
               ),
-              gap,
-              _Table(
-                category: _categoryName(l, category),
-                top: data.top,
-                value: value,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -357,16 +403,22 @@ class _Avatar extends StatelessWidget {
 
 class _YourRank extends StatelessWidget {
   const _YourRank({
+    required this.status,
     required this.rank,
     required this.total,
     required this.category,
     required this.value,
+    required this.division,
   });
 
-  final int rank;
+  final MyRankStatus status;
+
+  /// Set only when [status] is ranked.
+  final int? rank;
   final int total;
   final String category;
   final String value;
+  final Division division;
 
   @override
   Widget build(BuildContext context) {
@@ -404,13 +456,20 @@ class _YourRank extends StatelessWidget {
                 children: [
                   line(l.rankingsYourRank, bold, Alignment.centerLeft),
                   line(
-                    '#${number.format(rank)} / ${number.format(total)}',
+                    switch (status) {
+                      MyRankStatus.ranked =>
+                        '#${number.format(rank)} / ${number.format(total)}',
+                      MyRankStatus.noRecord => l.noRecordYet,
+                      MyRankStatus.outsideFilter => l.rankingsOutside,
+                    },
                     t.bodyMedium,
                     Alignment.centerLeft,
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: AppSpacing.sm),
+            DivisionBadge(division, dimension: 40),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -462,13 +521,13 @@ class _CrownPainter extends CustomPainter {
 class _Table extends StatelessWidget {
   const _Table({
     required this.category,
-    required this.top,
-    required this.value,
+    required this.type,
+    required this.rows,
   });
 
   final String category;
-  final List<Ranker> top;
-  final String Function(double kg) value;
+  final RecordType type;
+  final List<RankRow> rows;
 
   @override
   Widget build(BuildContext context) {
@@ -479,75 +538,109 @@ class _Table extends StatelessWidget {
     final rankWidth = 32 + 14 * scale;
     const muted = TextStyle(color: AppColors.textMuted);
     const bold = TextStyle(fontWeight: FontWeight.w800, fontSize: 15);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Row(
-            children: [
-              SizedBox(
-                width: rankWidth,
-                child: const Text(
-                  '#',
-                  textAlign: TextAlign.center,
-                  style: muted,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text(l.rankingsUser, style: muted)),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  category,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        NeonFrame(
-          accent: AppColors.outline,
-          radius: AppRadius.control,
-          strokeWidth: 1,
-          glow: false,
-          child: Column(
-            children: [
-              for (var i = 0; i < top.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: AppColors.outline),
-                MergeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(width: rankWidth, child: _Rank(i + 1)),
-                        const SizedBox(width: AppSpacing.sm),
-                        _Avatar(tint: top[i].tint),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Text(
-                            ko ? top[i].name.ko : top[i].name.en,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(value(top[i].kg), maxLines: 1, style: bold),
-                      ],
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: rankWidth,
+                    child: const Text(
+                      '#',
+                      textAlign: TextAlign.center,
+                      style: muted,
                     ),
                   ),
-                ),
-              ],
-            ],
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text(l.rankingsUser, style: muted)),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      category,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
+        if (rows.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Text(
+                l.rankingsEmpty,
+                textAlign: TextAlign.center,
+                style: muted,
+              ),
+            ),
+          )
+        else
+          DecoratedSliver(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.outline),
+              borderRadius: BorderRadius.circular(AppRadius.control),
+            ),
+            sliver: DecoratedSliver(
+              decoration: BoxDecoration(
+                color: AppColors.panel,
+                borderRadius: BorderRadius.circular(AppRadius.control),
+              ),
+              sliver: SliverList.separated(
+                itemCount: rows.length,
+                separatorBuilder: (_, _) =>
+                    const Divider(height: 1, color: AppColors.outline),
+                itemBuilder: (context, i) {
+                  final row = rows[i];
+                  final name = row.person.name;
+                  return MergeSemantics(
+                    child: Semantics(
+                      selected: row.isMe,
+                      child: Container(
+                        key: row.isMe ? const Key('rankingsMyRow') : null,
+                        color: row.isMe ? AppColors.primaryDim : null,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(width: rankWidth, child: _Rank(row.rank)),
+                            const SizedBox(width: AppSpacing.sm),
+                            _Avatar(tint: _tints[row.person.tint]),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Text(
+                                ko ? name.ko : name.en,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: row.isMe ? bold : null,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              _formatValue(l, type, row.value),
+                              maxLines: 1,
+                              style: bold,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
       ],
     );
   }

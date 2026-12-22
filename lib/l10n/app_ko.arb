@@ -406,5 +406,23 @@
   "profileOptional": "선택 사항, 여러 개 가능",
   "profileSaveError": "프로필을 저장하지 못했어요. 다시 시도하세요.",
   "welcomeEnglish": "English",
-  "welcomeKorean": "한국어"
+  "welcomeKorean": "한국어",
+  "rankingsOutside": "필터 대상이 아니에요",
+  "rankingsEmpty": "조건에 맞는 기록이 없어요",
+  "rankingsKm": "{value} km",
+  "@rankingsKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingsDays": "{days}일",
+  "@rankingsDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  }
 }

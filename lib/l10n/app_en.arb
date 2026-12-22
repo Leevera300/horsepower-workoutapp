@@ -461,5 +461,23 @@
         "type": "int"
       }
     }
+  },
+  "rankingsOutside": "Not in this filter",
+  "rankingsEmpty": "No records for these filters",
+  "rankingsKm": "{value} km",
+  "@rankingsKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingsDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@rankingsDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }
