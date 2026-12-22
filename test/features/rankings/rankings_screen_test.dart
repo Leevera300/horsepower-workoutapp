@@ -1,14 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/mock_rankings.dart';
+import 'package:horsepower/domain/user_stats.dart';
+import 'package:horsepower/features/rankings/my_ranking.dart';
 import 'package:horsepower/features/rankings/rankings_screen.dart';
-import 'package:horsepower/features/rankings/sample_rankings_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:material_ui/material_ui.dart';
+
+const RankingPerson _me = (
+  name: (en: 'Horsepower', ko: '마력'),
+  gender: Gender.male,
+  weightClass: WeightClass.from90to100,
+  ageGroup: AgeGroup.from30to34,
+  tint: 0,
+  values: {
+    RecordType.benchPress: 120,
+    RecordType.squat: 160,
+    RecordType.deadlift: 190,
+    RecordType.powerliftingTotal: 470,
+  },
+);
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -21,6 +37,22 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        myRankingProvider.overrideWithValue(_me),
+        statsProvider.overrideWithValue(
+          UserStats(
+            id: 't',
+            strength: 86,
+            cardio: 61,
+            endurance: 54,
+            consistency: 72,
+            volume: 48,
+            muscleBalance: 39,
+            overall: 66,
+            computedAt: DateTime(2026),
+          ),
+        ),
+      ],
       child: MaterialApp(
         theme: appTheme,
         locale: Locale(lang),
@@ -57,12 +89,11 @@ Future<void> _category(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
-/// The "#rank / total" line the screen should show for my sample bench.
+/// The "#rank / total" line the screen should show for my bench.
 String _mine({Gender? gender, WeightClass? weight, AgeGroup? age}) {
-  final me = ProviderContainer().read(myRankingProvider);
   final r = rank(
     RecordType.benchPress,
-    me: me,
+    me: _me,
     gender: gender,
     weightClass: weight,
     ageGroup: age,
@@ -158,6 +189,11 @@ void main() {
       maxScrolls: 100,
     );
     expect(find.text('Horsepower'), findsOneWidget);
+  });
+
+  testWidgets('says the athletes are samples', (tester) async {
+    await _pump(tester);
+    expect(find.text('Sample athletes, not real users.'), findsOneWidget);
   });
 
   test('profile labels', () async {

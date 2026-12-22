@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/muscle_sets.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
-import 'package:horsepower/features/muscle_map/sample_muscle_map_data.dart';
+import 'package:horsepower/features/muscle_map/muscle_map_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/muscle_name.dart';
@@ -138,33 +139,64 @@ class _Legend extends StatelessWidget {
 class _Coverage extends StatelessWidget {
   const _Coverage({required this.counts});
 
-  final Map<MuscleGroup, int> counts;
+  final Map<MuscleGroup, SetCount> counts;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final ko = Localizations.localeOf(context).languageCode == 'ko';
-    final trained = counts.values.where((n) => n > 0).length;
-    final highest = counts.values.fold(0, math.max);
+    SetCount of(MuscleGroup m) => counts[m] ?? (primary: 0, assisted: 0);
+    // A group with no main sets shows its assisted ones.
+    int shown(MuscleGroup m) =>
+        of(m).primary > 0 ? of(m).primary : of(m).assisted;
+    final trained = [
+      for (final m in MuscleGroup.values)
+        if (shown(m) > 0) m,
+    ];
+    final missed = [
+      for (final m in MuscleGroup.values)
+        if (shown(m) == 0) m,
+    ];
+    final highest = MuscleGroup.values.map(shown).fold(0, math.max);
     final scale = l.muscleMapScale;
+    Widget heading(Key key, String text, Color color) => Padding(
+      key: key,
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Text(text, style: t.labelLarge?.copyWith(color: color)),
+    );
+    Widget row(MuscleGroup m) => _MuscleRow(
+      muscle: m,
+      count: shown(m),
+      assistedOnly: of(m).primary == 0 && of(m).assisted > 0,
+      value: highest == 0 ? 0 : shown(m) / highest,
+    );
     return PanelCard(
       title: l.muscleMapCoverage,
       trailing: Text(
-        '$trained / ${MuscleGroup.values.length}',
+        '${trained.length} / ${MuscleGroup.values.length}',
         style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NeonProgressBar(value: trained / MuscleGroup.values.length),
-          const SizedBox(height: AppSpacing.sm),
-          for (final m in MuscleGroup.values)
-            _MuscleRow(
-              muscle: m,
-              count: counts[m] ?? 0,
-              value: highest == 0 ? 0 : (counts[m] ?? 0) / highest,
+          NeonProgressBar(value: trained.length / MuscleGroup.values.length),
+          if (trained.isNotEmpty) ...[
+            heading(
+              const Key('muscleMapTrained'),
+              l.trainedCount(trained.length),
+              AppColors.primary,
             ),
+            for (final m in trained) row(m),
+          ],
+          if (missed.isNotEmpty) ...[
+            heading(
+              const Key('muscleMapMissed'),
+              l.missedCount(missed.length),
+              AppColors.warning,
+            ),
+            for (final m in missed) row(m),
+          ],
           const SizedBox(height: AppSpacing.sm),
           Text(
             ko ? keepAll(scale) : scale,
@@ -180,21 +212,29 @@ class _MuscleRow extends StatelessWidget {
   const _MuscleRow({
     required this.muscle,
     required this.count,
+    required this.assistedOnly,
     required this.value,
   });
 
   final MuscleGroup muscle;
   final int count;
+  final bool assistedOnly;
   final double value;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
     final cardio = muscle == MuscleGroup.cardio;
-    Widget fit(String s, Alignment a) => FittedBox(
+    final color = assistedOnly
+        ? AppColors.muscleSecondary
+        : count > 0
+        ? AppColors.musclePrimary
+        : AppColors.muscleUntrained;
+    Widget fit(String s, Alignment a, [TextStyle? style]) => FittedBox(
       fit: BoxFit.scaleDown,
       alignment: a,
-      child: Text(s, maxLines: 1),
+      child: Text(s, maxLines: 1, style: style),
     );
     return MergeSemantics(
       key: ValueKey(muscle),
@@ -205,20 +245,28 @@ class _MuscleRow extends StatelessWidget {
             Icon(
               cardio ? Icons.directions_run : Icons.accessibility_new,
               size: 18,
-              color: AppColors.musclePrimary,
+              color: color,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               flex: 4,
-              child: fit(muscleName(l, muscle), Alignment.centerLeft),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              flex: 4,
-              child: NeonProgressBar(
-                value: value,
-                color: AppColors.musclePrimary,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  fit(muscleName(l, muscle), Alignment.centerLeft),
+                  if (assistedOnly)
+                    fit(
+                      l.muscleMapSecondary,
+                      Alignment.centerLeft,
+                      t.labelSmall?.copyWith(color: color),
+                    ),
+                ],
               ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              flex: 4,
+              child: NeonProgressBar(value: value, color: color),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(

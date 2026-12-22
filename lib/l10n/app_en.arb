@@ -623,5 +623,41 @@
         "type": "String"
       }
     }
+  },
+  "homeYesterday": "Yesterday",
+  "homeFocusLegTitle": "Leg Day",
+  "homeFocusLegBody": "Your legs are behind this week.\nTry squats, leg press, deadlifts and calf raises.",
+  "homeFocusPullTitle": "Pull Day",
+  "homeFocusPullBody": "Your back is behind this week.\nTry pull-ups, deadlifts, rows and curls.",
+  "homeFocusPushTitle": "Push Day",
+  "homeFocusPushBody": "Your chest is behind this week.\nTry bench press, shoulder press and pushdowns.",
+  "homeFocusCardioTitle": "Cardio Day",
+  "homeFocusCardioBody": "No cardio yet this week.\nTry an easy 20 to 30 minute run.",
+  "homeFocusBalancedTitle": "Balanced Week",
+  "homeFocusBalancedBody": "Your training is well spread.\nKeep building volume.",
+  "statPointsNeeded": "{points, plural, =1{You need +1 {stat} point to reach {division}} other{You need +{points} {stat} points to reach {division}}}",
+  "statsChartEmpty": "No history yet. Save a workout to start your chart.",
+  "recordsPrevious": "Previous: {value}",
+  "recordsEstimated": "Estimated",
+  "rankingsSampleNote": "Sample athletes, not real users.",
+  "@statPointsNeeded": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "stat": {
+        "type": "String"
+      },
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "@recordsPrevious": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   }
 }

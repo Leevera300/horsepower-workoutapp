@@ -3,16 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
-import 'package:horsepower/features/home/sample_home_data.dart';
+import 'package:horsepower/features/records/records_list.dart';
+import 'package:horsepower/features/stats/progress_chart.dart';
 import 'package:horsepower/features/stats/radar_chart.dart';
-import 'package:horsepower/features/stats/sample_stats_data.dart';
+import 'package:horsepower/features/stats/stat_keys.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
+import 'package:horsepower/shared/neon_chip.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/record_format.dart';
 import 'package:horsepower/shared/segmented_tabs.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,11 +32,12 @@ class StatsScreen extends ConsumerStatefulWidget {
 
 class _StatsScreenState extends ConsumerState<StatsScreen> {
   StatsTab _tab = StatsTab.overview;
+  String _stat = statKeys.first;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final data = ref.watch(statsDataProvider);
+    final data = ref.watch(homeDataProvider);
     const gap = SizedBox(height: AppSpacing.md);
     return ColoredBox(
       key: const Key('stats'),
@@ -65,23 +71,35 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 onChanged: (t) => setState(() => _tab = t),
               ),
               gap,
-              if (_tab == StatsTab.overview) ...[
-                _RadarPanel(data: data.home),
-                gap,
-                const _DivisionTable(),
-                gap,
-                _OverallPanel(data: data.home),
-                gap,
-                _PrSection(prs: data.prs),
-              ] else
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xxl),
-                  child: Text(
-                    l.statsComingSoon,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textMuted),
+              ...switch (_tab) {
+                StatsTab.overview => [
+                  _RadarPanel(data: data),
+                  gap,
+                  const _DivisionTable(),
+                  gap,
+                  _OverallPanel(data: data),
+                  gap,
+                  const _PrSection(),
+                ],
+                StatsTab.progress => [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final key in statKeys)
+                        NeonChip(
+                          key: Key('progressChip_$key'),
+                          label: l.statTitle(key),
+                          selected: key == _stat,
+                          onTap: () => setState(() => _stat = key),
+                        ),
+                    ],
                   ),
-                ),
+                  gap,
+                  ProgressChart(statKey: _stat),
+                ],
+                StatsTab.prs => [const RecordsList()],
+              },
             ],
           ),
         ),
@@ -384,13 +402,18 @@ class _OverallPanel extends StatelessWidget {
   }
 }
 
-class _PrSection extends StatelessWidget {
-  const _PrSection({required this.prs});
+class _PrSection extends ConsumerWidget {
+  const _PrSection();
 
-  final List<({RecordType type, double kg})> prs;
+  static const List<RecordType> _types = [
+    RecordType.benchPress,
+    RecordType.squat,
+    RecordType.deadlift,
+  ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final records = ref.watch(standingRecordsProvider);
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     (IconData, String) look(RecordType type) => switch (type) {
@@ -442,8 +465,9 @@ class _PrSection extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var i = 0; i < prs.length; i++) ...[
+            for (var i = 0; i < _types.length; i++) ...[
               if (i > 0) const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: NeonFrame(
@@ -457,26 +481,35 @@ class _PrSection extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          Icon(look(prs[i].type).$1, size: 30),
+                          Icon(look(_types[i]).$1, size: 30),
                           const SizedBox(height: AppSpacing.xs),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              look(prs[i].type).$2,
+                              look(_types[i]).$2,
                               maxLines: 1,
                               style: t.bodySmall,
                             ),
                           ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              l.kgValue(prs[i].kg),
-                              maxLines: 1,
-                              style: t.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w900,
+                          if (records[_types[i]] case final record?)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                formatRecordValue(l, _types[i], record.value),
+                                maxLines: 1,
+                                style: t.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            )
+                          else
+                            Text(
+                              _words(context, l.noRecordYet),
+                              textAlign: TextAlign.center,
+                              style: t.labelSmall?.copyWith(
+                                color: AppColors.textMuted,
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),

@@ -1,14 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/mock_rankings.dart';
-import 'package:horsepower/features/home/sample_home_data.dart';
-import 'package:horsepower/features/rankings/sample_rankings_data.dart';
+import 'package:horsepower/features/rankings/my_ranking.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
+import 'package:horsepower/shared/neon_chip.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/profile_labels.dart';
+import 'package:horsepower/shared/record_format.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,27 +53,6 @@ const _tints = [
   Color(0xFF9B6BFF),
 ];
 
-String _formatValue(AppLocalizations l, RecordType type, double v) {
-  switch (type) {
-    case RecordType.benchPress ||
-        RecordType.squat ||
-        RecordType.deadlift ||
-        RecordType.powerliftingTotal ||
-        RecordType.mostWeeklyVolume:
-      return l.kgValue(v);
-    case RecordType.longestRun || RecordType.mostWeeklyDistance:
-      return l.rankingsKm(NumberFormat('#,##0.0', l.localeName).format(v));
-    case RecordType.longestStreak:
-      return l.rankingsDays(v.round());
-    case RecordType.fastestMile || RecordType.fastest5k:
-      final s = v.round();
-      String two(int n) => '$n'.padLeft(2, '0');
-      return s < 3600
-          ? '${s ~/ 60}:${two(s % 60)}'
-          : '${s ~/ 3600}:${two(s ~/ 60 % 60)}:${two(s % 60)}';
-  }
-}
-
 class RankingsScreen extends ConsumerStatefulWidget {
   const RankingsScreen({super.key});
 
@@ -81,8 +62,12 @@ class RankingsScreen extends ConsumerStatefulWidget {
 
 class _RankingsScreenState extends ConsumerState<RankingsScreen> {
   RecordType _category = RecordType.benchPress;
-  // Filters start at my own groups; null means "All".
-  late Gender? _gender = ref.read(myRankingProvider).gender;
+  // Filters start at my own groups; null means "All". The sample athletes
+  // are only male or female.
+  late Gender? _gender = switch (ref.read(myRankingProvider).gender) {
+    Gender.other => null,
+    final g => g,
+  };
   late WeightClass? _weight = ref.read(myRankingProvider).weightClass;
   late AgeGroup? _age = ref.read(myRankingProvider).ageGroup;
 
@@ -90,7 +75,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final me = ref.watch(myRankingProvider);
-    final stats = ref.watch(homeDataProvider.select((h) => h.stats));
+    final stats = ref.watch(statsProvider);
     final category = _category;
     final ranking = rank(
       category,
@@ -113,6 +98,13 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
               sliver: SliverList.list(
                 children: [
                   const _Title(),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    l.rankingsSampleNote,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.textMuted),
+                  ),
                   gap,
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -122,7 +114,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                         for (final c in _categories)
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
-                            child: _Chip(
+                            child: NeonChip(
                               label: _categoryName(l, c),
                               selected: c == category,
                               onTap: () => setState(() => _category = c),
@@ -168,7 +160,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                     category: _categoryName(l, category),
                     value: myValue == null
                         ? '–'
-                        : _formatValue(l, category, myValue),
+                        : formatRecordValue(l, category, myValue),
                     division: Division.fromScore(statScore(category, stats)),
                   ),
                   gap,
@@ -218,62 +210,6 @@ class _Title extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: NeonFrame(
-        accent: selected ? AppColors.primary : AppColors.outline,
-        fill: selected ? AppColors.primaryDim : AppColors.panel,
-        radius: AppRadius.control,
-        strokeWidth: selected ? 1.5 : 1,
-        glowAlpha: 0.4,
-        glow: selected,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.control),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontSize: 13,
-                      color: AppColors.text,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -628,7 +564,7 @@ class _Table extends StatelessWidget {
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Text(
-                              _formatValue(l, type, row.value),
+                              formatRecordValue(l, type, row.value),
                               maxLines: 1,
                               style: bold,
                             ),

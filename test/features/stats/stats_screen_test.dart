@@ -2,14 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/user_stats.dart';
-import 'package:horsepower/features/home/sample_home_data.dart';
+import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/features/stats/radar_chart.dart';
 import 'package:horsepower/features/stats/stats_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../data/test_database.dart';
+import '../home/home_fixture.dart';
+import '../screen_harness.dart' show liftWorkout;
 
 Future<GoRouter> _pump(
   WidgetTester tester, {
@@ -17,7 +24,19 @@ Future<GoRouter> _pump(
   double scale = 1,
   double width = 390,
   List<Override> overrides = const [],
+  bool empty = false,
 }) async {
+  final db = memoryDatabase();
+  addTearDown(db.close);
+  if (!empty) {
+    for (final w in [
+      liftWorkout('bench_press', 120),
+      liftWorkout('squat', 160, daysAgo: 1),
+      liftWorkout('deadlift', 190, daysAgo: 2),
+    ]) {
+      await WorkoutRepository(db).save(w);
+    }
+  }
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -36,7 +55,12 @@ Future<GoRouter> _pump(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: overrides,
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(() => DateTime(2026, 12, 3, 12)),
+        // The mockup's scores, unless a test brings its own.
+        if (!empty) ...(overrides.isEmpty ? [homeFixture[1]] : overrides),
+      ],
       child: MaterialApp.router(
         theme: appTheme,
         locale: Locale(lang),
@@ -154,15 +178,27 @@ void main() {
 
   testWidgets('tabs switch', (tester) async {
     await _pump(tester);
-    for (final tab in ['Progress', 'PRs']) {
-      await tester.tap(find.text(tab));
-      await tester.pumpAndSettle();
-      expect(find.text('Coming soon'), findsOneWidget);
-      expect(find.text('Your Stats'), findsNothing);
-    }
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(_text('No history yet'), findsOneWidget);
+    expect(find.text('Your Stats'), findsNothing);
+    await tester.tap(find.byKey(const Key('progressChip_cardio')));
+    await tester.pumpAndSettle();
+    expect(_text('Progress · Cardio'), findsOneWidget);
+    await tester.tap(find.text('PRs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Powerlifting Total'), findsOneWidget);
+    expect(find.text('470 kg'), findsOneWidget);
     await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
     expect(find.text('Your Stats'), findsOneWidget);
+  });
+
+  testWidgets('new user has zeros and no records', (tester) async {
+    await _pump(tester, empty: true);
+    expect(_text('0 (R)'), findsWidgets);
+    expect(find.text('No record yet'), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('stat labels and View All navigate', (tester) async {

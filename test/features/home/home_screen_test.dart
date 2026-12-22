@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/features/home/home_screen.dart';
-import 'package:horsepower/features/home/sample_home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'home_fixture.dart';
 
 Future<GoRouter> _pump(
   WidgetTester tester, {
@@ -34,6 +36,7 @@ Future<GoRouter> _pump(
   );
   await tester.pumpWidget(
     ProviderScope(
+      overrides: homeFixture,
       child: MaterialApp.router(
         theme: appTheme,
         locale: Locale(lang),

@@ -2,9 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/domain/calendar.dart';
 import 'package:horsepower/domain/enums.dart';
-import 'package:horsepower/features/home/sample_home_data.dart';
+import 'package:horsepower/domain/suggestion.dart';
+import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
@@ -44,6 +48,26 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final GlobalKey _divisionKey = GlobalKey();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // "Today" moves on while the app sleeps.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (todayOf(ref.read(clockProvider)) != ref.read(todayProvider)) {
+          ref.invalidate(todayProvider);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +131,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   },
                 ),
               const SizedBox(height: _gap),
-              const _FocusPanel(),
+              _FocusPanel(focus: suggestFocus(data.trained.toSet()).focus),
               const SizedBox(height: _gap),
               KeyedSubtree(
                 key: _divisionKey,
@@ -517,7 +541,7 @@ class _StatsPanel extends StatelessWidget {
 // Min text column (pt) beside the thumbnail: 375 pt phones get 52, 390 get 58.
 const _recentTextMinWidth = 55.0;
 
-class _RecentPanel extends StatelessWidget {
+class _RecentPanel extends ConsumerWidget {
   const _RecentPanel({
     required this.data,
     this.expand = false,
@@ -531,69 +555,106 @@ class _RecentPanel extends StatelessWidget {
   final bool stacked;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final ko = Localizations.localeOf(context).languageCode == 'ko';
-    final name = ko ? data.recentWorkoutName.ko : data.recentWorkoutName.en;
+    String k(String s) => ko ? keepAll(s) : s;
+    final id = data.recentWorkoutId;
+    final muted = t.labelMedium?.copyWith(color: AppColors.textMuted);
+    void open() =>
+        id == null ? context.go('/log') : context.push('/workout/$id');
+
+    Widget content() {
+      if (id == null) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(k(l.noWorkoutsYet), style: t.bodyMedium),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton(
+              key: const Key('homeLogWorkout'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              ),
+              onPressed: () => context.go('/log'),
+              child: Text(k(l.logWorkout), textAlign: TextAlign.center),
+            ),
+          ],
+        );
+      }
+      final typed = ko ? data.recentWorkoutName.ko : data.recentWorkoutName.en;
+      // The name is optional in the log.
+      final name = typed.trim().isNotEmpty
+          ? typed
+          : data.recentVolumeKg > 0 || data.recentDistanceKm == 0
+          ? l.strengthWorkout
+          : l.runningWorkout;
+      final date = data.recentWorkoutDate;
+      final today = ref.watch(todayProvider);
+      final amount = data.recentVolumeKg > 0
+          ? l.kgValue((data.recentVolumeKg * 10).round() / 10)
+          : data.recentDistanceKm > 0
+          ? l.kmValue((data.recentDistanceKm * 100).round() / 100)
+          : null;
+      return Flex(
+        direction: stacked ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AssetSlot(AssetSlotName.dumbbell),
+          SizedBox(
+            width: stacked ? 0 : AppSpacing.sm,
+            height: stacked ? AppSpacing.sm : 0,
+          ),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  k(name),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                Text(
+                  data.recentWorkoutMuscles
+                      .map((m) => k(muscleName(l, m)))
+                      // NBSP: no line starts with the dot.
+                      .join('\u00A0· '),
+                  style: t.bodySmall?.copyWith(color: AppColors.textMuted),
+                ),
+                if (date != null)
+                  Text(
+                    date == today
+                        ? l.today
+                        : date == addDays(today, -1)
+                        ? l.homeYesterday
+                        : MaterialLocalizations.of(context)
+                              .formatShortMonthDay(date),
+                    style: muted,
+                  ),
+                if (amount != null) Text(amount, style: muted),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Semantics(
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => context.go('/log'),
+        onTap: open,
         child: PanelCard(
           icon: Icons.assignment_outlined,
           title: l.recentWorkout,
           trailing: const Icon(Icons.chevron_right, size: 22),
           expand: expand,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Flex(
-              direction: stacked ? Axis.vertical : Axis.horizontal,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AssetSlot(AssetSlotName.dumbbell),
-                SizedBox(
-                  width: stacked ? 0 : AppSpacing.sm,
-                  height: stacked ? AppSpacing.sm : 0,
-                ),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ko ? keepAll(name) : name,
-                        maxLines: 2,
-                        style: t.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        data.recentWorkoutMuscles
-                            .map(
-                              (m) => ko
-                                  ? keepAll(muscleName(l, m))
-                                  : muscleName(l, m),
-                            )
-                            // NBSP: no line starts with the dot.
-                            .join('\u00A0· '),
-                        style: t.bodySmall?.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      Text(
-                        l.today,
-                        style: t.labelMedium?.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: Align(alignment: Alignment.centerLeft, child: content()),
         ),
       ),
     );
@@ -640,6 +701,11 @@ class _MusclePanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
+          if (ms.isEmpty)
+            Text(
+              l.noneYet,
+              style: t.bodySmall?.copyWith(color: AppColors.textMuted),
+            ),
           Wrap(
             spacing: 4,
             runSpacing: 4,
@@ -699,7 +765,9 @@ class _MusclePanel extends StatelessWidget {
 }
 
 class _FocusPanel extends StatelessWidget {
-  const _FocusPanel();
+  const _FocusPanel({required this.focus});
+
+  final WorkoutFocus focus;
 
   @override
   Widget build(BuildContext context) {
@@ -707,6 +775,17 @@ class _FocusPanel extends StatelessWidget {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     String k(String s) => ko ? keepAll(s) : s;
     final t = Theme.of(context).textTheme;
+    final (headline, body) = switch (focus) {
+      WorkoutFocus.leg => (l.homeFocusLegTitle, l.homeFocusLegBody),
+      WorkoutFocus.pull => (l.homeFocusPullTitle, l.homeFocusPullBody),
+      WorkoutFocus.push => (l.homeFocusPushTitle, l.homeFocusPushBody),
+      WorkoutFocus.cardio => (l.homeFocusCardioTitle, l.homeFocusCardioBody),
+      WorkoutFocus.lowerBody => (l.focusHeadline, l.focusBody),
+      WorkoutFocus.balanced => (
+        l.homeFocusBalancedTitle,
+        l.homeFocusBalancedBody,
+      ),
+    };
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -722,14 +801,14 @@ class _FocusPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      k(l.focusHeadline),
+                      k(headline),
                       style: t.headlineMedium?.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(k(l.focusBody), style: t.bodySmall),
+                    Text(k(body), style: t.bodySmall),
                   ],
                 ),
               ),

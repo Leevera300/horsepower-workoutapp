@@ -9,6 +9,8 @@ import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'home_fixture.dart';
+
 /// Loads a macOS system font as 'Roboto' (the family Home asks for) so the
 /// test reproduces device line breaks; the default test font is 1em squares.
 Future<void> loadDeviceFont(String path) async {
@@ -29,6 +31,7 @@ Future<void> pumpHome17e(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: homeFixture,
       child: MaterialApp(
         theme: appTheme,
         locale: Locale(lang),

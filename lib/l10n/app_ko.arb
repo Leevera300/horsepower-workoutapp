@@ -516,5 +516,21 @@
   "settingsResetTitle": "모든 데이터를 초기화할까요?",
   "settingsResetBody": "이 기기의 프로필, 운동, 기록, 메달, 아이템이 모두 삭제돼요. 되돌릴 수 없어요.",
   "settingsResetConfirm": "모두 삭제",
-  "settingsVersion": "버전 {version}"
+  "settingsVersion": "버전 {version}",
+  "homeYesterday": "어제",
+  "homeFocusLegTitle": "하체 데이",
+  "homeFocusLegBody": "이번 주에 하체 운동이 부족해요.\n스쿼트, 레그 프레스, 데드리프트, 카프 레이즈를 추천합니다.",
+  "homeFocusPullTitle": "당기기 데이",
+  "homeFocusPullBody": "이번 주에 등 운동이 부족해요.\n풀업, 데드리프트, 로우, 바이셉 컬을 추천합니다.",
+  "homeFocusPushTitle": "밀기 데이",
+  "homeFocusPushBody": "이번 주에 가슴 운동이 부족해요.\n벤치프레스, 숄더 프레스, 푸시다운을 추천합니다.",
+  "homeFocusCardioTitle": "유산소 데이",
+  "homeFocusCardioBody": "이번 주에 유산소 운동이 없어요.\n20~30분 가벼운 러닝을 추천합니다.",
+  "homeFocusBalancedTitle": "균형 잡힌 한 주",
+  "homeFocusBalancedBody": "고르게 운동하고 있어요.\n운동량을 계속 늘려가세요.",
+  "statPointsNeeded": "{division}까지 {stat} +{points}점이 필요해요",
+  "statsChartEmpty": "아직 기록이 없어요. 운동을 저장하면 그래프가 시작됩니다.",
+  "recordsPrevious": "이전 기록: {value}",
+  "recordsEstimated": "추정",
+  "rankingsSampleNote": "실제 사용자가 아닌 예시 선수들입니다."
 }

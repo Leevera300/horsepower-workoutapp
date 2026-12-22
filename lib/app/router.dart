@@ -16,8 +16,10 @@ import 'package:horsepower/features/onboarding/language_screen.dart';
 import 'package:horsepower/features/onboarding/profile_setup_screen.dart';
 import 'package:horsepower/features/onboarding/welcome_screen.dart';
 import 'package:horsepower/features/rankings/rankings_screen.dart';
+import 'package:horsepower/features/records/records_screen.dart';
 import 'package:horsepower/features/settings/edit_profile_screen.dart';
 import 'package:horsepower/features/settings/settings_screen.dart';
+import 'package:horsepower/features/stats/stat_detail_screen.dart';
 import 'package:horsepower/features/stats/stats_screen.dart';
 import 'package:horsepower/features/summary/summary_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
@@ -81,18 +83,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/stat/:statKey',
-        builder: (_, state) => PlaceholderScreen(
-          title: (l) => l.statTitle(state.pathParameters['statKey']!),
-          links: [
-            ((l) => l.records, '/records'),
-            ((l) => l.muscleMap, '/muscle-map'),
-          ],
-        ),
+        builder: (_, state) =>
+            StatDetailScreen(statKey: state.pathParameters['statKey']!),
       ),
-      GoRoute(
-        path: '/records',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.records),
-      ),
+      GoRoute(path: '/records', builder: (_, _) => const RecordsScreen()),
       GoRoute(path: '/muscle-map', builder: (_, _) => const MuscleMapScreen()),
       GoRoute(
         path: '/medal-shop',

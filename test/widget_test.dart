@@ -317,7 +317,7 @@ void main() {
     }, 'Settings');
     await _visit(
       tester,
-      () => _tapHome(tester, find.text('Lower Body & Core')),
+      () => _tapHome(tester, find.text('Leg Day')),
       'AI Coach Preview',
     );
     await _visit(
