@@ -1,0 +1,101 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/ledger_repository.dart';
+import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/medal_transaction.dart';
+import 'package:horsepower/features/medals/medal_history_screen.dart';
+import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/test_database.dart';
+
+MedalTransaction _entry(
+  int day,
+  MedalReason reason,
+  int amount, [
+  Map<String, Object?> params = const {},
+]) => MedalTransaction(
+  id: '$day',
+  amount: amount,
+  reason: reason,
+  createdAt: DateTime.utc(2026, 12, day, 12),
+  params: params,
+);
+
+void main() {
+  for (final lang in ['en', 'ko']) {
+    testWidgets('lists the ledger newest first, $lang', (tester) async {
+      tester.view.physicalSize = const Size(360 * 3, 3000 * 3);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final reasons = [
+        for (final r in MedalReason.values)
+          if (r != MedalReason.shopPurchase && r != MedalReason.reversal) r,
+      ];
+      await LedgerRepository(db).append([
+        for (final (i, r) in reasons.indexed) _entry(i + 1, r, 200),
+        _entry(20, MedalReason.shopPurchase, -120, {'itemId': 'shoes_gold'}),
+        _entry(21, MedalReason.reversal, -20, {'reason': 'workoutLogged'}),
+      ]);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            theme: appTheme,
+            locale: Locale(lang),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const MedalHistoryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('1,260'), findsOneWidget);
+      expect(find.text('-120'), findsOneWidget);
+      expect(find.text('+200'), findsNWidgets(7));
+      if (lang == 'en') {
+        expect(find.text('Unlocked Gold Sprint Shoes'), findsOneWidget);
+        expect(find.text('Correction: Log a workout'), findsOneWidget);
+        expect(find.text('7-day streak'), findsOneWidget);
+        expect(find.text('Dec 21, 2026'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('-20')).dy,
+          lessThan(tester.getTopLeft(find.text('-120')).dy),
+        );
+      }
+    });
+  }
+
+  testWidgets('empty state', (tester) async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: appTheme,
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const MedalHistoryScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No medals yet'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+  });
+}

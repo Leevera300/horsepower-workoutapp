@@ -1,0 +1,132 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/database.dart';
+import 'package:horsepower/features/home/home_screen.dart' show keepAll;
+import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/language_toggle.dart';
+import 'package:horsepower/shared/neon_button.dart';
+import 'package:horsepower/shared/panel_card.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+/// Empty when the platform cannot tell.
+final appVersionProvider = FutureProvider<String>((ref) async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    return info.buildNumber.isEmpty
+        ? info.version
+        : '${info.version} (${info.buildNumber})';
+  } on Exception {
+    return '';
+  }
+});
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  Future<void> _reset(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context);
+    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    final db = ref.read(databaseProvider);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.panel,
+        scrollable: true,
+        title: Text(ko ? keepAll(l.settingsResetTitle) : l.settingsResetTitle),
+        content: Text(ko ? keepAll(l.settingsResetBody) : l.settingsResetBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const Key('settingsResetConfirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.warning,
+              foregroundColor: AppColors.bg,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.settingsResetConfirm),
+          ),
+        ],
+      ),
+    );
+    // The empty database sends the router back to Welcome.
+    if (confirmed ?? false) await db.reset();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final version = ref.watch(appVersionProvider).value ?? '';
+    const gap = SizedBox(height: AppSpacing.md);
+
+    Widget link(IconData icon, String label, String location) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: AppColors.primary),
+      title: Text(label),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(location),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l.settings)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            PanelCard(
+              icon: Icons.language,
+              title: l.language,
+              child: const LanguageToggle(),
+            ),
+            gap,
+            PanelCard(
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: [
+                    link(
+                      Icons.person_outline,
+                      l.settingsEditProfile,
+                      '/settings/profile',
+                    ),
+                    link(Icons.history, l.transactionHistory, '/medal-history'),
+                  ],
+                ),
+              ),
+            ),
+            if (kDebugMode) ...[
+              gap,
+              NeonButton(
+                icon: Icons.palette,
+                label: l.designGallery,
+                onPressed: () => context.push('/gallery'),
+              ),
+            ],
+            gap,
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.warning,
+                side: const BorderSide(color: AppColors.warning),
+              ),
+              icon: const Icon(Icons.delete_forever),
+              label: Text(l.settingsReset),
+              onPressed: () => _reset(context, ref),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (version.isNotEmpty)
+              Text(
+                l.settingsVersion(version),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textMuted),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

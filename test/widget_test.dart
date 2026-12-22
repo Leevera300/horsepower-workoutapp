@@ -7,9 +7,12 @@ import 'package:horsepower/app/locale.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/app/router.dart';
 import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/medal_transaction.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/test_database.dart';
@@ -368,13 +371,85 @@ void main() {
     expect(find.byKey(const Key('rankings')), findsOneWidget);
     await _tab(tester, 'Character');
     expect(find.byKey(const Key('character')), findsOneWidget);
-    // Nothing links to the Medal Shop yet, so push it directly.
-    unawaited(c.read(routerProvider).push('/medal-shop'));
+    await tester.ensureVisible(find.text('Medal history'));
     await tester.pumpAndSettle();
-    expect(_title('Medal Shop'), findsOneWidget);
+    await tester.tap(find.text('Medal history'));
+    await tester.pumpAndSettle();
+    expect(_title('Medal history'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('character')), findsOneWidget);
+    // /medal-shop is the Character tab's Shop.
+    c.read(routerProvider).go('/medal-shop');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('character')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('characterShop_frame_neon')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('edit profile keeps id and createdAt', (tester) async {
+    phone(tester);
+    final c = await _pump(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit profile'));
+    await tester.pumpAndSettle();
+    expect(_title('Edit profile'), findsOneWidget);
+    await _enter(tester, 'profileName', 'Sam');
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Save profile'),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Save profile');
+    expect(_title('Settings'), findsOneWidget);
+    final saved = (await c.read(profileRepositoryProvider).load())!;
+    expect(saved.name, 'Sam');
+    expect(saved.id, sampleProfile.id);
+    expect(saved.createdAt.isAtSameMomentAs(sampleProfile.createdAt), isTrue);
+  });
+
+  testWidgets('reset needs a second tap and returns to onboarding', (
+    tester,
+  ) async {
+    phone(tester);
+    PackageInfo.setMockInitialValues(
+      appName: 'Horsepower',
+      packageName: 'horsepower',
+      version: '1.2.3',
+      buildNumber: '4',
+      buildSignature: '',
+    );
+    final c = await _pump(tester);
+    final db = c.read(databaseProvider);
+    await c.read(ledgerRepositoryProvider).append([
+      MedalTransaction(
+        id: 'm',
+        amount: 20,
+        reason: MedalReason.workoutLogged,
+        createdAt: DateTime.utc(2026, 12, 2),
+      ),
+    ]);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Version 1.2.3 (4)'), findsOneWidget);
+
+    await tester.tap(find.text('Reset all data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await c.read(profileRepositoryProvider).load(), isNotNull);
+
+    await tester.tap(find.text('Reset all data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settingsResetConfirm')));
+    await tester.pumpAndSettle();
+    expect(_welcome, findsOneWidget);
+    for (final table in db.allTables) {
+      if (table == db.exercises) continue;
+      expect(await db.select(table).get(), isEmpty, reason: '$table');
+    }
   });
 
   testWidgets('tab state is kept across tab switches', (tester) async {

@@ -1,14 +1,21 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/profile_repository.dart';
+import 'package:horsepower/data/shop_service.dart';
+import 'package:horsepower/domain/character.dart';
+import 'package:horsepower/domain/character_catalog.dart';
 import 'package:horsepower/domain/enums.dart';
-import 'package:horsepower/features/character/sample_character_data.dart';
+import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
-import 'package:horsepower/features/home/sample_home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
+import 'package:horsepower/shared/item_art.dart';
+import 'package:horsepower/shared/item_name.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/neon_frame.dart';
@@ -18,24 +25,34 @@ import 'package:material_ui/material_ui.dart';
 
 enum CharacterTab { appearance, owned, shop }
 
+/// Held outside the screen so that `/medal-shop` can open the Shop.
+final characterTabProvider =
+    NotifierProvider<CharacterTabNotifier, CharacterTab>(
+      CharacterTabNotifier.new,
+    );
+
+class CharacterTabNotifier extends Notifier<CharacterTab> {
+  @override
+  CharacterTab build() => CharacterTab.appearance;
+
+  // Passed around as a callback, which a setter cannot be.
+  // ignore: use_setters_to_change_properties
+  void select(CharacterTab tab) => state = tab;
+}
+
 const _gap = 10.0;
 
-class CharacterScreen extends ConsumerStatefulWidget {
+String _keep(BuildContext context, String s) =>
+    Localizations.localeOf(context).languageCode == 'ko' ? keepAll(s) : s;
+
+class CharacterScreen extends ConsumerWidget {
   const CharacterScreen({super.key});
 
   @override
-  ConsumerState<CharacterScreen> createState() => _CharacterScreenState();
-}
-
-class _CharacterScreenState extends ConsumerState<CharacterScreen> {
-  CharacterTab _tab = CharacterTab.appearance;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final data = ref.watch(characterDataProvider);
-    final home = ref.watch(homeDataProvider);
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    final tab = ref.watch(characterTabProvider);
+    final wardrobe = ref.watch(wardrobeProvider);
     const gap = SizedBox(height: _gap);
     return ColoredBox(
       key: const Key('character'),
@@ -47,7 +64,7 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(medals: home.medals),
+              _Header(medals: ref.watch(medalBalanceProvider)),
               gap,
               SegmentedTabs<CharacterTab>(
                 options: [
@@ -55,30 +72,24 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
                   (CharacterTab.owned, l.owned),
                   (CharacterTab.shop, l.characterShop),
                 ],
-                selected: _tab,
-                onChanged: (t) => setState(() => _tab = t),
+                selected: tab,
+                onChanged: ref.read(characterTabProvider.notifier).select,
               ),
               gap,
-              const _Stage(),
+              _Stage(wardrobe.equipped),
               gap,
-              _NameCard(name: ko ? data.name.ko : data.name.en, home: home),
+              const _NameCard(),
               gap,
-              if (_tab == CharacterTab.appearance)
-                _ItemGrid(items: data.items)
-              else
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-                  child: Text(
-                    ko ? keepAll(l.characterComingSoon) : l.characterComingSoon,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textMuted),
-                  ),
-                ),
+              switch (tab) {
+                CharacterTab.appearance => _SlotGrid(wardrobe),
+                CharacterTab.owned => _OwnedList(wardrobe),
+                CharacterTab.shop => _ShopList(wardrobe),
+              },
               gap,
               NeonButton(
                 icon: Icons.history,
                 label: l.transactionHistory,
-                onPressed: () {}, // the history screen is #22
+                onPressed: () => context.push('/medal-history'),
               ),
             ],
           ),
@@ -123,10 +134,32 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// Tints over the gym art until the backgrounds have their own.
+const Map<String, List<Color>> _backgroundTints = {
+  'bg_arena': [Color(0xB3FF2D6F), Color(0x664A00B0)],
+  'bg_sunset': [Color(0xB3FF8A2D), Color(0x66B0004A)],
+};
+
+const Map<String, Color> _frameColors = {
+  'frame_neon': AppColors.musclePrimary,
+  'frame_gold': AppColors.medalGold,
+};
+
+/// Worn as chips beside the character until there are sprites.
+const List<CharacterSlot> _clothes = [
+  CharacterSlot.shirt,
+  CharacterSlot.shorts,
+  CharacterSlot.shoes,
+  CharacterSlot.gloves,
+  CharacterSlot.belt,
+];
+
 /// The character in the gym. The background art already carries the neon
 /// horse sign and the hexagon platform, so neither is drawn again here.
 class _Stage extends StatelessWidget {
-  const _Stage();
+  const _Stage(this.equipped);
+
+  final Map<CharacterSlot, CharacterItem> equipped;
 
   static const _height = 300.0;
 
@@ -137,12 +170,19 @@ class _Stage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final tint = _backgroundTints[equipped[CharacterSlot.background]?.id];
+    final frame = _frameColors[equipped[CharacterSlot.frame]?.id];
+    final badge = equipped[CharacterSlot.badge];
     return Center(
       child: LayoutBuilder(
         builder: (context, box) {
           final width = math.min(box.maxWidth, _maxWidth);
           return NeonFrame(
-            glowAlpha: 0.22,
+            key: const Key('characterStage'),
+            accent: frame,
+            strokeWidth: frame == null ? 1.5 : 5,
+            glowAlpha: frame == null ? 0.22 : 0.45,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.panel),
               child: SizedBox(
@@ -156,6 +196,19 @@ class _Stage extends StatelessWidget {
                       width: width,
                       height: _height,
                     ),
+                    if (tint != null)
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          key: const Key('characterBackground'),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: tint,
+                            ),
+                          ),
+                        ),
+                      ),
                     // Puts the feet on the platform in the background art.
                     const Positioned(
                       bottom: 27,
@@ -163,6 +216,38 @@ class _Stage extends StatelessWidget {
                         AssetSlotName.character,
                         width: _characterHeight * 2 / 3,
                         height: _characterHeight,
+                      ),
+                    ),
+                    if (badge != null)
+                      Positioned(
+                        top: AppSpacing.md,
+                        left: AppSpacing.md,
+                        child: _Chip(
+                          badge,
+                          size: 56,
+                          color: AppColors.medalGold,
+                          label: itemName(l, badge.id),
+                        ),
+                      ),
+                    Positioned(
+                      top: AppSpacing.md,
+                      right: AppSpacing.md,
+                      child: Column(
+                        children: [
+                          for (final slot in _clothes)
+                            if (equipped[slot] case final item?)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.sm,
+                                ),
+                                child: _Chip(
+                                  item,
+                                  size: 40,
+                                  color: AppColors.primary,
+                                  label: itemName(l, item.id),
+                                ),
+                              ),
+                        ],
                       ),
                     ),
                   ],
@@ -176,17 +261,49 @@ class _Stage extends StatelessWidget {
   }
 }
 
-class _NameCard extends StatelessWidget {
-  const _NameCard({required this.name, required this.home});
+class _Chip extends StatelessWidget {
+  const _Chip(
+    this.item, {
+    required this.size,
+    required this.color,
+    required this.label,
+  });
 
-  final String name;
-  final HomeData home;
+  final CharacterItem item;
+  final double size;
+  final Color color;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      child: Container(
+        key: ValueKey('characterWorn_${item.id}'),
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.bg.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          border: Border.all(color: color),
+          boxShadow: neonGlow(color, alpha: 0.2),
+        ),
+        child: ItemArt(item.slot, size: size * 0.6, color: color),
+      ),
+    );
+  }
+}
+
+class _NameCard extends ConsumerWidget {
+  const _NameCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final div = home.division;
+    final name = ref.watch(profileProvider).value?.name ?? '';
+    final div = Division.fromScore(ref.watch(statsProvider).overall);
     return NeonFrame(
       accent: AppColors.outline,
       glow: false,
@@ -212,7 +329,7 @@ class _NameCard extends StatelessWidget {
                 IconButton(
                   icon: const Icon(Icons.edit),
                   tooltip: l.characterEditName,
-                  onPressed: () {},
+                  onPressed: () => context.push('/settings/profile'),
                 ),
               ],
             ),
@@ -238,15 +355,27 @@ class _NameCard extends StatelessWidget {
   }
 }
 
-class _ItemGrid extends StatelessWidget {
-  const _ItemGrid({required this.items});
+/// One tile per slot: what is worn there, or empty.
+class _SlotGrid extends StatelessWidget {
+  const _SlotGrid(this.wardrobe);
 
-  final List<SlotItem> items;
+  final Wardrobe wardrobe;
 
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     const space = AppSpacing.sm;
+    // In the mockup's order.
+    const slots = [
+      CharacterSlot.shirt,
+      CharacterSlot.shorts,
+      CharacterSlot.shoes,
+      CharacterSlot.gloves,
+      CharacterSlot.belt,
+      CharacterSlot.background,
+      CharacterSlot.frame,
+      CharacterSlot.badge,
+    ];
     return LayoutBuilder(
       builder: (context, box) {
         // Fewer per row rather than smaller text.
@@ -259,11 +388,11 @@ class _ItemGrid extends StatelessWidget {
           spacing: space,
           runSpacing: space,
           children: [
-            for (final item in items)
+            for (final slot in slots)
               ConstrainedBox(
                 constraints: BoxConstraints.tightFor(width: width)
                     .copyWith(minHeight: 132 * scale),
-                child: _ItemTile(item),
+                child: _SlotTile(slot, wardrobe.equipped[slot]),
               ),
           ],
         );
@@ -272,103 +401,368 @@ class _ItemGrid extends StatelessWidget {
   }
 }
 
-// Placeholders until the item artwork exists.
-IconData _icon(SlotItem item) => item.state == ItemState.locked
-    ? Icons.lock_outline
-    : switch (item.slot) {
-        CharacterSlot.shirt => Icons.checkroom,
-        CharacterSlot.shorts => Icons.dry_cleaning,
-        CharacterSlot.shoes => Icons.directions_run,
-        CharacterSlot.gloves => Icons.sports_mma,
-        CharacterSlot.belt => Icons.linear_scale,
-        CharacterSlot.background => Icons.landscape,
-        CharacterSlot.frame => Icons.crop_square,
-        CharacterSlot.badge => Icons.shield_outlined,
-      };
+class _SlotTile extends StatelessWidget {
+  const _SlotTile(this.slot, this.item);
 
-class _ItemTile extends StatelessWidget {
-  const _ItemTile(this.item);
-
-  final SlotItem item;
+  final CharacterSlot slot;
+  final CharacterItem? item;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
-    final name = slotName(l, item.slot);
-    final (state, color) = switch (item.state) {
-      ItemState.equipped => (l.equipped, AppColors.primary),
-      ItemState.owned => (l.owned, AppColors.primary.withValues(alpha: 0.7)),
-      ItemState.locked => (l.locked, AppColors.textMuted),
-    };
-    final price = item.price;
+    final name = slotName(l, slot);
+    final worn = item;
     return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: NeonFrame(
+          key: ValueKey(slot),
+          accent: AppColors.outline,
+          radius: AppRadius.control,
+          strokeWidth: 1,
+          glow: false,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              onTap: () => showModalBottomSheet<void>(
+                context: context,
+                useRootNavigator: true,
+                isScrollControlled: true,
+                backgroundColor: AppColors.panel,
+                builder: (_) => _SlotSheet(slot),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: AppSpacing.md,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ItemArt(
+                      slot,
+                      color: worn == null ? AppColors.textMuted : null,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    // A single long word shrinks a little instead of
+                    // splitting.
+                    if (name.contains(' '))
+                      Text(
+                        _keep(context, name),
+                        textAlign: TextAlign.center,
+                        style: t.labelLarge,
+                      )
+                    else
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(name, style: t.labelLarge),
+                      ),
+                    Text(
+                      worn == null
+                          ? l.characterEmpty
+                          : _keep(context, itemName(l, worn.id)),
+                      textAlign: TextAlign.center,
+                      style: t.labelMedium?.copyWith(
+                        color: worn == null
+                            ? AppColors.textMuted
+                            : AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The owned items of one slot.
+class _SlotSheet extends ConsumerWidget {
+  const _SlotSheet(this.slot);
+
+  final CharacterSlot slot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final wardrobe = ref.watch(wardrobeProvider);
+    final owned = [
+      for (final i in characterCatalog)
+        if (i.slot == slot && wardrobe.owned.contains(i.id)) i,
+    ];
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              slotName(l, slot),
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (owned.isEmpty) ...[
+              Text(
+                _keep(context, l.characterSlotNothing),
+                style: const TextStyle(color: AppColors.textMuted),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              NeonButton(
+                icon: Icons.storefront,
+                label: l.characterGoShop,
+                onPressed: () {
+                  ref
+                      .read(characterTabProvider.notifier)
+                      .select(CharacterTab.shop);
+                  Navigator.pop(context);
+                },
+              ),
+            ],
+            for (final item in owned)
+              _WearRow(
+                item,
+                worn: wardrobe.equipped[slot]?.id == item.id,
+                after: () => Navigator.pop(context),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow(
+    this.item, {
+    required this.detail,
+    required this.action,
+    super.key,
+  });
+
+  final CharacterItem item;
+  final Widget detail;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: NeonFrame(
-        key: ValueKey(item.slot),
         accent: AppColors.outline,
         radius: AppRadius.control,
         strokeWidth: 1,
         glow: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs,
-            vertical: AppSpacing.md,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                _icon(item),
-                size: 36,
-                color: item.state == ItemState.locked
-                    ? AppColors.textMuted
-                    : AppColors.text,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              // A single long word shrinks a little instead of splitting.
-              if (name.contains(' '))
-                Text(
-                  ko ? keepAll(name) : name,
-                  textAlign: TextAlign.center,
-                  style: t.labelLarge,
-                )
-              else
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(name, style: t.labelLarge),
-                ),
-              Text(
-                state,
-                textAlign: TextAlign.center,
-                style: t.labelMedium?.copyWith(color: color),
-              ),
-              if (price != null)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.stars,
-                        size: 16,
-                        color: AppColors.medalGold,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        '$price',
-                        semanticsLabel: '$price ${l.medals}',
-                        style: t.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final text = Row(
+                children: [
+                  ItemArt(item.slot),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _keep(context, itemName(l, item.id)),
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
-                      ),
-                    ],
+                        detail,
+                      ],
+                    ),
                   ),
-                ),
-            ],
+                ],
+              );
+              // The button moves below rather than squeeze the text.
+              final scale = MediaQuery.textScalerOf(context).scale(1);
+              if (box.maxWidth / scale < 300) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    text,
+                    const SizedBox(height: AppSpacing.sm),
+                    action,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: text),
+                  const SizedBox(width: AppSpacing.sm),
+                  action,
+                ],
+              );
+            },
           ),
         ),
       ),
+    );
+  }
+}
+
+/// An owned item with its equip or unequip button.
+class _WearRow extends ConsumerWidget {
+  const _WearRow(this.item, {required this.worn, this.after});
+
+  final CharacterItem item;
+  final bool worn;
+  final VoidCallback? after;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return _ItemRow(
+      item,
+      key: ValueKey('characterOwned_${item.id}'),
+      detail: Text(
+        worn ? l.equipped : slotName(l, item.slot),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: worn ? AppColors.primary : AppColors.textMuted),
+      ),
+      action: NeonOutlinedButton(
+        label: worn ? l.characterUnequip : l.equip,
+        onPressed: () async {
+          final shop = ref.read(shopServiceProvider);
+          after?.call();
+          await (worn ? shop.unequip(item.slot) : shop.equip(item));
+        },
+      ),
+    );
+  }
+}
+
+class _OwnedList extends StatelessWidget {
+  const _OwnedList(this.wardrobe);
+
+  final Wardrobe wardrobe;
+
+  @override
+  Widget build(BuildContext context) {
+    // Never empty: everyone owns the starter items.
+    return Column(
+      children: [
+        for (final item in characterCatalog)
+          if (wardrobe.owned.contains(item.id))
+            _WearRow(item, worn: wardrobe.equipped[item.slot]?.id == item.id),
+      ],
+    );
+  }
+}
+
+class _ShopList extends ConsumerWidget {
+  const _ShopList(this.wardrobe);
+
+  final Wardrobe wardrobe;
+
+  Future<void> _buy(
+    BuildContext context,
+    WidgetRef ref,
+    CharacterItem item,
+  ) async {
+    final l = AppLocalizations.of(context);
+    final shop = ref.read(shopServiceProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final name = itemName(l, item.id);
+    final question = l.characterBuyBody(name, item.price);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.panel,
+        scrollable: true,
+        title: Text(l.characterBuyTitle),
+        content: Text(_keep(context, question)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const Key('characterBuyConfirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.characterBuy),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false)) return;
+    try {
+      await shop.buy(item);
+    } on InsufficientMedals catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.characterNeedMore(e.price - e.balance))),
+      );
+    } on AlreadyOwned {
+      // The list already dropped it.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final balance = ref.watch(medalBalanceProvider);
+    final forSale = [
+      for (final item in characterCatalog)
+        if (!wardrobe.owned.contains(item.id)) item,
+    ];
+    if (forSale.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+        child: Text(
+          _keep(context, l.characterShopSoldOut),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final item in forSale)
+          _ItemRow(
+            item,
+            key: ValueKey('characterShop_${item.id}'),
+            detail: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.stars,
+                      size: 16,
+                      color: AppColors.medalGold,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      '${item.price}',
+                      semanticsLabel: '${item.price} ${l.medals}',
+                      style: t.labelLarge?.copyWith(color: AppColors.medalGold),
+                    ),
+                  ],
+                ),
+                if (balance < item.price)
+                  Text(
+                    _keep(context, l.characterNeedMore(item.price - balance)),
+                    style: t.labelMedium?.copyWith(color: AppColors.textMuted),
+                  ),
+              ],
+            ),
+            action: balance < item.price
+                ? NeonOutlinedButton(icon: Icons.lock_outline, label: l.locked)
+                : NeonOutlinedButton(
+                    label: l.characterBuy,
+                    onPressed: () => _buy(context, ref, item),
+                  ),
+          ),
+      ],
     );
   }
 }

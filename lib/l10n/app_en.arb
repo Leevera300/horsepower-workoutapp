@@ -531,13 +531,97 @@
   "summaryEstimate": "estimate",
   "summaryNewDivision": "New division: {division}",
   "summaryDivisionChange": "Division: {division}",
-  "medalReasonWeeklyThree": "3 workouts in a week",
-  "medalReasonWeeklyMuscles": "All muscle groups in a week",
-  "medalReasonWeeklyFiveKm": "5 km of running in a week",
   "medalReasonStreak": "7-day streak",
-  "medalReasonReversal": "Correction: {reason}",
-  "@historyWeekOf": {"placeholders": {"date": {"type": "String"}}},
-  "@summaryNewDivision": {"placeholders": {"division": {"type": "String"}}},
-  "@summaryDivisionChange": {"placeholders": {"division": {"type": "String"}}},
-  "@medalReasonReversal": {"placeholders": {"reason": {"type": "String"}}}
+  "@historyWeekOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@summaryNewDivision": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "@summaryDivisionChange": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "characterItemNeonShirt": "Neon Shirt",
+  "characterItemVioletShorts": "Violet Shorts",
+  "characterItemNeonShoes": "Neon Runners",
+  "characterItemSunsetBackground": "Sunset Background",
+  "characterItemNeonFrame": "Neon Frame",
+  "characterItemGoldFrame": "Gold Frame",
+  "characterEmpty": "Empty",
+  "characterUnequip": "Unequip",
+  "characterSlotNothing": "You own nothing for this slot yet.",
+  "characterGoShop": "Go to Shop",
+  "characterBuy": "Buy",
+  "characterBuyTitle": "Buy this item?",
+  "characterBuyBody": "{item} costs {price} medals.",
+  "characterNeedMore": "Need {count} more",
+  "characterShopSoldOut": "You own every item.",
+  "medalReasonThreeWorkouts": "3 workouts this week",
+  "medalReasonAllMuscles": "All major muscles this week",
+  "medalReasonFiveKm": "5 km run this week",
+  "medalReasonCorrection": "Correction: {reason}",
+  "medalHistoryEmpty": "No medals yet. Log a workout to earn your first.",
+  "aiCoachNoWorkouts": "No workouts logged this week yet.",
+  "aiCoachNothingMissed": "You trained every group this week.",
+  "focusTitleLeg": "Leg day",
+  "focusTitlePull": "Pull day",
+  "focusTitlePush": "Push day",
+  "focusTitleCardio": "Cardio day",
+  "focusTitleLowerBody": "Lower body day",
+  "focusTitleBalanced": "Balanced week",
+  "focusBodyLeg": "Your legs need work this week.",
+  "focusBodyPull": "Your back has not been trained this week.",
+  "focusBodyPush": "Your chest has not been trained this week.",
+  "focusBodyCardio": "Add an easy 20 to 30 minute run.",
+  "focusBodyLowerBody": "You have only trained your upper body this week.",
+  "focusBodyBalanced": "Keep building volume.",
+  "settingsEditProfile": "Edit profile",
+  "settingsReset": "Reset all data",
+  "settingsResetTitle": "Reset all data?",
+  "settingsResetBody": "This deletes your profile, workouts, records, medals and items from this device. It cannot be undone.",
+  "settingsResetConfirm": "Delete everything",
+  "settingsVersion": "Version {version}",
+  "@characterBuyBody": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "@characterNeedMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@medalReasonCorrection": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

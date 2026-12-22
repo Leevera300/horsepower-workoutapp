@@ -11,7 +11,7 @@ class LedgerRepository {
 
   final AppDatabase _db;
 
-  SimpleSelectStatement<$MedalLedgerTable, LedgerRow> get _ordered =>
+  SimpleSelectStatement<$MedalLedgerTable, LedgerRow> get _entries =>
       _db.select(_db.medalLedger)
         ..where((t) => t.deletedAt.isNull())
         ..orderBy([
@@ -21,10 +21,11 @@ class LedgerRepository {
 
   /// Oldest first.
   Stream<List<MedalTransaction>> watch() =>
-      _ordered.watch().map((rows) => rows.map(_toModel).toList());
+      _entries.watch().map((rows) => rows.map(_toModel).toList());
 
+  /// Oldest first.
   Future<List<MedalTransaction>> load() async =>
-      (await _ordered.get()).map(_toModel).toList();
+      (await _entries.get()).map(_toModel).toList();
 
   /// All or nothing. Throws if an entry repeats a (reason, periodKey).
   Future<void> append(Iterable<MedalTransaction> entries) =>

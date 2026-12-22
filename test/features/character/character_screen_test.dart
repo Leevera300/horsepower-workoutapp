@@ -1,26 +1,58 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/character_repository.dart';
+import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/ledger_repository.dart';
+import 'package:horsepower/data/profile_repository.dart';
+import 'package:horsepower/data/shop_service.dart';
+import 'package:horsepower/domain/character_catalog.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/medal_transaction.dart';
+import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/features/character/character_screen.dart';
-import 'package:horsepower/features/character/sample_character_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../data/test_database.dart';
+
+Future<AppDatabase> _database({int medals = 0}) async {
+  final db = memoryDatabase();
+  addTearDown(db.close);
+  await ProfileRepository(db).save(sampleProfile);
+  if (medals != 0) {
+    await LedgerRepository(db).append([
+      MedalTransaction(
+        id: 'seed',
+        amount: medals,
+        reason: MedalReason.workoutLogged,
+        createdAt: DateTime.utc(2026, 12, 2),
+      ),
+    ]);
+  }
+  return db;
+}
 
 Future<void> _pump(
   WidgetTester tester, {
+  AppDatabase? db,
   String lang = 'en',
   double scale = 1,
   double width = 390,
-  List<Override> overrides = const [],
+  Widget home = const Scaffold(body: CharacterScreen()),
 }) async {
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
+  final database = db ?? await _database();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: overrides,
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 3, 12)),
+      ],
       child: MaterialApp(
         theme: appTheme,
         locale: Locale(lang),
@@ -34,12 +66,24 @@ Future<void> _pump(
               .copyWith(textScaler: TextScaler.linear(scale)),
           child: c!,
         ),
-        home: const Scaffold(body: CharacterScreen()),
+        home: home,
       ),
     ),
   );
   await tester.pumpAndSettle();
 }
+
+Future<void> _tap(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Finder _in(String key, String text) =>
+    find.descendant(of: find.byKey(ValueKey(key)), matching: find.text(text));
+
+Finder _worn(String id) => find.byKey(ValueKey('characterWorn_$id'));
 
 /// Tiles sharing the first tile's row.
 int _perRow(WidgetTester tester) {
@@ -54,80 +98,143 @@ void main() {
     for (final scale in [1.0, 1.3]) {
       for (final width in [360.0, 390.0]) {
         testWidgets('no overflow $lang x$scale ${width}pt', (tester) async {
-          await _pump(tester, lang: lang, scale: scale, width: width);
-          expect(tester.takeException(), isNull);
+          final db = await _database(medals: 160);
+          await _pump(tester, db: db, lang: lang, scale: scale, width: width);
           expect(_perRow(tester), width == 390 && scale == 1 ? 4 : 3);
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(CharacterScreen)),
+          );
+          for (final tab in CharacterTab.values) {
+            container.read(characterTabProvider.notifier).select(tab);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
+          // The longest sheet.
+          container
+              .read(characterTabProvider.notifier)
+              .select(CharacterTab.appearance);
+          await tester.pumpAndSettle();
+          await _tap(tester, find.byKey(const ValueKey(CharacterSlot.shirt)));
+          expect(tester.takeException(), isNull);
         });
       }
     }
   }
 
-  testWidgets('English sections', (tester) async {
+  testWidgets('a new user wears the starter items', (tester) async {
     await _pump(tester);
-    for (final t in [
-      'Character',
-      '1,240',
-      'Appearance',
-      'Shop',
-      'Horsepower',
-      'Gold Division',
-      'Shirt',
-      'Shorts',
-      'Shoes',
-      'Gloves',
-      'Belt',
-      'Background',
-      'Profile Frame',
-      'Badge',
-      'Locked',
-      '500',
-      'Medal history',
-    ]) {
+    for (final t in ['Alex', 'Rookie Division', 'Iron Shirt', 'Black Shorts']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('Equipped'), findsNWidgets(5));
-    // Two tiles and the tab.
-    expect(find.text('Owned'), findsNWidgets(3));
-    expect(find.byTooltip('Edit name'), findsOneWidget);
+    expect(find.text('Empty'), findsNWidgets(6));
+    expect(_worn('shirt_iron'), findsOneWidget);
+    expect(_worn('shorts_black'), findsOneWidget);
+    expect(find.byKey(const Key('characterBackground')), findsNothing);
   });
 
-  testWidgets('Korean sections', (tester) async {
+  testWidgets('Korean', (tester) async {
     await _pump(tester, lang: 'ko');
-    for (final t in ['캐릭터', '외형', '상점', '마력', '골드 디비전', '잠김', '메달 내역']) {
+    for (final t in ['캐릭터', '외형', '상점', '루키 디비전', '메달 내역']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
+    expect(find.text('비어 있음'), findsNWidgets(6));
   });
 
-  testWidgets('Owned and Shop show a placeholder', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await _pump(tester);
-    for (final tab in ['Shop', 'Owned']) {
-      await tester.tap(find.text(tab).first);
-      await tester.pumpAndSettle();
-      expect(find.text('Coming soon'), findsOneWidget);
-      expect(find.text('Shirt'), findsNothing);
-      expect(
-        tester.getSemantics(find.bySemanticsLabel(tab)),
-        isSemantics(isSelected: true),
-      );
+  testWidgets('buy, equip and see it in the preview', (tester) async {
+    final db = await _database(medals: 400);
+    await _pump(tester, db: db);
+    await _tap(tester, find.text('Shop'));
+    // Starter items are not for sale.
+    expect(
+      find.byKey(const ValueKey('characterShop_shirt_iron')),
+      findsNothing,
+    );
+
+    Future<void> buy(String id) async {
+      await _tap(tester, _in('characterShop_$id', 'Buy'));
+      await _tap(tester, find.byKey(const Key('characterBuyConfirm')));
     }
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-    expect(find.text('Shirt'), findsOneWidget);
-    semantics.dispose();
+
+    await buy('bg_arena');
+    await buy('shoes_gold');
+    final pill = find.byType(MedalBalancePill);
+    expect(
+      find.descendant(of: pill, matching: find.text('100')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('characterShop_bg_arena')), findsNothing);
+    // Bought but not worn yet.
+    expect(find.byKey(const Key('characterBackground')), findsNothing);
+    expect(_worn('shoes_gold'), findsNothing);
+
+    await _tap(tester, find.text('Owned').first);
+    await _tap(tester, _in('characterOwned_bg_arena', 'Equip'));
+    await _tap(tester, _in('characterOwned_shoes_gold', 'Equip'));
+    expect(find.byKey(const Key('characterBackground')), findsOneWidget);
+    expect(_worn('shoes_gold'), findsOneWidget);
+
+    // A starter item stays off once unequipped.
+    await _tap(tester, _in('characterOwned_shirt_iron', 'Unequip'));
+    expect(_worn('shirt_iron'), findsNothing);
+    await _tap(tester, _in('characterOwned_shirt_iron', 'Equip'));
+    expect(_worn('shirt_iron'), findsOneWidget);
   });
 
-  testWidgets('provider override changes the screen', (tester) async {
-    const data = CharacterData(
-      name: (en: 'Zed', ko: 'Zed'),
-      items: [(slot: CharacterSlot.belt, state: ItemState.locked, price: 70)],
+  testWidgets('the slot sheet equips and unequips', (tester) async {
+    await _pump(tester);
+    await _tap(tester, find.byKey(const ValueKey(CharacterSlot.shirt)));
+    await _tap(tester, _in('characterOwned_shirt_iron', 'Unequip'));
+    expect(_worn('shirt_iron'), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey(CharacterSlot.gloves)));
+    await _tap(tester, find.text('Go to Shop'));
+    expect(
+      find.byKey(const ValueKey('characterShop_gloves_power')),
+      findsOneWidget,
     );
-    await _pump(
-      tester,
-      overrides: [characterDataProvider.overrideWithValue(data)],
+  });
+
+  testWidgets('cannot buy without enough medals', (tester) async {
+    final db = await _database(medals: 80);
+    await _pump(tester, db: db);
+    await _tap(tester, find.text('Shop'));
+    expect(_in('characterShop_shoes_gold', 'Need 40 more'), findsOneWidget);
+    final button = find.descendant(
+      of: find.byKey(const ValueKey('characterShop_shoes_gold')),
+      matching: find.byType(OutlinedButton),
     );
-    expect(find.text('Zed'), findsOneWidget);
-    expect(find.text('70'), findsOneWidget);
-    expect(find.text('Shirt'), findsNothing);
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(CharacterScreen)),
+    );
+    final shop = c.read(shopServiceProvider);
+    await expectLater(
+      shop.buy(catalogItem('shoes_gold')!),
+      throwsA(isA<InsufficientMedals>()),
+    );
+    await expectLater(
+      shop.equip(catalogItem('shoes_gold')!),
+      throwsA(isA<NotOwned>()),
+    );
+    await expectLater(
+      shop.buy(catalogItem('shirt_iron')!),
+      throwsA(isA<AlreadyOwned>()),
+    );
+    expect(await LedgerRepository(db).load(), hasLength(1));
+    expect(await db.select(db.characterItems).get(), isEmpty);
+  });
+
+  testWidgets('cannot buy twice', (tester) async {
+    final db = await _database(medals: 500);
+    final shop = ShopService(
+      db,
+      CharacterRepository(db),
+      LedgerRepository(db),
+      () => DateTime.utc(2026, 12, 3),
+    );
+    final item = catalogItem('belt_elite')!;
+    await shop.buy(item);
+    await expectLater(shop.buy(item), throwsA(isA<AlreadyOwned>()));
+    expect(medalBalance(await LedgerRepository(db).load()), 350);
   });
 }
