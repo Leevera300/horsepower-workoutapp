@@ -25,7 +25,6 @@ import 'package:horsepower/features/summary/summary_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/design_gallery.dart';
 import 'package:horsepower/shared/neon_tab_bar.dart';
-import 'package:horsepower/shared/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {

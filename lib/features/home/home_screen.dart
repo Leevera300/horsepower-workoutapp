@@ -12,6 +12,7 @@ import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
+import 'package:horsepower/shared/focus_text.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_frame.dart';
@@ -775,17 +776,8 @@ class _FocusPanel extends StatelessWidget {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     String k(String s) => ko ? keepAll(s) : s;
     final t = Theme.of(context).textTheme;
-    final (headline, body) = switch (focus) {
-      WorkoutFocus.leg => (l.homeFocusLegTitle, l.homeFocusLegBody),
-      WorkoutFocus.pull => (l.homeFocusPullTitle, l.homeFocusPullBody),
-      WorkoutFocus.push => (l.homeFocusPushTitle, l.homeFocusPushBody),
-      WorkoutFocus.cardio => (l.homeFocusCardioTitle, l.homeFocusCardioBody),
-      WorkoutFocus.lowerBody => (l.focusHeadline, l.focusBody),
-      WorkoutFocus.balanced => (
-        l.homeFocusBalancedTitle,
-        l.homeFocusBalancedBody,
-      ),
-    };
+    final headline = focusTitle(l, focus);
+    final body = focusBody(l, focus);
     return Semantics(
       button: true,
       child: GestureDetector(

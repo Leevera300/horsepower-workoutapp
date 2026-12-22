@@ -59,7 +59,7 @@ void main() {
     expect(find.text('Yesterday'), findsOneWidget);
     expect(find.text('1,500 kg'), findsOneWidget);
     expect(find.text('Trained (3)'), findsOneWidget);
-    expect(find.text('Lower Body & Core'), findsOneWidget);
+    expect(find.text('Lower Body Day'), findsOneWidget);
 
     await WorkoutRepository(app.db).save(liftWorkout('squat', 120));
     await tester.pumpAndSettle();

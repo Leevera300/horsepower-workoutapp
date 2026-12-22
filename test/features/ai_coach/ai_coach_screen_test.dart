@@ -49,7 +49,7 @@ void main() {
     for (final t in [
       'AI Coach Preview',
       'Premium Preview',
-      'Lower body day',
+      'Lower Body Day',
       'Squat',
       'Romanian Deadlift',
       'Back',
