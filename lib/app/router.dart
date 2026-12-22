@@ -2,8 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
+import 'package:horsepower/features/character/character_screen.dart';
 import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/features/log/log_screen.dart';
+import 'package:horsepower/features/muscle_map/muscle_map_screen.dart';
+import 'package:horsepower/features/rankings/rankings_screen.dart';
+import 'package:horsepower/features/stats/stats_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/design_gallery.dart';
 import 'package:horsepower/shared/neon_tab_bar.dart';
@@ -53,25 +57,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           _branch('/dashboard', const HomeScreen()),
           _branch('/log', const LogScreen()),
-          _branch(
-            '/stats',
-            PlaceholderScreen(
-              title: (l) => l.statTitle('overall'),
-              links: [
-                ((l) => l.records, '/records'),
-                ((l) => l.muscleMap, '/muscle-map'),
-                ((l) => l.statTitle('endurance'), '/stat/endurance'),
-              ],
-            ),
-          ),
-          _branch('/rankings', PlaceholderScreen(title: (l) => l.rankings)),
-          _branch(
-            '/character',
-            PlaceholderScreen(
-              title: (l) => l.character,
-              links: [((l) => l.medalShop, '/medal-shop')],
-            ),
-          ),
+          _branch('/stats', const StatsScreen()),
+          _branch('/rankings', const RankingsScreen()),
+          _branch('/character', const CharacterScreen()),
         ],
       ),
       GoRoute(
@@ -99,10 +87,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/records',
         builder: (_, _) => PlaceholderScreen(title: (l) => l.records),
       ),
-      GoRoute(
-        path: '/muscle-map',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.muscleMap),
-      ),
+      GoRoute(path: '/muscle-map', builder: (_, _) => const MuscleMapScreen()),
       GoRoute(
         path: '/medal-shop',
         builder: (_, _) => PlaceholderScreen(title: (l) => l.medalShop),

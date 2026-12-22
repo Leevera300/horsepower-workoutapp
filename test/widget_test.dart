@@ -197,24 +197,35 @@ void main() {
     expect(find.byKey(const Key('log')), findsOneWidget);
 
     await _tab(tester, 'Stats');
-    expect(_title('Overall'), findsOneWidget);
-    await _tap(tester, 'Records');
+    expect(find.byKey(const Key('stats')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('statsStat_endurance')));
+    await tester.pumpAndSettle();
+    expect(_title('Endurance'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('View All'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View All'));
+    await tester.pumpAndSettle();
     expect(_title('Records'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await _tap(tester, 'Muscle Map');
+    unawaited(c.read(routerProvider).push('/muscle-map'));
+    await tester.pumpAndSettle();
     expect(_title('Muscle Map'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await _tab(tester, 'Rankings');
-    expect(_title('Rankings'), findsOneWidget);
+    expect(find.byKey(const Key('rankings')), findsOneWidget);
     await _tab(tester, 'Character');
-    expect(_title('Character'), findsOneWidget);
-    await _tap(tester, 'Medal Shop');
+    expect(find.byKey(const Key('character')), findsOneWidget);
+    // Nothing links to the Medal Shop yet, so push it directly.
+    unawaited(c.read(routerProvider).push('/medal-shop'));
+    await tester.pumpAndSettle();
     expect(_title('Medal Shop'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(_title('Character'), findsOneWidget);
+    expect(find.byKey(const Key('character')), findsOneWidget);
   });
 
   testWidgets('tab state is kept across tab switches', (tester) async {

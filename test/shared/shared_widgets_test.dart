@@ -246,8 +246,11 @@ void main() {
         bundle: bundle,
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: Column(
-            children: [for (final s in AssetSlotName.values) AssetSlot(s)],
+          // Scrolls: the slots together are taller than the test view.
+          child: SingleChildScrollView(
+            child: Column(
+              children: [for (final s in AssetSlotName.values) AssetSlot(s)],
+            ),
           ),
         ),
       ),

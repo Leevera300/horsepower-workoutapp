@@ -20,7 +20,7 @@ String divisionName(AppLocalizations l, Division d) => switch (d) {
 };
 
 // Symbols as in the mockups (Latin in Korean too), not UI text.
-String _letter(Division d) => switch (d) {
+String divisionLetter(Division d) => switch (d) {
   Division.rookie => 'R',
   Division.bronze => 'B',
   Division.silver => 'S',
@@ -60,7 +60,7 @@ class DivisionBadge extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.only(bottom: box * 0.02),
             child: Text(
-              _letter(division),
+              divisionLetter(division),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: box * 0.4,

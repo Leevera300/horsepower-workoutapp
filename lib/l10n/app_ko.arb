@@ -241,5 +241,128 @@
   },
   "saveWorkout": "운동 저장",
   "calendar": "달력",
-  "exerciseMenu": "운동 메뉴"
+  "exerciseMenu": "운동 메뉴",
+  "statsComingSoon": "준비 중",
+  "statsDivisions": "디비전",
+  "statsUncapped": "(상한 없음)",
+  "statsPointsTo": "{division}까지 {points}점",
+  "statsTopDivision": "최고 디비전",
+  "statsPrsTitle": "나의 PR",
+  "statsPrsSuffix": "(개인 기록)",
+  "statsViewAll": "전체 보기",
+  "@statsPointsTo": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "muscleMapThisWeek": "이번 주",
+  "muscleMapThisMonth": "이번 달",
+  "muscleMapCoverage": "근육 커버리지",
+  "muscleMapPrimary": "주동근",
+  "muscleMapPrimaryNote": "(주로 쓴 근육)",
+  "muscleMapSecondary": "보조근",
+  "muscleMapSecondaryNote": "(도와준 근육)",
+  "muscleMapUntrained": "미훈련",
+  "muscleMapUntrainedNote": "(세트 없음)",
+  "muscleMapScale": "가득 찬 막대는 이 기간의 가장 큰 수치입니다.",
+  "muscleMapSets": "{count, plural, =1{1세트} other{{count}세트}}",
+  "@muscleMapSets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "muscleMapSessions": "{count, plural, =1{1회} other{{count}회}}",
+  "@muscleMapSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsTotal": "합계",
+  "rankingsMile": "1마일",
+  "rankings5k": "5km",
+  "rankingsStreak": "연속 기록",
+  "rankingsVolume": "주간 볼륨",
+  "rankingsWeight": "체급",
+  "rankingsAll": "전체",
+  "genderMale": "남성",
+  "genderFemale": "여성",
+  "genderOther": "기타",
+  "weightUnder": "{kg} kg 미만",
+  "@weightUnder": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "weightRange": "{low} – {high} kg",
+  "@weightRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "weightFrom": "{kg} kg 이상",
+  "@weightFrom": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "ageUnder": "{age}세 미만",
+  "@ageUnder": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "ageRange": "{low} – {high}세",
+  "@ageRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "ageFrom": "{age}세 이상",
+  "@ageFrom": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsYourRank": "내 순위",
+  "rankingsUser": "사용자",
+  "characterAppearance": "외형",
+  "characterShop": "상점",
+  "characterComingSoon": "준비 중이에요",
+  "characterEditName": "이름 수정",
+  "characterDivision": "{division} 디비전",
+  "characterSlotShirt": "상의",
+  "characterSlotShorts": "하의",
+  "characterSlotShoes": "신발",
+  "characterSlotGloves": "장갑",
+  "characterSlotBelt": "벨트",
+  "characterSlotBackground": "배경",
+  "characterSlotBadge": "배지",
+  "characterSlotFrame": "프로필 프레임"
 }

@@ -25,6 +25,7 @@ Future<GoRouter> _pump(
         builder: (_, _) => const Scaffold(body: HomeScreen()),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const Text('SETTINGS')),
+      GoRoute(path: '/muscle-map', builder: (_, _) => const Text('MAP')),
       GoRoute(
         path: '/stat/:k',
         builder: (_, s) => Text('STAT ${s.pathParameters['k']}'),
@@ -108,6 +109,27 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('SETTINGS'), findsOneWidget);
+  });
+
+  testWidgets('Muscle panel is a button that opens the muscle map', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, lang: 'en', scale: 1);
+    final title = find.text('Muscles this week');
+    await tester.scrollUntilVisible(
+      title,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      tester.getSemantics(title),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.text('MAP'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('Home content comes from the data provider', (tester) async {

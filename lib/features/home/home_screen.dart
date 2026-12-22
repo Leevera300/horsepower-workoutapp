@@ -666,26 +666,34 @@ class _MusclePanel extends StatelessWidget {
       data.missed,
       ChipStatus.missed,
     );
-    return PanelCard(
-      icon: Icons.accessibility_new,
-      title: l.muscleActivity,
-      child: _bigText(context)
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                trained,
-                const SizedBox(height: AppSpacing.sm),
-                missed,
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: trained),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(child: missed),
-              ],
-            ),
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push('/muscle-map'),
+        child: PanelCard(
+          icon: Icons.accessibility_new,
+          title: l.muscleActivity,
+          trailing: const Icon(Icons.chevron_right, size: 22),
+          child: _bigText(context)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    trained,
+                    const SizedBox(height: AppSpacing.sm),
+                    missed,
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: trained),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: missed),
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }

@@ -269,5 +269,135 @@
   },
   "saveWorkout": "Save Workout",
   "calendar": "Calendar",
-  "exerciseMenu": "Exercise menu"
+  "exerciseMenu": "Exercise menu",
+  "statsComingSoon": "Coming soon",
+  "statsDivisions": "Divisions",
+  "statsUncapped": "(Uncapped)",
+  "statsPointsTo": "{points, plural, =1{1 point to {division}} other{{points} points to {division}}}",
+  "statsTopDivision": "Top division",
+  "statsPrsTitle": "Your PRs",
+  "statsPrsSuffix": "(Personal Records)",
+  "statsViewAll": "View All",
+  "@statsPointsTo": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "muscleMapThisWeek": "This Week",
+  "muscleMapThisMonth": "This Month",
+  "muscleMapCoverage": "Muscle Coverage",
+  "muscleMapPrimary": "Primary",
+  "muscleMapPrimaryNote": "(main muscle)",
+  "muscleMapSecondary": "Secondary",
+  "muscleMapSecondaryNote": "(assisted)",
+  "muscleMapUntrained": "Not trained",
+  "muscleMapUntrainedNote": "(no sets)",
+  "muscleMapScale": "Full bar = the highest count in this period.",
+  "muscleMapSets": "{count, plural, =1{1 set} other{{count} sets}}",
+  "@muscleMapSets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "muscleMapSessions": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@muscleMapSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsTotal": "Total",
+  "rankingsMile": "Mile",
+  "rankings5k": "5K",
+  "rankingsStreak": "Streak",
+  "rankingsVolume": "Weekly volume",
+  "rankingsWeight": "Weight",
+  "rankingsAll": "All",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderOther": "Other",
+  "weightUnder": "Under {kg} kg",
+  "@weightUnder": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "weightRange": "{low} – {high} kg",
+  "@weightRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "weightFrom": "{kg} kg+",
+  "@weightFrom": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "ageUnder": "Under {age}",
+  "@ageUnder": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "ageRange": "{low} – {high}",
+  "@ageRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "ageFrom": "{age}+",
+  "@ageFrom": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsYourRank": "Your Rank",
+  "rankingsUser": "User",
+  "characterAppearance": "Appearance",
+  "characterShop": "Shop",
+  "characterComingSoon": "Coming soon",
+  "characterEditName": "Edit name",
+  "characterDivision": "{division} Division",
+  "characterSlotShirt": "Shirt",
+  "characterSlotShorts": "Shorts",
+  "characterSlotShoes": "Shoes",
+  "characterSlotGloves": "Gloves",
+  "characterSlotBelt": "Belt",
+  "characterSlotBackground": "Background",
+  "characterSlotBadge": "Badge",
+  "characterSlotFrame": "Profile Frame",
+  "@characterDivision": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      }
+    }
+  }
 }
