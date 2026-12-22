@@ -364,5 +364,22 @@
   "characterSlotBelt": "벨트",
   "characterSlotBackground": "배경",
   "characterSlotBadge": "배지",
-  "characterSlotFrame": "프로필 프레임"
+  "characterSlotFrame": "프로필 프레임",
+  "exercise_bench_press": "벤치프레스",
+  "exercise_incline_db_press": "인클라인 덤벨 프레스",
+  "exercise_overhead_press": "오버헤드 프레스",
+  "exercise_shoulder_press": "숄더 프레스",
+  "exercise_triceps_pushdown": "트라이셉스 푸시다운",
+  "exercise_pull_up": "풀업",
+  "exercise_lat_pulldown": "랫 풀다운",
+  "exercise_barbell_row": "바벨 로우",
+  "exercise_deadlift": "데드리프트",
+  "exercise_bicep_curl": "바이셉 컬",
+  "exercise_squat": "스쿼트",
+  "exercise_leg_press": "레그 프레스",
+  "exercise_romanian_deadlift": "루마니안 데드리프트",
+  "exercise_calf_raise": "카프 레이즈",
+  "exercise_plank": "플랭크",
+  "exercise_running": "러닝",
+  "exercise_cycling": "사이클"
 }

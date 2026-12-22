@@ -18,6 +18,9 @@ abstract class Workout with _$Workout {
     required DateTime createdAt,
     required List<WorkoutExercise> exercises,
     @Default('') String notes,
+    // As of saving; decides a record's weight class and age group.
+    double? bodyweightKg,
+    int? age,
   }) = _Workout;
 
   factory Workout.fromJson(Map<String, dynamic> json) =>

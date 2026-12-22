@@ -399,5 +399,22 @@
         "type": "String"
       }
     }
-  }
+  },
+  "exercise_bench_press": "Bench Press",
+  "exercise_incline_db_press": "Incline Dumbbell Press",
+  "exercise_overhead_press": "Overhead Press",
+  "exercise_shoulder_press": "Shoulder Press",
+  "exercise_triceps_pushdown": "Triceps Pushdown",
+  "exercise_pull_up": "Pull-up",
+  "exercise_lat_pulldown": "Lat Pulldown",
+  "exercise_barbell_row": "Barbell Row",
+  "exercise_deadlift": "Deadlift",
+  "exercise_bicep_curl": "Bicep Curl",
+  "exercise_squat": "Squat",
+  "exercise_leg_press": "Leg Press",
+  "exercise_romanian_deadlift": "Romanian Deadlift",
+  "exercise_calf_raise": "Calf Raise",
+  "exercise_plank": "Plank",
+  "exercise_running": "Running",
+  "exercise_cycling": "Cycling"
 }
