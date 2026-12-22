@@ -8,6 +8,8 @@ class SegmentedTabs<T> extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.icons,
+    this.dots,
+    this.dotLabel,
     super.key,
   });
 
@@ -18,6 +20,12 @@ class SegmentedTabs<T> extends StatelessWidget {
   /// Optional leading icon per option, same length as [options].
   final List<IconData>? icons;
 
+  /// Marks an option with a small dot, same length as [options].
+  final List<bool>? dots;
+
+  /// What the dot means, for screen readers.
+  final String? dotLabel;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -25,14 +33,26 @@ class SegmentedTabs<T> extends StatelessWidget {
         for (var i = 0; i < options.length; i++) ...[
           if (i > 0) const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: _pill(context, options[i].$1, options[i].$2, icons?[i]),
+            child: _pill(
+              context,
+              options[i].$1,
+              options[i].$2,
+              icons?[i],
+              dot: dots?[i] ?? false,
+            ),
           ),
         ],
       ],
     );
   }
 
-  Widget _pill(BuildContext context, T value, String label, IconData? icon) {
+  Widget _pill(
+    BuildContext context,
+    T value,
+    String label,
+    IconData? icon, {
+    required bool dot,
+  }) {
     final on = value == selected;
     final radius = BorderRadius.circular(AppRadius.control);
     final text = Text(
@@ -50,6 +70,7 @@ class SegmentedTabs<T> extends StatelessWidget {
       selected: on,
       excludeSemantics: true,
       label: label,
+      value: dot ? dotLabel : null,
       onTap: () => onChanged(value),
       child: NeonFrame(
         accent: on ? AppColors.primary : AppColors.outline,
@@ -80,6 +101,15 @@ class SegmentedTabs<T> extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                   ],
                   Flexible(child: text),
+                  if (dot) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    const Icon(
+                      Icons.circle,
+                      key: Key('tabDot'),
+                      size: 7,
+                      color: AppColors.primary,
+                    ),
+                  ],
                 ],
               ),
             ),

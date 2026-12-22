@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/features/character/character_screen.dart';
+import 'package:horsepower/features/history/history_screen.dart';
+import 'package:horsepower/features/history/workout_detail_screen.dart';
 import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/features/log/log_screen.dart';
 import 'package:horsepower/features/muscle_map/muscle_map_screen.dart';
@@ -11,6 +13,7 @@ import 'package:horsepower/features/onboarding/profile_setup_screen.dart';
 import 'package:horsepower/features/onboarding/welcome_screen.dart';
 import 'package:horsepower/features/rankings/rankings_screen.dart';
 import 'package:horsepower/features/stats/stats_screen.dart';
+import 'package:horsepower/features/summary/summary_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/design_gallery.dart';
 import 'package:horsepower/shared/neon_tab_bar.dart';
@@ -54,16 +57,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           _branch('/character', const CharacterScreen()),
         ],
       ),
+      GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
       GoRoute(
-        path: '/add-workout',
-        builder: (_, _) => PlaceholderScreen(
-          title: (l) => l.addWorkout,
-          links: [((l) => l.workoutSummary, '/workout-summary')],
-        ),
+        path: '/workout/:id',
+        builder: (_, state) => WorkoutDetailScreen(state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (_, state) =>
+                WorkoutEditScreen(state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/workout-summary',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.workoutSummary),
+        builder: (_, _) => const SummaryScreen(),
       ),
       GoRoute(
         path: '/stat/:statKey',

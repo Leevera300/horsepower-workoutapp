@@ -322,19 +322,27 @@ void main() {
       () => _tapHome(tester, find.text('Strength')),
       'Strength',
     );
-    // Recent workout opens the Log tab; Add Workout is pushed directly.
+    // Recent workout opens the Log tab; its calendar icon opens the list.
     await _tapHome(tester, find.text('Recent workout'));
     expect(find.byKey(const Key('log')), findsOneWidget);
-    unawaited(c.read(routerProvider).push('/add-workout'));
+    await tester.tap(find.byTooltip('Calendar'));
     await tester.pumpAndSettle();
-    expect(_title('Add Workout'), findsOneWidget);
+    expect(_title('Workout History'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    await _tap(tester, 'Workout Summary');
-    expect(_title('Workout Summary'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    // Detail, edit and summary need a workout or a save; push them directly.
+    for (final (path, title) in [
+      ('/workout/none', 'Workout Log'),
+      ('/workout/none/edit', 'Edit Workout'),
+      ('/workout-summary', 'Workout Summary'),
+    ]) {
+      unawaited(c.read(routerProvider).push(path));
+      await tester.pumpAndSettle();
+      expect(_title(title), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
     expect(find.byKey(const Key('log')), findsOneWidget);
 
     await _tab(tester, 'Stats');

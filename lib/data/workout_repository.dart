@@ -14,6 +14,9 @@ class WorkoutRepository {
   /// Newest first, by date and then creation time.
   Stream<List<Workout>> watchAll() => _query().watch().map(_toModels);
 
+  /// Every workout, newest first.
+  Future<List<Workout>> load() async => _toModels(await _query().get());
+
   Future<Workout?> byId(String id) async =>
       _toModels(await _query(id).get()).firstOrNull;
 
