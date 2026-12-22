@@ -1,6 +1,6 @@
 # HorsePower
 
-Workout app. Flutter rewrite (Riverpod, drift) of the Expo MVP; the Expo code in `src/` stays as reference until issue #27. Work happens on `dev`.
+Workout app. Flutter rewrite (Riverpod, drift) of an Expo MVP; the Expo code was removed in #27 and stays in git history. Work happens on `dev`.
 
 - Plan and order: `docs/plan.md`. Per-issue detail: `docs/issues.md`. Mockups: `docs/mockups/`.
 - Work the project board first, in its order: https://github.com/users/Leevera300/projects/3 (Ready before Backlog).
