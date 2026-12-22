@@ -40,6 +40,22 @@ enum Division {
 
 enum Gender { male, female, other }
 
+enum TrainingGoal { strength, muscle, endurance, weightLoss, health }
+
+enum TrainingExperience { beginner, intermediate, advanced }
+
+enum Equipment {
+  fullGym,
+  barbell,
+  dumbbells,
+  machines,
+  pullUpBar,
+  kettlebells,
+  bands,
+  bodyweight,
+  treadmill,
+}
+
 enum ExerciseTracking { weightReps, distanceTime, bodyweight }
 
 enum WeightClass {

@@ -9,6 +9,7 @@ analyzer:
     - lib/l10n/app_localizations*.dart
     - android/**
     - ios/**
+    - test/data/generated/**
 
 linter:
   rules:

@@ -7,6 +7,8 @@ import 'package:horsepower/app/app.dart';
 import 'package:horsepower/app/locale.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
@@ -24,6 +26,8 @@ import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/test_database.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -375,11 +379,15 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    await ProfileRepository(db).save(sampleProfile);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          hasProfileProvider.overrideWith(_HasProfile.new),
+          databaseProvider.overrideWithValue(db),
+          initialProfileProvider.overrideWithValue(sampleProfile),
         ],
         child: const HorsePowerApp(),
       ),
@@ -407,11 +415,6 @@ void main() {
       await tester.scrollUntilVisible(find.byType(LanguageToggle), -400);
     }
   });
-}
-
-class _HasProfile extends ProfileGate {
-  @override
-  bool build() => true;
 }
 
 class _EmptyBundle extends CachingAssetBundle {

@@ -25,3 +25,29 @@ String ageGroupName(AppLocalizations l, AgeGroup a) => switch (a) {
   AgeGroup.from50to59 => l.ageRange(50, 59),
   AgeGroup.from60 => l.ageFrom(60),
 };
+
+String goalName(AppLocalizations l, TrainingGoal g) => switch (g) {
+  TrainingGoal.strength => l.strength,
+  TrainingGoal.muscle => l.goalMuscle,
+  TrainingGoal.endurance => l.endurance,
+  TrainingGoal.weightLoss => l.goalWeightLoss,
+  TrainingGoal.health => l.goalHealth,
+};
+
+String experienceName(AppLocalizations l, TrainingExperience e) => switch (e) {
+  TrainingExperience.beginner => l.experienceBeginner,
+  TrainingExperience.intermediate => l.experienceIntermediate,
+  TrainingExperience.advanced => l.experienceAdvanced,
+};
+
+String equipmentName(AppLocalizations l, Equipment e) => switch (e) {
+  Equipment.fullGym => l.equipmentFullGym,
+  Equipment.barbell => l.equipmentBarbell,
+  Equipment.dumbbells => l.equipmentDumbbells,
+  Equipment.machines => l.equipmentMachines,
+  Equipment.pullUpBar => l.equipmentPullUpBar,
+  Equipment.kettlebells => l.equipmentKettlebells,
+  Equipment.bands => l.equipmentBands,
+  Equipment.bodyweight => l.equipmentBodyweight,
+  Equipment.treadmill => l.equipmentTreadmill,
+};

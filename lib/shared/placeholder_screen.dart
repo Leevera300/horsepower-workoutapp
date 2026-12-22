@@ -12,14 +12,12 @@ class PlaceholderScreen extends StatelessWidget {
     required this.title,
     this.links = const [],
     this.languageToggle = false,
-    this.onDone,
     super.key,
   });
 
   final Lookup title;
   final List<(Lookup label, String location)> links;
   final bool languageToggle;
-  final VoidCallback? onDone;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +40,6 @@ class PlaceholderScreen extends StatelessWidget {
                 onPressed: () => context.push(location),
               ),
             ),
-          if (onDone != null) NeonButton(label: l.finish, onPressed: onDone),
         ],
       ),
     );

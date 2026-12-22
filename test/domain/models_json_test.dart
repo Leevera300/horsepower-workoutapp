@@ -33,12 +33,15 @@ void main() {
       age: 30,
       heightCm: 170.5,
       weightKg: 62.5,
-      goal: 'g',
-      trainingExperience: 'e',
+      goal: TrainingGoal.weightLoss,
+      trainingExperience: TrainingExperience.advanced,
       createdAt: t,
-      equipment: const ['barbell'],
+      equipment: const [Equipment.pullUpBar],
     );
     roundTrip(full, (m) => m.toJson(), Profile.fromJson);
+    expect(full.toJson()['goal'], 'weightLoss');
+    expect(full.toJson()['trainingExperience'], 'advanced');
+    expect(full.toJson()['equipment'], ['pullUpBar']);
     roundTrip(
       full.copyWith(equipment: const []),
       (m) => m.toJson(),

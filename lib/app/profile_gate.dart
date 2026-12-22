@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:horsepower/data/profile_repository.dart';
+import 'package:horsepower/domain/profile.dart';
 
-final hasProfileProvider = NotifierProvider<ProfileGate, bool>(ProfileGate.new);
+/// The profile as loaded before the first frame; overridden in main().
+final initialProfileProvider = Provider<Profile?>((ref) => null);
 
-class ProfileGate extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  // shortcut: in-memory only, lost on restart; #12/#13 replace with the drift profile repository.
-  void complete() => state = true;
-}
+/// True when a profile exists in the database.
+final hasProfileProvider = Provider<bool>((ref) {
+  final live = ref.watch(profileProvider);
+  final profile = live.hasValue
+      ? live.value
+      : ref.watch(initialProfileProvider);
+  return profile != null;
+});

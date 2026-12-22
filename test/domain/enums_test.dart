@@ -46,8 +46,8 @@ void main() {
       age: 18,
       heightCm: 180,
       weightKg: 50,
-      goal: 'g',
-      trainingExperience: 'e',
+      goal: TrainingGoal.health,
+      trainingExperience: TrainingExperience.beginner,
       createdAt: DateTime.utc(2026),
     );
     expect(p.weightClass, WeightClass.from50to60);

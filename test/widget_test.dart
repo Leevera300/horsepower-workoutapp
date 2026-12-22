@@ -6,24 +6,28 @@ import 'package:horsepower/app/app.dart';
 import 'package:horsepower/app/locale.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/app/router.dart';
+import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/profile_repository.dart';
+import 'package:horsepower/domain/enums.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _HasProfile extends ProfileGate {
-  @override
-  bool build() => true;
-}
+import 'data/test_database.dart';
 
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   bool profile = true,
 }) async {
   final prefs = await SharedPreferences.getInstance();
+  final db = memoryDatabase();
+  addTearDown(db.close);
+  if (profile) await ProfileRepository(db).save(sampleProfile);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        if (profile) hasProfileProvider.overrideWith(_HasProfile.new),
+        databaseProvider.overrideWithValue(db),
+        if (profile) initialProfileProvider.overrideWithValue(sampleProfile),
       ],
       child: const HorsePowerApp(),
     ),
@@ -40,6 +44,45 @@ Finder get _home => find.byKey(const Key('home'));
 Future<void> _tap(WidgetTester tester, String label) async {
   await tester.tap(find.widgetWithText(FilledButton, label));
   await tester.pumpAndSettle();
+}
+
+Finder get _welcome => find.byKey(const Key('welcome'));
+
+Future<void> _enter(WidgetTester tester, String key, String text) async {
+  final field = find.byKey(Key(key));
+  await tester.ensureVisible(field);
+  await tester.enterText(field, text);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _choose(WidgetTester tester, String label) async {
+  final chip = find.text(label);
+  await tester.ensureVisible(chip);
+  await tester.pumpAndSettle();
+  await tester.tap(chip);
+  await tester.pumpAndSettle();
+}
+
+/// Fills the profile form and saves it.
+Future<void> _fillProfile(
+  WidgetTester tester, {
+  String male = 'Male',
+  String goal = 'Build muscle',
+  String experience = 'Beginner',
+  String equipment = 'Barbell',
+  String save = 'Save profile',
+}) async {
+  await _enter(tester, 'profileName', ' Kim ');
+  await _choose(tester, male);
+  await _enter(tester, 'profileAge', '30');
+  await _enter(tester, 'profileHeight', '178,5');
+  await _enter(tester, 'profileWeight', '92.4');
+  await _choose(tester, goal);
+  await _choose(tester, experience);
+  await _choose(tester, equipment);
+  await tester.ensureVisible(find.widgetWithText(FilledButton, save));
+  await tester.pumpAndSettle();
+  await _tap(tester, save);
 }
 
 Future<void> _tab(WidgetTester tester, String label) async {
@@ -144,27 +187,125 @@ void main() {
   testWidgets('onboarding gate', (tester) async {
     phone(tester);
     final c = await _pump(tester, profile: false);
-    expect(_title('Horsepower'), findsOneWidget);
+    expect(_welcome, findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    c.read(routerProvider).go('/dashboard');
+    await tester.pumpAndSettle();
+    expect(_welcome, findsOneWidget);
+    await _tap(tester, 'Get started');
     await _tap(tester, 'Next');
-    await _tap(tester, 'Next');
-    await _tap(tester, 'Finish');
+    await _fillProfile(tester);
     expect(_home, findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
+    final saved = (await c.read(profileRepositoryProvider).load())!;
+    expect(saved.name, 'Kim');
+    expect(saved.gender, Gender.male);
+    expect(saved.age, 30);
+    expect(saved.heightCm, 178.5);
+    expect(saved.weightKg, 92.4);
+    expect(saved.goal, TrainingGoal.muscle);
+    expect(saved.trainingExperience, TrainingExperience.beginner);
+    expect(saved.equipment, [Equipment.barbell]);
     c.read(routerProvider).go('/welcome');
     await tester.pumpAndSettle();
     expect(_home, findsOneWidget);
+    // Emptying the database sends the app back to Welcome.
+    await c.read(databaseProvider).reset();
+    await tester.pumpAndSettle();
+    expect(_welcome, findsOneWidget);
   });
+
+  testWidgets('first launch to Home in Korean', (tester) async {
+    phone(tester);
+    final c = await _pump(tester, profile: false);
+    await _tap(tester, 'Get started');
+    await tester.tap(find.text('한국어'));
+    await tester.pumpAndSettle();
+    expect(_title('언어'), findsOneWidget);
+    await _tap(tester, '다음');
+    expect(_title('프로필 설정'), findsOneWidget);
+    await _fillProfile(
+      tester,
+      male: '남성',
+      goal: '근육 키우기',
+      experience: '초급',
+      equipment: '바벨',
+      save: '프로필 저장',
+    );
+    expect(find.text('이번 주 운동'), findsOneWidget);
+    expect(await c.read(profileRepositoryProvider).load(), isNotNull);
+  });
+
+  testWidgets('profile form validates and derives the classes', (tester) async {
+    phone(tester);
+    final c = await _pump(tester, profile: false);
+    await _tap(tester, 'Get started');
+    await _tap(tester, 'Next');
+    String derived() =>
+        tester.widget<Text>(find.byKey(const Key('profileDerived'))).data!;
+    expect(derived(), 'Weight class: —\nAge group: —');
+
+    await tester.ensureVisible(find.text('Save profile'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Save profile');
+    expect(find.text('Enter your name'), findsOneWidget);
+    expect(find.text('Choose one'), findsNWidgets(3));
+    expect(find.text('Enter a whole number from 13 to 100'), findsOneWidget);
+    expect(find.text('Enter a number from 100 to 250'), findsOneWidget);
+    expect(find.text('Enter a number from 30 to 300'), findsOneWidget);
+
+    for (final (age, weight) in [('12', '29,9'), ('101', '301')]) {
+      await _enter(tester, 'profileAge', age);
+      await _enter(tester, 'profileWeight', weight);
+      expect(derived(), 'Weight class: —\nAge group: —');
+    }
+    await _enter(tester, 'profileAge', '13');
+    await _enter(tester, 'profileWeight', '30,0');
+    expect(derived(), 'Weight class: Under 50 kg\nAge group: Under 18');
+    expect(find.text('Enter a number from 30 to 300'), findsNothing);
+    expect(await c.read(profileRepositoryProvider).load(), isNull);
+  });
+
+  for (final (locale, width, scale) in [
+    (const Locale('en'), 390.0, 1.3),
+    (const Locale('ko'), 390.0, 1.3),
+    (const Locale('en'), 360.0, 1.0),
+    (const Locale('ko'), 360.0, 1.3),
+  ]) {
+    testWidgets('onboarding fits $locale at $width x$scale', (tester) async {
+      tester.view.physicalSize = Size(width * 3, 700 * 3);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      deviceLocale(tester, locale);
+      final c = await _pump(tester, profile: false);
+      final router = c.read(routerProvider);
+      expect(tester.takeException(), isNull);
+      for (final path in ['/welcome/language', '/welcome/language/profile']) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      // With every error showing, too.
+      final save = find.byType(FilledButton);
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('all 16 screens reachable', (tester) async {
     phone(tester);
     final c = await _pump(tester, profile: false);
-    expect(_title('Horsepower'), findsOneWidget);
-    await _tap(tester, 'Next');
+    expect(_welcome, findsOneWidget);
+    await _tap(tester, 'Get started');
     expect(_title('Language'), findsOneWidget);
     await _tap(tester, 'Next');
     expect(_title('Profile Setup'), findsOneWidget);
-    await _tap(tester, 'Finish');
+    await _fillProfile(tester);
 
     expect(_home, findsOneWidget);
     await _visit(tester, () async {

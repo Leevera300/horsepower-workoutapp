@@ -6,6 +6,9 @@ import 'package:horsepower/features/character/character_screen.dart';
 import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/features/log/log_screen.dart';
 import 'package:horsepower/features/muscle_map/muscle_map_screen.dart';
+import 'package:horsepower/features/onboarding/language_screen.dart';
+import 'package:horsepower/features/onboarding/profile_setup_screen.dart';
+import 'package:horsepower/features/onboarding/welcome_screen.dart';
 import 'package:horsepower/features/rankings/rankings_screen.dart';
 import 'package:horsepower/features/stats/stats_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
@@ -27,26 +30,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/welcome',
-        builder: (_, _) => PlaceholderScreen(
-          title: (l) => l.welcomeTitle,
-          links: [((l) => l.next, '/welcome/language')],
-        ),
+        builder: (_, _) => const WelcomeScreen(),
         routes: [
           GoRoute(
             path: 'language',
-            builder: (_, _) => PlaceholderScreen(
-              title: (l) => l.language,
-              languageToggle: true,
-              links: [((l) => l.next, '/welcome/language/profile')],
-            ),
+            builder: (_, _) => const LanguageScreen(),
             routes: [
               GoRoute(
                 path: 'profile',
-                builder: (_, _) => PlaceholderScreen(
-                  title: (l) => l.profileSetup,
-                  onDone: () =>
-                      ref.read(hasProfileProvider.notifier).complete(),
-                ),
+                builder: (_, _) => const ProfileSetupScreen(),
               ),
             ],
           ),

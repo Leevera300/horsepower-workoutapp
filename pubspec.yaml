@@ -30,6 +30,7 @@ environment:
 dependencies:
   cupertino_icons: ^1.0.8
   drift: ^2.35.4
+  drift_flutter: ^0.3.1
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -41,6 +42,7 @@ dependencies:
   json_annotation: ^4.12.0
   material_ui: ^1.12.0
   shared_preferences: ^2.5.6
+  uuid: ^4.7.0
 
 dev_dependencies:
   # The "flutter_lints" package below contains a set of recommended lints to

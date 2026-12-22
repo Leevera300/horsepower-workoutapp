@@ -124,8 +124,8 @@
   "calves": "Calves",
   "core": "Core",
   "continueLabel": "Continue",
-  "next": "Next",
   "finish": "Finish",
+  "next": "Next",
   "statTitle": "{stat, select, overall{Overall} strength{Strength} endurance{Endurance} cardio{Cardio} consistency{Consistency} volume{Volume} muscleBalance{Muscle Balance} other{Stat}}",
   "noRecordYet": "No record yet",
   "noWorkoutsYet": "No workouts yet",
@@ -416,5 +416,50 @@
   "exercise_calf_raise": "Calf Raise",
   "exercise_plank": "Plank",
   "exercise_running": "Running",
-  "exercise_cycling": "Cycling"
+  "exercise_cycling": "Cycling",
+  "goalMuscle": "Build muscle",
+  "goalWeightLoss": "Lose weight",
+  "goalHealth": "Stay healthy",
+  "experienceBeginner": "Beginner",
+  "experienceIntermediate": "Intermediate",
+  "experienceAdvanced": "Advanced",
+  "equipmentFullGym": "Full gym",
+  "equipmentBarbell": "Barbell",
+  "equipmentDumbbells": "Dumbbells",
+  "equipmentMachines": "Machines",
+  "equipmentPullUpBar": "Pull-up bar",
+  "equipmentKettlebells": "Kettlebells",
+  "equipmentBands": "Bands",
+  "equipmentBodyweight": "Bodyweight",
+  "equipmentTreadmill": "Treadmill",
+  "profileHeightCm": "Height (cm)",
+  "profileWeightKg": "Weight (kg)",
+  "profileNameError": "Enter your name",
+  "profilePickError": "Choose one",
+  "profileRangeError": "Enter a number from {min} to {max}",
+  "profileWholeRangeError": "Enter a whole number from {min} to {max}",
+  "profileOptional": "Optional, choose any",
+  "profileSaveError": "Could not save your profile. Try again.",
+  "welcomeEnglish": "English",
+  "welcomeKorean": "한국어",
+  "@profileRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@profileWholeRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }
