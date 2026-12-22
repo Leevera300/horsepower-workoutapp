@@ -2,15 +2,18 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/shop_service.dart';
 import 'package:horsepower/domain/calendar.dart';
+import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/suggestion.dart';
 import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
+import 'package:horsepower/shared/character_stage.dart';
+import 'package:horsepower/shared/data_gate.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/focus_text.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
@@ -20,6 +23,7 @@ import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Large text or narrow screens rearrange the denser sections.
@@ -49,26 +53,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final GlobalKey _divisionKey = GlobalKey();
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    // "Today" moves on while the app sleeps.
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        if (todayOf(ref.read(clockProvider)) != ref.read(todayProvider)) {
-          ref.invalidate(todayProvider);
-        }
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,68 +61,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ColoredBox(
       key: const Key('home'),
       color: AppColors.bg,
-      child: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(_hPad, AppSpacing.sm, _hPad, _gap),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Header(medals: data.medals),
-              const SizedBox(height: _gap),
-              _Hero(
-                data: data,
-                onInfo: () => Scrollable.ensureVisible(
-                  _divisionKey.currentContext!,
-                  duration: const Duration(milliseconds: 300),
-                ),
-              ),
-              const SizedBox(height: _gap),
-              _WeekRow(done: data.daysDone),
-              const SizedBox(height: _gap),
-              _StatsPanel(data: data),
-              const SizedBox(height: _gap),
-              if (stack) ...[
-                _RecentPanel(data: data),
+      child: DataGate(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              _hPad,
+              AppSpacing.sm,
+              _hPad,
+              _gap,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(medals: data.medals),
                 const SizedBox(height: _gap),
-                _MusclePanel(data: data),
-              ] else
-                // IntrinsicHeight rejects LayoutBuilder, so measure out here.
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final panelW = (box.maxWidth - _gap) * 2 / 5;
-                    final textW =
-                        panelW -
-                        2 * AppSpacing.md -
-                        AssetSlotName.dumbbell.width -
-                        AppSpacing.sm;
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: _RecentPanel(
-                              data: data,
-                              expand: true,
-                              stacked: textW < _recentTextMinWidth,
-                            ),
-                          ),
-                          const SizedBox(width: _gap),
-                          Expanded(flex: 3, child: _MusclePanel(data: data)),
-                        ],
-                      ),
-                    );
-                  },
+                _Hero(
+                  data: data,
+                  equipped: ref.watch(wardrobeProvider).equipped,
+                  onInfo: () => Scrollable.ensureVisible(
+                    _divisionKey.currentContext!,
+                    duration: const Duration(milliseconds: 300),
+                  ),
                 ),
-              const SizedBox(height: _gap),
-              _FocusPanel(focus: suggestFocus(data.trained.toSet()).focus),
-              const SizedBox(height: _gap),
-              KeyedSubtree(
-                key: _divisionKey,
-                child: const _DivisionPanel(key: Key('divisionPanel')),
-              ),
-            ],
+                const SizedBox(height: _gap),
+                _WeekRow(done: data.daysDone),
+                const SizedBox(height: _gap),
+                _StatsPanel(data: data),
+                const SizedBox(height: _gap),
+                if (stack) ...[
+                  _RecentPanel(data: data),
+                  const SizedBox(height: _gap),
+                  _MusclePanel(data: data),
+                ] else
+                  // IntrinsicHeight rejects LayoutBuilder, so measure out here.
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final panelW = (box.maxWidth - _gap) * 2 / 5;
+                      final textW =
+                          panelW -
+                          2 * AppSpacing.md -
+                          AssetSlotName.dumbbell.width -
+                          AppSpacing.sm;
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: _RecentPanel(
+                                data: data,
+                                expand: true,
+                                stacked: textW < _recentTextMinWidth,
+                              ),
+                            ),
+                            const SizedBox(width: _gap),
+                            Expanded(flex: 3, child: _MusclePanel(data: data)),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                const SizedBox(height: _gap),
+                _FocusPanel(focus: suggestFocus(data.trained.toSet()).focus),
+                const SizedBox(height: _gap),
+                KeyedSubtree(
+                  key: _divisionKey,
+                  child: const _DivisionPanel(key: Key('divisionPanel')),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -216,7 +208,13 @@ class _Header extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.data, required this.onInfo});
+  const _Hero({
+    required this.data,
+    required this.equipped,
+    required this.onInfo,
+  });
+
+  final Map<CharacterSlot, CharacterItem> equipped;
 
   final HomeData data;
   final VoidCallback onInfo;
@@ -232,22 +230,16 @@ class _Hero extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
+        CharacterStage(
+          equipped,
+          key: const Key('homeStage'),
           width: width,
           height: 210,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.control),
-                child: AssetSlot(AssetSlotName.heroBackground, width: width),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AssetSlot(AssetSlotName.character, width: width * 0.8),
-              ),
-            ],
-          ),
+          characterHeight: width * 0.8 * 1.5,
+          feet: 8,
+          badgeSize: 32,
+          // The mockup's hero has no outline of its own.
+          alwaysFramed: false,
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
@@ -598,7 +590,7 @@ class _RecentPanel extends ConsumerWidget {
       final amount = data.recentVolumeKg > 0
           ? l.kgValue((data.recentVolumeKg * 10).round() / 10)
           : data.recentDistanceKm > 0
-          ? l.kmValue((data.recentDistanceKm * 100).round() / 100)
+          ? formatKm(l, data.recentDistanceKm)
           : null;
       return Flex(
         direction: stacked ? Axis.vertical : Axis.horizontal,

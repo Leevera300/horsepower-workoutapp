@@ -8,6 +8,7 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/language_toggle.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/report_failure.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -30,6 +31,7 @@ class SettingsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     final db = ref.read(databaseProvider);
+    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -55,7 +57,12 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
     // The empty database sends the router back to Welcome.
-    if (confirmed ?? false) await db.reset();
+    if (!(confirmed ?? false)) return;
+    try {
+      await db.reset();
+    } on Object catch (e, stack) {
+      reportFailure(e, stack, messenger, l.actionFailed);
+    }
   }
 
   @override

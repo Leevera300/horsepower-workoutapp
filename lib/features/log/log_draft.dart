@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/workout.dart';
+import 'package:horsepower/features/log/input_limits.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:uuid/uuid.dart';
 
@@ -13,6 +14,7 @@ enum InputError {
   time,
   distance,
   duration,
+  pace,
   emptyExercise,
 }
 
@@ -213,11 +215,18 @@ class WorkoutDraft {
     InputError? distanceError;
     InputError? timeError;
     if (hasRunInput) {
-      final km = runKm;
-      final seconds = runDuration;
+      var km = runKm;
+      var seconds = runDuration;
+      if (km != null && km > maxDistanceKm) km = null;
+      if (seconds != null && seconds > maxDurationHours * 3600) seconds = null;
       if (km == null) distanceError = InputError.distance;
       if (seconds == null) timeError = InputError.duration;
-      if (km != null && seconds != null) {
+      if (km != null &&
+          seconds != null &&
+          seconds < km * minRunPaceSecondsPerKm) {
+        timeError = InputError.pace;
+      }
+      if (km != null && seconds != null && timeError == null) {
         result.add(
           WorkoutExercise(
             id: _runId ??= _uuid.v4(),
@@ -242,21 +251,22 @@ class WorkoutDraft {
   }
 
   (WorkoutSet?, InputError?) _readSet(ExerciseDraft e, SetDraft s) {
-    int? count() {
+    int? count(int max) {
       final n = int.tryParse(s.reps.text.trim());
-      return n != null && n > 0 ? n : null;
+      return n != null && n > 0 && n <= max ? n : null;
     }
 
     switch (e.tracking) {
       case ExerciseTracking.weightReps:
         final kg = parseDecimal(s.weight.text);
-        if (kg == null) return (null, InputError.weight);
-        final reps = count();
+        if (kg == null || kg > maxWeightKg) return (null, InputError.weight);
+        final reps = count(maxReps);
         if (reps == null) return (null, InputError.reps);
         return (WorkoutSet(id: s.id, weightKg: kg, reps: reps), null);
       case ExerciseTracking.bodyweight:
-        final n = count();
-        if (isTimedHold(e.exerciseId)) {
+        final hold = isTimedHold(e.exerciseId);
+        final n = count(hold ? maxHoldHours * 3600 : maxReps);
+        if (hold) {
           return n == null
               ? (null, InputError.seconds)
               : (WorkoutSet(id: s.id, durationSeconds: n), null);
@@ -266,11 +276,16 @@ class WorkoutDraft {
             : (WorkoutSet(id: s.id, reps: n), null);
       case ExerciseTracking.distanceTime:
         final seconds = parseDuration(s.time.text);
-        if (seconds == null || seconds == 0) return (null, InputError.time);
+        if (seconds == null ||
+            seconds == 0 ||
+            seconds > maxDurationHours * 3600) {
+          return (null, InputError.time);
+        }
         final km = s.distance.text.trim().isEmpty
             ? null
             : parseDecimal(s.distance.text);
-        if (km == null && s.distance.text.trim().isNotEmpty) {
+        if (s.distance.text.trim().isNotEmpty &&
+            (km == null || km == 0 || km > maxDistanceKm)) {
           return (null, InputError.distance);
         }
         return (

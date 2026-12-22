@@ -266,10 +266,10 @@ void main() {
     await _save(tester);
     expect(find.text('Fill in a set or remove this exercise'), findsOneWidget);
     await _type(tester, 'reps_0_0', '10');
-    expect(find.text('Enter a weight (0 or more)'), findsOneWidget);
+    expect(find.text('Enter a weight from 0 to 600 kg'), findsOneWidget);
     await _type(tester, 'weight_0_0', '80');
     await _type(tester, 'reps_0_0', '2.5');
-    expect(find.text('Enter whole reps, 1 or more'), findsOneWidget);
+    expect(find.text('Enter whole reps from 1 to 1000'), findsOneWidget);
     await _type(tester, 'reps_0_0', '10');
     await _tap(tester, find.text('Running'));
     await _type(tester, 'runDistance', '5');

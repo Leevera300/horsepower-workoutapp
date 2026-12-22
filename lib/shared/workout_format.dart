@@ -35,6 +35,13 @@ double? parseDecimal(String text) {
 /// "80", "82.5": what goes back into an input field.
 String inputNumber(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
 
+/// "5 km", "6.2 km": the one way distances are shown. The workout detail
+/// allows two [decimals].
+String formatKm(AppLocalizations l, double km, {int decimals = 1}) =>
+    l.rankingsKm(
+      NumberFormat('#,##0.${'#' * decimals}', l.localeName).format(km),
+    );
+
 /// 2026-11-09 (Mon)
 String formatDate(BuildContext context, DateTime date) => DateFormat(
   'yyyy-MM-dd (E)',

@@ -134,7 +134,7 @@ void main() {
     for (final (chip, format) in [
       ('Mile', RegExp(r'^\d+:\d\d$')),
       ('5K', RegExp(r'^(\d+:)?\d+:\d\d$')),
-      ('Distance', RegExp(r'^\d+\.\d km$')),
+      ('Distance', RegExp(r'^\d+(\.\d)? km$')),
       ('Streak', RegExp(r'^\d+ days?$')),
       ('Weekly volume', RegExp(r'^\d{1,3}(,\d{3})* kg$')),
     ]) {

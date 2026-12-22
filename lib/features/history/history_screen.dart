@@ -129,7 +129,7 @@ class _WorkoutCard extends StatelessWidget {
                     children: [
                       for (final value in [
                         if (volume > 0) l.kgValue(volume),
-                        if (run.km > 0) l.kmValue(run.km),
+                        if (run.km > 0) formatKm(l, run.km),
                       ])
                         Text(
                           value,

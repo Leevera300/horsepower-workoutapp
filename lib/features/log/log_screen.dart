@@ -125,7 +125,9 @@ class _FormState extends ConsumerState<_Form> {
         : l.logDefaultName;
   }
 
-  Future<void> _pickDate(DateTime current, DateTime today) async {
+  Future<void> _pickDate() async {
+    final today = refreshToday(ref);
+    final current = _draft.date ?? today;
     // The picker works in local dates; workouts in date-only UTC.
     DateTime local(DateTime d) => DateTime(d.year, d.month, d.day);
     final picked = await showDatePicker(
@@ -170,7 +172,7 @@ class _FormState extends ConsumerState<_Form> {
     final workout = Workout(
       id: widget.workout?.id ?? const Uuid().v4(),
       name: typed.isEmpty ? _defaultName(l, read.exercises) : typed,
-      date: _draft.date ?? ref.read(todayProvider),
+      date: _draft.date ?? refreshToday(ref),
       // Replaced by the stored values for an edit.
       createdAt: DateTime.now().toUtc(),
       notes: _draft.notes.text.trim(),
@@ -285,7 +287,7 @@ class _FormState extends ConsumerState<_Form> {
                     child: InkWell(
                       key: const Key('logDate'),
                       borderRadius: BorderRadius.circular(AppRadius.control),
-                      onTap: () => _pickDate(date, today),
+                      onTap: _pickDate,
                       child: Padding(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         child: Row(
@@ -309,12 +311,17 @@ class _FormState extends ConsumerState<_Form> {
               _LabeledRow(
                 icon: Icons.edit_outlined,
                 label: l.workoutName,
-                child: TextField(
-                  key: const Key('logName'),
-                  controller: _draft.name,
-                  onChanged: (_) => _changed(),
-                  decoration: formDecoration(
-                    hint: _defaultName(l, read.exercises),
+                // The field carries the label itself.
+                excludeLabel: true,
+                child: Semantics(
+                  label: l.workoutName,
+                  child: TextField(
+                    key: const Key('logName'),
+                    controller: _draft.name,
+                    onChanged: (_) => _changed(),
+                    decoration: formDecoration(
+                      hint: _defaultName(l, read.exercises),
+                    ),
                   ),
                 ),
               ),
@@ -323,17 +330,22 @@ class _FormState extends ConsumerState<_Form> {
                 children: [
                   const Icon(Icons.notes, size: 18, color: AppColors.primary),
                   const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: Text(l.notesOptional)),
+                  Expanded(
+                    child: ExcludeSemantics(child: Text(l.notesOptional)),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              TextField(
-                key: const Key('logNotes'),
-                controller: _draft.notes,
-                onChanged: (_) => _changed(),
-                minLines: 2,
-                maxLines: 4,
-                decoration: formDecoration(),
+              Semantics(
+                label: l.notesOptional,
+                child: TextField(
+                  key: const Key('logNotes'),
+                  controller: _draft.notes,
+                  onChanged: (_) => _changed(),
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: formDecoration(),
+                ),
               ),
               gap,
               if (_tab == LogTab.workout)
@@ -523,7 +535,7 @@ class _FormState extends ConsumerState<_Form> {
             ),
             if (km != null && seconds != null)
               Text(
-                '${l.kmValue(km)} / ${formatDuration(seconds)}',
+                '${formatKm(l, km)} / ${formatDuration(seconds)}',
                 style: const TextStyle(color: AppColors.textMuted),
               ),
           ],
@@ -579,8 +591,11 @@ class _LabeledRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.child,
+    this.excludeLabel = false,
   });
 
+  /// True when [child] already has the label in its semantics.
+  final bool excludeLabel;
   final IconData icon;
   final String label;
   final Widget child;
@@ -596,10 +611,13 @@ class _LabeledRow extends StatelessWidget {
               Icon(icon, size: 18, color: AppColors.primary),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: ExcludeSemantics(
+                  excluding: excludeLabel,
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],

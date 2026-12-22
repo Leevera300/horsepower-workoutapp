@@ -14,10 +14,18 @@ import 'package:horsepower/domain/user_stats.dart';
 
 // What the screens show, computed from the workouts, which are the only truth.
 
-/// The device's calendar date. Invalidate it when the app resumes.
+/// The device's calendar date. See [refreshToday].
 final todayProvider = Provider<DateTime>(
   (ref) => todayOf(ref.watch(clockProvider)),
 );
+
+/// Moves [todayProvider] on if the calendar date changed, and returns it.
+DateTime refreshToday(WidgetRef ref) {
+  if (todayOf(ref.read(clockProvider)) != ref.read(todayProvider)) {
+    ref.invalidate(todayProvider);
+  }
+  return ref.read(todayProvider);
+}
 
 /// Every record improvement in the history, oldest first.
 final recordEventsProvider = Provider<List<PersonalRecord>>((ref) {

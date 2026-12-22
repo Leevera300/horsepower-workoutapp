@@ -12,13 +12,15 @@ import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/l10n/app_localizations.dart';
-import 'package:horsepower/shared/asset_slot.dart';
+import 'package:horsepower/shared/character_stage.dart';
+import 'package:horsepower/shared/data_gate.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/item_art.dart';
 import 'package:horsepower/shared/item_name.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/neon_frame.dart';
+import 'package:horsepower/shared/report_failure.dart';
 import 'package:horsepower/shared/segmented_tabs.dart';
 import 'package:horsepower/shared/slot_name.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,41 +59,59 @@ class CharacterScreen extends ConsumerWidget {
     return ColoredBox(
       key: const Key('character'),
       color: AppColors.bg,
-      child: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, AppSpacing.sm, 12, _gap),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Header(medals: ref.watch(medalBalanceProvider)),
-              gap,
-              SegmentedTabs<CharacterTab>(
-                options: [
-                  (CharacterTab.appearance, l.characterAppearance),
-                  (CharacterTab.owned, l.owned),
-                  (CharacterTab.shop, l.characterShop),
-                ],
-                selected: tab,
-                onChanged: ref.read(characterTabProvider.notifier).select,
-              ),
-              gap,
-              _Stage(wardrobe.equipped),
-              gap,
-              const _NameCard(),
-              gap,
-              switch (tab) {
-                CharacterTab.appearance => _SlotGrid(wardrobe),
-                CharacterTab.owned => _OwnedList(wardrobe),
-                CharacterTab.shop => _ShopList(wardrobe),
-              },
-              gap,
-              NeonButton(
-                icon: Icons.history,
-                label: l.transactionHistory,
-                onPressed: () => context.push('/medal-history'),
-              ),
-            ],
+      child: DataGate(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, AppSpacing.sm, 12, _gap),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(medals: ref.watch(medalBalanceProvider)),
+                gap,
+                SegmentedTabs<CharacterTab>(
+                  options: [
+                    (CharacterTab.appearance, l.characterAppearance),
+                    (CharacterTab.owned, l.owned),
+                    (CharacterTab.shop, l.characterShop),
+                  ],
+                  selected: tab,
+                  onChanged: ref.read(characterTabProvider.notifier).select,
+                ),
+                gap,
+                Center(
+                  child: LayoutBuilder(
+                    builder: (context, box) => CharacterStage(
+                      wardrobe.equipped,
+                      key: const Key('characterStage'),
+                      // Wider than this, the cover-cropped art no longer lines
+                      // up with the feet.
+                      width: math.min(box.maxWidth, 400),
+                      height: 300,
+                      characterHeight: 222,
+                      // Puts the feet on the platform in the background art.
+                      feet: 27,
+                      badgeSize: 56,
+                      clothes: true,
+                    ),
+                  ),
+                ),
+                gap,
+                const _NameCard(),
+                gap,
+                switch (tab) {
+                  CharacterTab.appearance => _SlotGrid(wardrobe),
+                  CharacterTab.owned => _OwnedList(wardrobe),
+                  CharacterTab.shop => _ShopList(wardrobe),
+                },
+                gap,
+                NeonButton(
+                  icon: Icons.history,
+                  label: l.transactionHistory,
+                  onPressed: () => context.push('/medal-history'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -130,167 +150,6 @@ class _Header extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         MedalBalancePill(balance: medals),
       ],
-    );
-  }
-}
-
-/// Tints over the gym art until the backgrounds have their own.
-const Map<String, List<Color>> _backgroundTints = {
-  'bg_arena': [Color(0xB3FF2D6F), Color(0x664A00B0)],
-  'bg_sunset': [Color(0xB3FF8A2D), Color(0x66B0004A)],
-};
-
-const Map<String, Color> _frameColors = {
-  'frame_neon': AppColors.musclePrimary,
-  'frame_gold': AppColors.medalGold,
-};
-
-/// Worn as chips beside the character until there are sprites.
-const List<CharacterSlot> _clothes = [
-  CharacterSlot.shirt,
-  CharacterSlot.shorts,
-  CharacterSlot.shoes,
-  CharacterSlot.gloves,
-  CharacterSlot.belt,
-];
-
-/// The character in the gym. The background art already carries the neon
-/// horse sign and the hexagon platform, so neither is drawn again here.
-class _Stage extends StatelessWidget {
-  const _Stage(this.equipped);
-
-  final Map<CharacterSlot, CharacterItem> equipped;
-
-  static const _height = 300.0;
-
-  // Wider than this, the cover-cropped art no longer lines up with the feet.
-  static const _maxWidth = 400.0;
-
-  static const _characterHeight = 222.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final tint = _backgroundTints[equipped[CharacterSlot.background]?.id];
-    final frame = _frameColors[equipped[CharacterSlot.frame]?.id];
-    final badge = equipped[CharacterSlot.badge];
-    return Center(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final width = math.min(box.maxWidth, _maxWidth);
-          return NeonFrame(
-            key: const Key('characterStage'),
-            accent: frame,
-            strokeWidth: frame == null ? 1.5 : 5,
-            glowAlpha: frame == null ? 0.22 : 0.45,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.panel),
-              child: SizedBox(
-                width: width,
-                height: _height,
-                child: Stack(
-                  alignment: Alignment.bottomCenter,
-                  children: [
-                    AssetSlot(
-                      AssetSlotName.heroBackground,
-                      width: width,
-                      height: _height,
-                    ),
-                    if (tint != null)
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          key: const Key('characterBackground'),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: tint,
-                            ),
-                          ),
-                        ),
-                      ),
-                    // Puts the feet on the platform in the background art.
-                    const Positioned(
-                      bottom: 27,
-                      child: AssetSlot(
-                        AssetSlotName.character,
-                        width: _characterHeight * 2 / 3,
-                        height: _characterHeight,
-                      ),
-                    ),
-                    if (badge != null)
-                      Positioned(
-                        top: AppSpacing.md,
-                        left: AppSpacing.md,
-                        child: _Chip(
-                          badge,
-                          size: 56,
-                          color: AppColors.medalGold,
-                          label: itemName(l, badge.id),
-                        ),
-                      ),
-                    Positioned(
-                      top: AppSpacing.md,
-                      right: AppSpacing.md,
-                      child: Column(
-                        children: [
-                          for (final slot in _clothes)
-                            if (equipped[slot] case final item?)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: AppSpacing.sm,
-                                ),
-                                child: _Chip(
-                                  item,
-                                  size: 40,
-                                  color: AppColors.primary,
-                                  label: itemName(l, item.id),
-                                ),
-                              ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip(
-    this.item, {
-    required this.size,
-    required this.color,
-    required this.label,
-  });
-
-  final CharacterItem item;
-  final double size;
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: label,
-      child: Container(
-        key: ValueKey('characterWorn_${item.id}'),
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.bg.withValues(alpha: 0.75),
-          borderRadius: BorderRadius.circular(AppRadius.control),
-          border: Border.all(color: color),
-          boxShadow: neonGlow(color, alpha: 0.2),
-        ),
-        child: ItemArt(item.slot, size: size * 0.6, color: color),
-      ),
     );
   }
 }
@@ -632,8 +491,13 @@ class _WearRow extends ConsumerWidget {
         label: worn ? l.characterUnequip : l.equip,
         onPressed: () async {
           final shop = ref.read(shopServiceProvider);
+          final messenger = ScaffoldMessenger.of(context);
           after?.call();
-          await (worn ? shop.unequip(item.slot) : shop.equip(item));
+          try {
+            await (worn ? shop.unequip(item.slot) : shop.equip(item));
+          } on Object catch (e, stack) {
+            reportFailure(e, stack, messenger, l.actionFailed);
+          }
         },
       ),
     );
@@ -702,6 +566,8 @@ class _ShopList extends ConsumerWidget {
       );
     } on AlreadyOwned {
       // The list already dropped it.
+    } on Object catch (e, stack) {
+      reportFailure(e, stack, messenger, l.actionFailed);
     }
   }
 

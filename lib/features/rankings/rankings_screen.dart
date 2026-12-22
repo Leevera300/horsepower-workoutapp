@@ -62,19 +62,28 @@ class RankingsScreen extends ConsumerStatefulWidget {
 
 class _RankingsScreenState extends ConsumerState<RankingsScreen> {
   RecordType _category = RecordType.benchPress;
-  // Filters start at my own groups; null means "All". The sample athletes
-  // are only male or female.
-  late Gender? _gender = switch (ref.read(myRankingProvider).gender) {
-    Gender.other => null,
-    final g => g,
-  };
-  late WeightClass? _weight = ref.read(myRankingProvider).weightClass;
-  late AgeGroup? _age = ref.read(myRankingProvider).ageGroup;
+  // Filters start at my own groups; null means "All".
+  late RankingPerson _me = ref.read(myRankingProvider);
+  late Gender? _gender = _filterFor(_me.gender);
+  late WeightClass? _weight = _me.weightClass;
+  late AgeGroup? _age = _me.ageGroup;
+
+  /// The sample athletes are only male or female.
+  static Gender? _filterFor(Gender g) => g == Gender.other ? null : g;
+
+  /// A filter still on my old group moves with a profile change.
+  void _follow(RankingPerson me) {
+    if (_gender == _filterFor(_me.gender)) _gender = _filterFor(me.gender);
+    if (_weight == _me.weightClass) _weight = me.weightClass;
+    if (_age == _me.ageGroup) _age = me.ageGroup;
+    _me = me;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final me = ref.watch(myRankingProvider);
+    _follow(me);
     final stats = ref.watch(statsProvider);
     final category = _category;
     final ranking = rank(

@@ -1,6 +1,8 @@
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/features/log/input_limits.dart';
 import 'package:horsepower/features/log/log_draft.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 InputDecoration formDecoration({
@@ -28,12 +30,13 @@ InputDecoration formDecoration({
 }
 
 String inputErrorText(AppLocalizations l, InputError e) => switch (e) {
-  InputError.weight => l.logErrorWeight,
-  InputError.reps => l.logErrorReps,
-  InputError.seconds => l.logErrorSeconds,
-  InputError.time => l.logErrorTime,
-  InputError.distance => l.logErrorDistance,
-  InputError.duration => l.logErrorDuration,
+  InputError.weight => l.logErrorWeight(maxWeightKg),
+  InputError.reps => l.logErrorReps(maxReps),
+  InputError.seconds => l.logErrorSeconds(maxHoldHours * 3600, maxHoldHours),
+  InputError.time => l.logErrorTime(maxDurationHours),
+  InputError.distance => l.logErrorDistance(maxDistanceKm),
+  InputError.duration => l.logErrorDuration(maxDurationHours),
+  InputError.pace => l.logErrorPace(formatDuration(minRunPaceSecondsPerKm)),
   InputError.emptyExercise => l.logErrorEmptyExercise,
 };
 

@@ -242,15 +242,6 @@
       }
     }
   },
-  "kmValue": "{value} km",
-  "@kmValue": {
-    "placeholders": {
-      "value": {
-        "type": "num",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "kgValue": "{value} kg",
   "@kgValue": {
     "placeholders": {
@@ -495,12 +486,12 @@
   "logMinutes": "min",
   "logSecondsShort": "s",
   "logHasInput": "Has input",
-  "logErrorWeight": "Enter a weight (0 or more)",
-  "logErrorReps": "Enter whole reps, 1 or more",
-  "logErrorSeconds": "Enter whole seconds, 1 or more",
-  "logErrorDistance": "Enter a distance above 0",
-  "logErrorTime": "Enter a time (mm:ss)",
-  "logErrorDuration": "Enter a time above 0 (minutes and seconds up to 59)",
+  "logErrorWeight": "Enter a weight from 0 to {max} kg",
+  "logErrorReps": "Enter whole reps from 1 to {max}",
+  "logErrorSeconds": "Enter whole seconds from 1 to {max} ({hours} hours)",
+  "logErrorDistance": "Enter a distance above 0, up to {max} km",
+  "logErrorTime": "Enter a time (mm:ss), up to {hours} hours",
+  "logErrorDuration": "Enter a time above 0, up to {hours} hours (minutes and seconds up to 59)",
   "logErrorEmptyExercise": "Fill in a set or remove this exercise",
   "logNothingToSave": "Nothing to save yet. Add an exercise or a run.",
   "logSaveFailed": "Could not save the workout. Try again.",
@@ -639,6 +630,61 @@
   "@recordsPrevious": {
     "placeholders": {
       "value": {
+        "type": "String"
+      }
+    }
+  },
+  "logErrorPace": "Pace can't be faster than {pace} /km. Check distance and time.",
+  "actionFailed": "That didn't work. Try again.",
+  "loadFailed": "Could not load your data. Restart the app.",
+  "@logErrorWeight": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorReps": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorSeconds": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorDistance": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorTime": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorPace": {
+    "placeholders": {
+      "pace": {
         "type": "String"
       }
     }

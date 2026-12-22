@@ -11,16 +11,26 @@ import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/report_failure.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
-class WorkoutDetailScreen extends ConsumerWidget {
+class WorkoutDetailScreen extends ConsumerStatefulWidget {
   const WorkoutDetailScreen(this.id, {super.key});
 
   final String id;
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<WorkoutDetailScreen> createState() => _DetailState();
+}
+
+class _DetailState extends ConsumerState<WorkoutDetailScreen> {
+  /// While deleting, the workout stays on screen after the database drops it.
+  bool _deleting = false;
+  Workout? _shown;
+
+  Future<void> _delete() async {
     final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -44,17 +54,33 @@ class WorkoutDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (!(ok ?? false) || !context.mounted) return;
+    if (!(ok ?? false) || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _deleting = true);
+    try {
+      await ref.read(workoutServiceProvider).delete(widget.id);
+    } on Object catch (e, stack) {
+      reportFailure(e, stack, messenger, l.actionFailed);
+      if (mounted) setState(() => _deleting = false);
+      return;
+    }
+    if (!mounted) return;
+    // The user may have gone back, or elsewhere, in the meantime.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) {
+      setState(() => _deleting = false);
+      return;
+    }
     final router = GoRouter.of(context);
-    await ref.read(workoutServiceProvider).delete(id);
     router.canPop() ? router.pop() : router.go('/history');
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final all = ref.watch(workoutsProvider).value;
-    final workout = all?.where((w) => w.id == id).firstOrNull;
+    final found = all?.where((w) => w.id == widget.id).firstOrNull;
+    final workout = found ?? (_deleting ? _shown : null);
+    _shown = workout;
     return Scaffold(
       appBar: AppBar(title: Text(l.workoutLog)),
       body: workout == null
@@ -69,13 +95,13 @@ class WorkoutDetailScreen extends ConsumerWidget {
                   NeonButton(
                     icon: Icons.edit_outlined,
                     label: l.historyEdit,
-                    onPressed: () => context.push('/workout/$id/edit'),
+                    onPressed: () => context.push('/workout/${widget.id}/edit'),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   NeonOutlinedButton(
                     icon: Icons.delete_outline,
                     label: l.historyDelete,
-                    onPressed: () => _delete(context, ref),
+                    onPressed: _deleting ? null : _delete,
                   ),
                 ],
               ),
@@ -91,7 +117,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
     String line(WorkoutSet s) => [
       if (s.weightKg != null) l.kgValue(s.weightKg!),
       if (s.reps != null) '× ${s.reps}',
-      if (s.distanceKm != null) l.kmValue(s.distanceKm!),
+      if (s.distanceKm != null) formatKm(l, s.distanceKm!, decimals: 2),
       if (s.durationSeconds != null) formatDuration(s.durationSeconds!),
     ].join('  ');
     return [
@@ -112,7 +138,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
       ),
       gap,
       if (volume > 0) _Fact(l.totalVolume, l.kgValue(volume)),
-      if (run.km > 0) _Fact(l.distance, l.kmValue(run.km)),
+      if (run.km > 0) _Fact(l.distance, formatKm(l, run.km, decimals: 2)),
       if (run.seconds > 0) _Fact(l.duration, formatDuration(run.seconds)),
       if (run.km > 0 && run.seconds > 0)
         _Fact(l.averagePace, formatPace(l, run.km, run.seconds)),

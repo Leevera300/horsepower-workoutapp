@@ -63,7 +63,7 @@ void main() {
     expect(_in(RecordType.powerliftingTotal, '420 kg'), findsOneWidget);
     expect(_in(RecordType.fastest5k, '25:00'), findsOneWidget);
     expect(_in(RecordType.fastest5k, 'Estimated'), findsOneWidget);
-    expect(_in(RecordType.longestRun, '6.0 km'), findsOneWidget);
+    expect(_in(RecordType.longestRun, '6 km'), findsOneWidget);
     expect(_in(RecordType.benchPress, 'Estimated'), findsNothing);
   });
 

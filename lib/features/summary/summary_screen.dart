@@ -30,8 +30,7 @@ String _recordName(AppLocalizations l, RecordType t) => switch (t) {
 
 String _recordValue(AppLocalizations l, RecordType t, double v) => switch (t) {
   RecordType.fastestMile || RecordType.fastest5k => formatDuration(v.round()),
-  RecordType.longestRun ||
-  RecordType.mostWeeklyDistance => l.kmValue((v * 100).round() / 100),
+  RecordType.longestRun || RecordType.mostWeeklyDistance => formatKm(l, v),
   RecordType.longestStreak => l.rankingsDays(v.round()),
   _ => l.kgValue(v),
 };
@@ -133,7 +132,7 @@ class SummaryScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             pair(l.totalVolume, l.kgValue(s.volume)),
-            if (run.km > 0) pair(l.distance, l.kmValue(run.km)),
+            if (run.km > 0) pair(l.distance, formatKm(l, run.km)),
             if (run.km > 0 && run.seconds > 0)
               pair(l.averagePace, formatPace(l, run.km, run.seconds)),
           ],

@@ -230,24 +230,27 @@ class _SetRow extends StatelessWidget {
                   keyboard: TextInputType.datetime,
                 ),
               ],
-              Semantics(
-                selected: set.done,
-                child: IconButton(
-                  key: Key('done_${exerciseIndex}_$setIndex'),
-                  tooltip: l.setDone,
-                  constraints: const BoxConstraints.tightFor(
-                    width: _buttonWidth,
-                    height: _buttonWidth,
+              MergeSemantics(
+                child: Semantics(
+                  label: '${l.setColumn} ${setIndex + 1}',
+                  checked: set.done,
+                  child: IconButton(
+                    key: Key('done_${exerciseIndex}_$setIndex'),
+                    tooltip: l.setDone,
+                    constraints: const BoxConstraints.tightFor(
+                      width: _buttonWidth,
+                      height: _buttonWidth,
+                    ),
+                    icon: Icon(
+                      set.done ? Icons.check_circle : Icons.circle_outlined,
+                      color: set.done ? AppColors.primary : AppColors.textMuted,
+                      size: 22,
+                    ),
+                    onPressed: () {
+                      set.done = !set.done;
+                      onChanged();
+                    },
                   ),
-                  icon: Icon(
-                    set.done ? Icons.check_circle : Icons.circle_outlined,
-                    color: set.done ? AppColors.primary : AppColors.textMuted,
-                    size: 22,
-                  ),
-                  onPressed: () {
-                    set.done = !set.done;
-                    onChanged();
-                  },
                 ),
               ),
               IconButton(

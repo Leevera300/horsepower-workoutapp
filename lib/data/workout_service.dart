@@ -34,7 +34,8 @@ class WorkoutSummary {
   /// Ledger entries appended by this save; reversals can be negative.
   final List<MedalTransaction> medals;
 
-  /// Records this workout set; `previousValue` is the old one.
+  /// Records this save set or changed; `previousValue` is the old one. The
+  /// weekly types and the streak are the standing records after the save.
   final List<PersonalRecord> records;
   final UserStats before;
   final UserStats after;
@@ -79,20 +80,46 @@ class WorkoutService {
           : profile?.weightKg,
       age: existing != null ? existing.age : profile?.age,
     );
-    final before = _stats(old, _replay(old, profile));
+    final oldEvents = _replay(old, profile);
+    final before = _stats(old, oldEvents);
     await _workouts.save(saved);
     final (events, medals, after) = await _recompute(profile, saved.id);
     return WorkoutSummary(
       workout: saved,
       medals: medals,
-      records: [
-        for (final r in events)
-          if (r.workoutId == saved.id) r,
-      ],
+      records: _newRecords(oldEvents, events, saved.id),
       before: before,
       after: after,
     );
   });
+
+  /// These are totals over several workouts, so the one that holds them need
+  /// not be the one saved.
+  static const Set<RecordType> _runningTotals = {
+    RecordType.mostWeeklyDistance,
+    RecordType.mostWeeklyVolume,
+    RecordType.longestStreak,
+  };
+
+  List<PersonalRecord> _newRecords(
+    List<PersonalRecord> before,
+    List<PersonalRecord> after,
+    String workoutId,
+  ) {
+    final old = {for (final r in before) r.id: r.value};
+    final standing = currentRecords(before);
+    return [
+      for (final r in after)
+        if (!_runningTotals.contains(r.type) &&
+            r.workoutId == workoutId &&
+            (old[r.id] == null || (old[r.id]! - r.value).abs() > 1e-9))
+          r,
+      for (final r in currentRecords(after).values)
+        if (_runningTotals.contains(r.type) &&
+            r.value > (standing[r.type]?.value ?? 0) + 1e-9)
+          r,
+    ];
+  }
 
   Future<void> delete(String id) => _db.transaction(() async {
     final profile = await _profiles.load();

@@ -9,9 +9,9 @@ String medalReasonText(AppLocalizations l, MedalTransaction t) {
     return _reason(l, t.reason, t.params);
   }
   final corrected = MedalReason.values.asNameMap()[t.params['reason']];
-  return l.medalReasonCorrection(
-    corrected == null ? l.medals : _reason(l, corrected, t.params),
-  );
+  final reason = corrected == null ? l.medals : _reason(l, corrected, t.params);
+  // A positive one is an award earned again.
+  return t.amount > 0 ? reason : l.medalReasonCorrection(reason);
 }
 
 String _reason(

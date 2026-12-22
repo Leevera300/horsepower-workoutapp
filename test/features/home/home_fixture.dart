@@ -1,5 +1,10 @@
 import 'package:flutter_riverpod/misc.dart';
 import 'package:horsepower/app/clock.dart';
+import 'package:horsepower/data/character_repository.dart';
+import 'package:horsepower/data/ledger_repository.dart';
+import 'package:horsepower/data/profile_repository.dart';
+import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/user_stats.dart';
 import 'package:horsepower/features/home/home_data.dart';
@@ -47,5 +52,12 @@ final List<Override> homeFixture = [
       recentWorkoutDate: DateTime.utc(2026, 12, 3),
       recentVolumeKg: 4200,
     ),
+  ),
+  // The stored data has arrived: nothing here needs a database.
+  profileProvider.overrideWith((ref) => Stream.value(null)),
+  workoutsProvider.overrideWith((ref) => Stream.value(const [])),
+  ledgerProvider.overrideWith((ref) => Stream.value(const [])),
+  userCharacterProvider.overrideWith(
+    (ref) => Stream.value(const UserCharacter(id: 'local')),
   ),
 ];

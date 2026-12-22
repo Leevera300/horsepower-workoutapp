@@ -12,6 +12,7 @@ import 'package:horsepower/features/stats/progress_chart.dart';
 import 'package:horsepower/features/stats/radar_chart.dart';
 import 'package:horsepower/features/stats/stat_keys.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/data_gate.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/neon_chip.dart';
 import 'package:horsepower/shared/neon_frame.dart';
@@ -42,65 +43,67 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     return ColoredBox(
       key: const Key('stats'),
       color: AppColors.bg,
-      child: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            12,
-            AppSpacing.sm,
-            12,
-            AppSpacing.xl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.stats,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              gap,
-              SegmentedTabs<StatsTab>(
-                options: [
-                  (StatsTab.overview, l.overview),
-                  (StatsTab.progress, l.progress),
-                  (StatsTab.prs, l.prs),
-                ],
-                selected: _tab,
-                onChanged: (t) => setState(() => _tab = t),
-              ),
-              gap,
-              ...switch (_tab) {
-                StatsTab.overview => [
-                  _RadarPanel(data: data),
-                  gap,
-                  const _DivisionTable(),
-                  gap,
-                  _OverallPanel(data: data),
-                  gap,
-                  const _PrSection(),
-                ],
-                StatsTab.progress => [
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (final key in statKeys)
-                        NeonChip(
-                          key: Key('progressChip_$key'),
-                          label: l.statTitle(key),
-                          selected: key == _stat,
-                          onTap: () => setState(() => _stat = key),
-                        ),
-                    ],
-                  ),
-                  gap,
-                  ProgressChart(statKey: _stat),
-                ],
-                StatsTab.prs => [const RecordsList()],
-              },
-            ],
+      child: DataGate(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              12,
+              AppSpacing.sm,
+              12,
+              AppSpacing.xl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l.stats,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                gap,
+                SegmentedTabs<StatsTab>(
+                  options: [
+                    (StatsTab.overview, l.overview),
+                    (StatsTab.progress, l.progress),
+                    (StatsTab.prs, l.prs),
+                  ],
+                  selected: _tab,
+                  onChanged: (t) => setState(() => _tab = t),
+                ),
+                gap,
+                ...switch (_tab) {
+                  StatsTab.overview => [
+                    _RadarPanel(data: data),
+                    gap,
+                    const _DivisionTable(),
+                    gap,
+                    _OverallPanel(data: data),
+                    gap,
+                    const _PrSection(),
+                  ],
+                  StatsTab.progress => [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final key in statKeys)
+                          NeonChip(
+                            key: Key('progressChip_$key'),
+                            label: l.statTitle(key),
+                            selected: key == _stat,
+                            onTap: () => setState(() => _stat = key),
+                          ),
+                      ],
+                    ),
+                    gap,
+                    ProgressChart(statKey: _stat),
+                  ],
+                  StatsTab.prs => [const RecordsList()],
+                },
+              ],
+            ),
           ),
         ),
       ),
