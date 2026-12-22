@@ -1,5 +1,7 @@
 # Horsepower issue drafts
 
+**English** | [한국어](issues.ko.md)
+
 40 issues. D1–D38 were created as #1–#38 on 2026-10-23 (`D<n>` = `#<n>`). D39 and D40 were created as #39 and #40 on 2026-11-12.
 D47 was created as #47 on 2026-12-02; #41–#46 are pull requests, so the D number jumps to 47 to keep `D<n>` = `#<n>`.
 

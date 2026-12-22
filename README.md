@@ -1,5 +1,7 @@
 # Horsepower 馬力 마력
 
+**English** | [한국어](README.ko.md)
+
 A workout tracker where real training becomes game-like stats.
 
 You log workouts. The app turns them into seven fitness stats, awards medals, lets you dress a character with those medals, and ranks your raw records against other people.

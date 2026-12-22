@@ -1,5 +1,7 @@
 # Horsepower overall plan
 
+**English** | [한국어](plan.ko.md)
+
 Flutter rewrite of the Expo MVP, built from the original spec. Issue numbers are `Leevera300/horsepower-workoutapp`.
 Details per issue: [issues.md](issues.md). Project overview: [README](../README.md). Start: 2026-11-30.
 
