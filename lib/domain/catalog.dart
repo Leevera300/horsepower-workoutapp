@@ -474,6 +474,10 @@ void setCustomExercises(Iterable<Exercise> exercises) {
 
 Exercise? exerciseById(String id) => _byId[id] ?? _custom[id];
 
+/// A plank is held, not repeated.
+bool isTimedHold(String exerciseId) =>
+    exerciseId == 'plank' || exerciseId == 'side_plank';
+
 /// All muscle groups the exercises work; unknown ids are ignored.
 Set<MuscleGroup> detectMuscles(Iterable<WorkoutExercise> exercises) => {
   for (final e in exercises) ...?exerciseById(e.exerciseId)?.muscles,

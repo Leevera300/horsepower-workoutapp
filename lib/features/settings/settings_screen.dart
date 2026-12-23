@@ -8,6 +8,7 @@ import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/data/workout_csv.dart';
 import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/features/ai_coach/coach_controller.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
@@ -75,6 +76,7 @@ class SettingsScreen extends ConsumerWidget {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     final db = ref.read(databaseProvider);
     final drafts = ref.read(draftStoreProvider);
+    final coach = ref.read(coachProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -104,6 +106,7 @@ class SettingsScreen extends ConsumerWidget {
     if (!(confirmed ?? false)) return;
     try {
       await drafts.write(null);
+      await coach.delete();
       await db.reset();
     } on Object catch (e, stack) {
       reportFailure(e, stack, messenger, l.actionFailed);

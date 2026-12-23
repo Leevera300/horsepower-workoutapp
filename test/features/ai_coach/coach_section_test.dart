@@ -1,0 +1,295 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/app/locale.dart';
+import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/domain/coach.dart';
+import 'package:horsepower/domain/workout.dart';
+import 'package:horsepower/features/ai_coach/ai_coach_screen.dart';
+import 'package:horsepower/features/ai_coach/coach_controller.dart';
+import 'package:horsepower/features/log/planned_workout.dart';
+import 'package:horsepower/features/settings/settings_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../data/test_database.dart';
+import '../../prefs.dart';
+import '../screen_harness.dart';
+
+/// A workout covering all six areas, saved at [createdAt].
+Workout _full({String id = 'full', DateTime? createdAt}) => Workout(
+  id: id,
+  name: 'Full',
+  date: testToday,
+  createdAt: createdAt ?? testToday,
+  exercises: [
+    for (final e in ['bench_press', 'deadlift'])
+      WorkoutExercise(
+        id: '$id-$e',
+        exerciseId: e,
+        sets: [WorkoutSet(id: '$id-$e-1', weightKg: 80, reps: 5)],
+      ),
+  ],
+);
+
+/// Saved settings with a plan made on [createdOn] after a full workout.
+Map<String, Object> _saved({
+  DateTime? createdOn,
+  CoachAnswers answers = const CoachAnswers(days: 3),
+}) {
+  final day = createdOn ?? testToday;
+  final plan = makePlan(
+    profile: sampleProfile,
+    answers: answers,
+    level: sampleProfile.trainingExperience,
+    workouts: [_full()],
+    today: day,
+    now: day.add(const Duration(hours: 1)),
+  )!;
+  final state = CoachState(answers: answers, consent: true, plan: plan);
+  return {'coach': jsonEncode(state.toJson())};
+}
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  final finder = find.byKey(Key(key));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+bool _enabled(WidgetTester tester, String key) =>
+    tester
+        .widget<FilledButton>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(FilledButton),
+          ),
+        )
+        .onPressed !=
+    null;
+
+void main() {
+  testWidgets('is locked until one workout covers five areas', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [liftWorkout('bench_press', 60)],
+    );
+    expect(textWith('Best single workout: 3 of 5'), findsOneWidget);
+    expect(find.byKey(const Key('coachArea-legs')), findsOneWidget);
+    expect(find.byKey(const Key('coachMake')), findsNothing);
+    expect(textWith('Test version: fixed rules'), findsOneWidget);
+    await _tap(tester, 'coachLog');
+    expect(find.text('AT /log'), findsOneWidget);
+  });
+
+  testWidgets('needs days, injuries and consent, then keeps the plan', (
+    tester,
+  ) async {
+    final app = await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+    );
+    expect(_enabled(tester, 'coachMake'), isFalse);
+    await _tap(tester, 'coachDays3');
+    await _tap(tester, 'coachNoInjury');
+    expect(_enabled(tester, 'coachMake'), isFalse, reason: 'no consent');
+    await _tap(tester, 'coachConsent');
+    expect(_enabled(tester, 'coachMake'), isTrue);
+    await _tap(tester, 'coachMake');
+
+    expect(textWith('Starting estimate'), findsOneWidget);
+    expect(find.byKey(const Key('coachDay2')), findsOneWidget);
+    expect(find.byKey(const Key('coachDay3')), findsNothing);
+    expect(textWith('fixed rules in the app, not from AI'), findsOneWidget);
+    expect(textWith('3 more workouts'), findsOneWidget);
+
+    // Away and back, and again as after a restart.
+    app.router.go('/log');
+    await tester.pumpAndSettle();
+    app.router.go('/');
+    await tester.pumpAndSettle();
+    expect(textWith('Starting estimate'), findsOneWidget);
+    final container = _container(tester);
+    final restarted = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(
+          container.read(sharedPreferencesProvider),
+        ),
+      ],
+    );
+    addTearDown(restarted.dispose);
+    expect(restarted.read(coachProvider), container.read(coachProvider));
+    expect(restarted.read(coachProvider).plan, isNotNull);
+  });
+
+  testWidgets('hands a day to the Log tab', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(),
+    );
+    final container = _container(tester);
+    final day = container.read(coachProvider).plan!.days.first;
+    await _tap(tester, 'coachStartDay0');
+    expect(find.text('AT /log'), findsOneWidget);
+    final planned = container.read(plannedWorkoutProvider)!;
+    expect(planned.name, 'Full body');
+    expect(planned.date, testToday);
+    expect(
+      [for (final e in planned.exercises) e.exerciseId],
+      [for (final e in day.exercises) e.exerciseId],
+    );
+    expect(planned.exercises.first.sets.length, day.exercises.first.sets);
+    expect(planned.exercises.first.sets.first.weightKg, day.exercises.first.kg);
+  });
+
+  testWidgets('adjusts after three more workouts', (tester) async {
+    final app = await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(),
+    );
+    final repository = WorkoutRepository(app.db);
+    final later = testToday.add(const Duration(days: 1));
+    await repository.save(_full(id: 'a', createdAt: later));
+    await repository.save(_full(id: 'b', createdAt: later));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('coachAdjust')), findsNothing);
+    expect(textWith('Log 1 more workout'), findsOneWidget);
+    await repository.save(_full(id: 'c', createdAt: later));
+    await tester.pumpAndSettle();
+    final container = _container(tester);
+    final before = container.read(coachProvider).plan!;
+    await _tap(tester, 'coachAdjust');
+    final after = container.read(coachProvider).plan!;
+    expect(after.adjusted, isTrue);
+    expect(after.createdOn, before.createdOn);
+    expect(after.createdAt, before.createdAt);
+    expect(textWith('Adjusted to your workouts'), findsOneWidget);
+    expect(find.byKey(const Key('coachAdjust')), findsNothing);
+  });
+
+  testWidgets('limits new plans, except for changed injuries', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(createdOn: DateTime.utc(2026, 12, 2)),
+    );
+    await _tap(tester, 'coachChange');
+    expect(textWith('A new plan works from 2026-12-09'), findsOneWidget);
+    expect(_enabled(tester, 'coachMake'), isFalse);
+    await _tap(tester, 'coachInjury-knee');
+    expect(textWith('A new plan works from'), findsNothing);
+    expect(_enabled(tester, 'coachMake'), isTrue);
+    await _tap(tester, 'coachMake');
+    final plan = _container(tester).read(coachProvider).plan!;
+    expect(plan.answers.injuries, {BodyPart.knee});
+    expect(plan.createdOn, testToday);
+  });
+
+  testWidgets('lets Pro make a new plan the next day', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(createdOn: DateTime.utc(2026, 12, 2)),
+      overrides: [coachProProvider.overrideWithValue(true)],
+    );
+    await _tap(tester, 'coachChange');
+    expect(_enabled(tester, 'coachMake'), isTrue);
+  });
+
+  testWidgets('says when no safe plan can be built', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(),
+    );
+    await _tap(tester, 'coachChange');
+    for (final part in BodyPart.values) {
+      await _tap(tester, 'coachInjury-${part.name}');
+    }
+    await _tap(tester, 'coachDays5');
+    await _tap(tester, 'coachMake');
+    expect(textWith('cannot build a safe plan'), findsOneWidget);
+    // The old plan was not made for these injuries.
+    expect(_container(tester).read(coachProvider).plan, isNull);
+    expect(find.byKey(const Key('coachMake')), findsOneWidget);
+  });
+
+  testWidgets('deletes the plan and answers', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(),
+    );
+    await _tap(tester, 'coachDelete');
+    await _tap(tester, 'coachDeleteConfirm');
+    expect(_container(tester).read(coachProvider), const CoachState());
+    expect((await SharedPreferences.getInstance()).getString('coach'), isNull);
+    expect(_enabled(tester, 'coachMake'), isFalse);
+  });
+
+  testWidgets('is cleared by resetting all data', (tester) async {
+    await pumpScreen(tester, const SettingsScreen(), prefs: _saved());
+    final container = _container(tester);
+    expect(container.read(coachProvider).plan, isNotNull);
+    await tester.scrollUntilVisible(find.text('Reset all data'), 200);
+    await tester.tap(find.text('Reset all data'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'settingsResetConfirm');
+    expect(container.read(coachProvider), const CoachState());
+    expect((await SharedPreferences.getInstance()).getString('coach'), isNull);
+  });
+
+  test('starts empty from what it cannot read', () async {
+    final unknown = (_saved()['coach']! as String).replaceAll(
+      '"squat"',
+      '"gone"',
+    );
+    for (final json in ['{', '[]', '{"answers":{"days":"x"}}', unknown]) {
+      final container = ProviderContainer(
+        overrides: [
+          await prefsOverride({'coach': json}),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(container.read(coachProvider), const CoachState(), reason: json);
+    }
+  });
+
+  for (final (lang, scale, width) in layouts) {
+    for (final (state, workouts, prefs) in [
+      ('locked', <Workout>[], <String, Object>{}),
+      ('questions', [_full()], <String, Object>{}),
+      ('plan', [_full()], _saved(answers: const CoachAnswers(days: 5))),
+    ]) {
+      testWidgets('$state fits, $lang $scale $width', (tester) async {
+        await pumpScreen(
+          tester,
+          const AiCoachScreen(),
+          lang: lang,
+          scale: scale,
+          width: width,
+          workouts: workouts,
+          prefs: prefs,
+        );
+        expect(tester.takeException(), isNull);
+        if (state == 'plan') await _tap(tester, 'coachChange');
+        await scrollThrough(tester);
+      });
+    }
+  }
+}

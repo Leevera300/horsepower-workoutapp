@@ -53,7 +53,7 @@ void main() {
     });
     for (final t in [
       'AI Coach Preview',
-      'Premium Preview',
+      'Test version: fixed rules, not AI yet',
       'Lower Body Day',
       'Squat',
       'Romanian Deadlift',

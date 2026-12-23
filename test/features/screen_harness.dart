@@ -52,6 +52,7 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
   List<Workout> workouts = const [],
   List<UserStats> snapshots = const [],
   List<Override> overrides = const [],
+  Map<String, Object> prefs = const {},
 }) async {
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
@@ -88,7 +89,7 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        await prefsOverride(),
+        await prefsOverride(prefs),
         databaseProvider.overrideWithValue(db),
         initialProfileProvider.overrideWithValue(sampleProfile),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 3, 12)),

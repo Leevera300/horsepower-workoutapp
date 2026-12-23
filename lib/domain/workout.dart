@@ -52,3 +52,18 @@ abstract class WorkoutSet with _$WorkoutSet {
   factory WorkoutSet.fromJson(Map<String, dynamic> json) =>
       _$WorkoutSetFromJson(json);
 }
+
+/// The latest earlier sets of an exercise; [workouts] are newest first.
+({DateTime date, List<WorkoutSet> sets})? lastTime(
+  List<Workout> workouts,
+  String exerciseId,
+) {
+  for (final w in workouts) {
+    for (final e in w.exercises) {
+      if (e.exerciseId == exerciseId && e.sets.isNotEmpty) {
+        return (date: w.date, sets: e.sets);
+      }
+    }
+  }
+  return null;
+}

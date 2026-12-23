@@ -17,7 +17,7 @@ Each step ends with something you can use on your own phone.
 | 3 | Game layer and remaining screens | #22 #26 #23 #24 #25 #27 | spend medals, see mock rankings, pass the spec's 11-point list; Expo code removed |
 | 4 | Accounts and sync | #39 #28 #29 #30 | sign in and see the same data on two devices |
 | 5 | Leaderboards | #32 #33 #34 | rank against real users |
-| 6 | Premium and release | #35 #36 #40 | subscribe for the AI coach; app submitted to both stores |
+| 6 | Premium and release | #35 #36 #40 #69 | subscribe for the AI coach; app submitted to both stores |
 | Later | Extras | #37 #38 | GPS runs, body diagram |
 
 ## Why this order

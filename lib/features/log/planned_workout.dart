@@ -5,7 +5,6 @@ import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/suggestion.dart';
 import 'package:horsepower/domain/workout.dart';
-import 'package:horsepower/features/log/log_draft.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/focus_text.dart';
 
@@ -22,21 +21,6 @@ class PlannedWorkout extends Notifier<Workout?> {
   // A method, not a setter: it is called through `.notifier`.
   // ignore: use_setters_to_change_properties
   void plan(Workout? workout) => state = workout;
-}
-
-/// The latest earlier sets of an exercise; [workouts] are newest first.
-({DateTime date, List<WorkoutSet> sets})? lastTime(
-  List<Workout> workouts,
-  String exerciseId,
-) {
-  for (final w in workouts) {
-    for (final e in w.exercises) {
-      if (e.exerciseId == exerciseId && e.sets.isNotEmpty) {
-        return (date: w.date, sets: e.sets);
-      }
-    }
-  }
-  return null;
 }
 
 /// The suggestion as a workout to tick off, with the weights of last time.
