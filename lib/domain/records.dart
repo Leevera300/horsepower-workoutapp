@@ -15,15 +15,21 @@ const _epsilon = 1e-9;
 
 /// Replays the whole history and returns every improvement, oldest first.
 /// The fallbacks are used for workouts saved without bodyweight or age.
+///
+/// With [asLogged] the workouts count in the order they were saved, whatever
+/// their dates: what was a record at the moment of saving.
 List<PersonalRecord> replayRecords(
   List<Workout> history, {
   required double fallbackBodyweightKg,
   required int fallbackAge,
+  bool asLogged = false,
 }) {
   final workouts = [...history]
     ..sort((a, b) {
-      var c = a.date.compareTo(b.date);
-      if (c == 0) c = a.createdAt.compareTo(b.createdAt);
+      final byDate = a.date.compareTo(b.date);
+      final bySaving = a.createdAt.compareTo(b.createdAt);
+      var c = asLogged ? bySaving : byDate;
+      if (c == 0) c = asLogged ? byDate : bySaving;
       return c != 0 ? c : a.id.compareTo(b.id);
     });
 

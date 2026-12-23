@@ -164,6 +164,12 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
       for (final e in w.exercises) ...[
         PanelCard(
           title: exerciseName(l, e.exerciseId),
+          trailing: TextButton.icon(
+            key: Key('exerciseProgress_${e.exerciseId}'),
+            onPressed: () => context.push('/exercise/${e.exerciseId}'),
+            icon: const Icon(Icons.show_chart, size: 18),
+            label: Text(l.progress),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

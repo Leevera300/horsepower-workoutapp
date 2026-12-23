@@ -822,6 +822,72 @@
   "logSaveTicked": "Save",
   "logRemoveOwnBody": "It leaves the list. Workouts that used it keep it.",
   "logRemoveOwnYes": "Remove",
+  "exerciseProgressTitle": "{name} progress",
+  "exerciseProgressList": "Your exercises",
+  "exerciseProgressListHint": "Tap one to see how it develops.",
+  "metricHeaviest": "Heaviest set",
+  "metricVolume": "Total weight",
+  "metricMostReps": "Most reps",
+  "metricTotalReps": "Total reps",
+  "metricDistance": "Longest distance",
+  "metricPace": "Average pace",
+  "metricTime": "Longest time",
+  "progressRepsValue": "{count, plural, =1{1 rep} other{{count} reps}}",
+  "progressUp": "+{change} since the first workout",
+  "progressDown": "−{change} since the first workout",
+  "progressFaster": "{change} faster than the first workout",
+  "progressSlower": "{change} slower than the first workout",
+  "progressSame": "Same as the first workout",
+  "progressOnePoint": "One more workout and you'll see a line here.",
+  "progressTapHint": "Tap a point to see that workout.",
+  "progressNewBest": "New best",
+  "progressFirst": "First workout",
+  "progressBestStar": "A star marks a new best.",
+  "progressEmpty": "No workout with this exercise yet.",
+  "progressPrevious": "Previous workout",
+  "progressNext": "Next workout",
+  "@exerciseProgressTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@progressRepsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@progressUp": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@progressDown": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@progressFaster": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@progressSlower": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
   "coachTestBadge": "Test version: fixed rules, not AI yet",
   "coachUnlockTitle": "Unlock your plan",
   "coachUnlockBody": "To get a weekly plan, log one workout that works at least {needed} of these {total} muscle areas.",

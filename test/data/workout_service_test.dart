@@ -65,6 +65,17 @@ void main() {
     expect(await WorkoutRepository(db).load(), hasLength(2));
   });
 
+  test('a record added to the past names the one it replaces', () async {
+    await service.save(_bench('a', 80));
+    final b = await service.save(_bench('b', 90, day: 1));
+    final record = b.records.firstWhere((r) => r.type == RecordType.benchPress);
+    expect((record.previousValue, record.value), (80, 90));
+    // Weaker and in the past: no record and no bonus.
+    final c = await service.save(_bench('c', 60, day: 10));
+    expect(c.records, isEmpty);
+    expect(c.medals.map((m) => m.amount), [20]);
+  });
+
   test('says beforehand what deleting costs', () async {
     await ProfileRepository(db).save(sampleProfile);
     await service.save(_bench('a', 80));
