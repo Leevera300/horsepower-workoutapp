@@ -9,7 +9,15 @@ final isProProvider = Provider<bool>(
   (ref) => ref.watch(proMembershipProvider) != null,
 );
 
-enum ProPlan { monthly, yearly }
+/// Prices in won. Michael has not confirmed them yet.
+enum ProPlan {
+  monthly(3900),
+  yearly(29000);
+
+  ProPlan(this.price);
+
+  final int price;
+}
 
 /// A running membership. On `until` it renews or, when `cancelled`, ends.
 typedef ProMembership = ({ProPlan plan, DateTime until, bool cancelled});

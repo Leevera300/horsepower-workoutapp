@@ -38,6 +38,65 @@
   "medalShop": "Medal Shop",
   "aiCoach": "AI Coach Preview",
   "premiumPreview": "Premium Preview",
+  "proTitle": "HorsePower Pro",
+  "proActive": "You are Pro",
+  "proFreePlan": "Free plan",
+  "proPlanMonthly": "Pro, monthly",
+  "proPlanYearly": "Pro, yearly",
+  "proHeadline": "Train without ads",
+  "proBenefits": "What you get",
+  "proBenefitNoAds": "No ads anywhere",
+  "proBenefitDouble": "Double workout medals with one tap, once a day",
+  "proBenefitBonus": "3 bonuses of 5 medals a day with one tap",
+  "proBenefitCoach": "A new AI coach plan every day (free: every 7 days)",
+  "proFair": "Medals only change how your character looks. Pro never changes your stats, records or ranking.",
+  "proChoose": "Choose a plan",
+  "proMonthly": "Monthly",
+  "proYearly": "Yearly",
+  "proPricePerMonth": "{price} a month",
+  "proPricePerYear": "{price} a year",
+  "proSave": "Save {percent}%",
+  "proRenewNote": "Renews by itself until you cancel. After cancelling, you keep Pro for the time already paid.",
+  "proStart": "Start Pro",
+  "proTestNote": "Test purchase: no money is charged.",
+  "proYourPlan": "Your plan",
+  "proRenewsOn": "Renews on {date}",
+  "proEndsOn": "Cancelled. Pro ends on {date}, then you are on the free plan.",
+  "proCancel": "Cancel Pro",
+  "proCancelTitle": "Cancel Pro?",
+  "proCancelBody": "You keep Pro until {date}. Your workouts, medals and items stay yours.",
+  "proKeep": "Keep Pro",
+  "proEndNow": "Test only: go back to free now",
+  "@proPricePerMonth": {
+    "placeholders": {
+      "price": { "type": "String" }
+    }
+  },
+  "@proPricePerYear": {
+    "placeholders": {
+      "price": { "type": "String" }
+    }
+  },
+  "@proSave": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "@proRenewsOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "@proEndsOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "@proCancelBody": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
   "medals": "Medals",
   "medalBalance": "Medal balance",
   "recentWorkout": "Recent workout",
