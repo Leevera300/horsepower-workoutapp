@@ -76,6 +76,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/character/male/
+    - assets/images/character/female/
     - assets/images/items/
     - assets/images/muscles/
 

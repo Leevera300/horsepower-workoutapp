@@ -11,7 +11,12 @@ import 'helpers.dart';
 
 Set<Award> awards(List<Workout> history) => desiredAwards(
   history,
-  replayRecords(history, fallbackBodyweightKg: 80, fallbackAge: 30),
+  replayRecords(
+    history,
+    fallbackBodyweightKg: 80,
+    fallbackAge: 30,
+    asLogged: true,
+  ),
 );
 
 List<int> amounts(List<Workout> history, MedalReason reason) => [
@@ -85,6 +90,15 @@ void main() {
           .workoutId,
       'b',
     );
+  });
+
+  test('a workout added to the past has to beat what was there', () {
+    Workout later(Workout w, int d) => w.copyWith(createdAt: day(12, d));
+    final standing = runs('a', day(12, 22), 5);
+    List<int> bonus(Workout added) =>
+        amounts([standing, added], MedalReason.personalRecordBonus);
+    expect(bonus(later(runs('b', day(12, 8), 2), 23)), [20]);
+    expect(bonus(later(runs('b', day(12, 8), 6), 23)), [20, 20]);
   });
 
   test('+20 for performance records only', () {

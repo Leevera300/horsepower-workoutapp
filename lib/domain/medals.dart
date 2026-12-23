@@ -33,6 +33,8 @@ const Set<RecordType> _noBonusRecords = {
   RecordType.mostWeeklyVolume,
 };
 
+/// [recordEvents] are the ones as logged: a workout added to the past earns a
+/// bonus only if it also beats everything saved before it.
 Set<Award> desiredAwards(
   List<Workout> workouts,
   List<PersonalRecord> recordEvents,
