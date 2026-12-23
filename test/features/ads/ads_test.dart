@@ -284,11 +284,16 @@ void main() {
     expect(banner, findsOneWidget);
   });
 
-  testWidgets('no empty strip when no ad loads', (tester) async {
-    await _pumpApp(tester, [
-      adsProvider.overrideWithValue(_FakeAds(AdResult.unavailable)),
-    ]);
+  testWidgets('no empty strip offline; back online it loads', (tester) async {
+    final ads = _FakeAds(AdResult.unavailable);
+    await _pumpApp(tester, [adsProvider.overrideWithValue(ads)]);
     expect(banner, findsNothing);
+    ads.result = AdResult.watched;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
   });
 
   for (final (lang, scale, width) in layouts) {

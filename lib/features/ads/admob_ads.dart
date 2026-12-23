@@ -101,8 +101,10 @@ class AdMobAds implements Ads {
           ));
         },
         onAdFailedToLoad: (ad, _) {
+          // A failed refresh leaves the banner that is already showing.
+          if (loaded.isCompleted) return;
           unawaited(ad.dispose());
-          if (!loaded.isCompleted) loaded.complete(null);
+          loaded.complete(null);
         },
       ),
     ).load();

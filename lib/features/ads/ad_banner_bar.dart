@@ -54,21 +54,29 @@ class _Banner extends ConsumerStatefulWidget {
 
 class _BannerState extends ConsumerState<_Banner> {
   LoadedBanner? _ad;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Another try after starting offline.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_ad == null) unawaited(_load());
+      },
+    );
     unawaited(_load());
   }
 
   Future<void> _load() async {
     final ad = await ref.read(adsProvider).loadBanner();
-    if (!mounted) return ad?.dispose();
+    if (!mounted || _ad != null) return ad?.dispose();
     setState(() => _ad = ad);
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _ad?.dispose();
     super.dispose();
   }

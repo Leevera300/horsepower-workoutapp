@@ -32,8 +32,18 @@ class AdRewardCard extends ConsumerStatefulWidget {
   ConsumerState<AdRewardCard> createState() => _AdRewardCardState();
 }
 
-class _AdRewardCardState extends ConsumerState<AdRewardCard> {
+class _AdRewardCardState extends ConsumerState<AdRewardCard>
+    with AutomaticKeepAliveClientMixin {
   bool _busy = false;
+
+  /// Scrolled out of a list, the card still waits for its ad.
+  @override
+  bool get wantKeepAlive => _busy;
+
+  void _setBusy(bool busy) {
+    setState(() => _busy = busy);
+    updateKeepAlive();
+  }
 
   Future<void> _get() async {
     final l = AppLocalizations.of(context);
@@ -42,7 +52,7 @@ class _AdRewardCardState extends ConsumerState<AdRewardCard> {
     final claim = widget.claim;
     void say(String text) =>
         messenger.showSnackBar(SnackBar(content: Text(text)));
-    setState(() => _busy = true);
+    _setBusy(true);
     try {
       final result = ref.read(isProProvider)
           ? AdResult.watched
@@ -61,12 +71,13 @@ class _AdRewardCardState extends ConsumerState<AdRewardCard> {
     } on Object catch (e, stack) {
       reportFailure(e, stack, messenger, l.actionFailed);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _setBusy(false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l = AppLocalizations.of(context);
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     final pro = ref.watch(isProProvider);
