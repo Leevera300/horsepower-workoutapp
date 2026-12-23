@@ -130,7 +130,7 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   benefit(Icons.block, l.proBenefitNoAds),
-                  benefit(Icons.exposure_plus_2, l.proBenefitDouble),
+                  benefit(Icons.military_tech, l.proBenefitDouble),
                   benefit(Icons.card_giftcard, l.proBenefitBonus),
                   benefit(Icons.auto_awesome, l.proBenefitCoach),
                   const SizedBox(height: AppSpacing.sm),
