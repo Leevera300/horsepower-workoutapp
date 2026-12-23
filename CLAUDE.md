@@ -9,6 +9,14 @@ Workout app. Flutter rewrite (Riverpod, drift) of the Expo MVP; the Expo code in
 
 Build the front end before the logic: every screen laid out to match `docs/mockups/` with sample data, so Michael can see how the app is meant to look and flow, then wire real functions (database, stats, medals) into the finished screens afterwards. Sample data comes from one replaceable source, never scattered literals. "Looks like the mockup" is an acceptance criterion: QA compares each screen side by side with the mockup, section by section, and a build that merely contains the right widgets does not pass.
 
+## Minimal code (Ponytail)
+
+Write the smallest change that fully does the job, following the rules below. Where they conflict with this file, this file wins: matching the mockups, the issue's "Done when" list and the test steps are never "extra".
+
+@.claude/skills/ponytail/SKILL.md
+
+The skills `ponytail*` in `.claude/skills/` are unmodified copies from https://github.com/DietrichGebert/ponytail (v5.4.0, MIT). To update, copy them again from a newer tag.
+
 ## How issues get built
 
 Every issue runs through the `horsepower-issue` workflow (`.claude/workflows/horsepower-issue.js`): Opus plans and briefs, Sonnet codes, Opus reviews (max 3 rounds), a fresh Opus runs QA.
