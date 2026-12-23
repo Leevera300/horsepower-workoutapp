@@ -3,7 +3,7 @@
 **English** | [한국어](plan.ko.md)
 
 Flutter rewrite of the Expo MVP, built from the original spec. Issue numbers are `Leevera300/horsepower-workoutapp`.
-Details per issue: [issues.md](issues.md). Project overview: [README](../README.md). Start: 2026-11-30.
+Details per issue: [issues.md](issues.md). Admin page: [admin.md](admin.md). Project overview: [README](../README.md). Start: 2026-11-30.
 
 ## Order
 
@@ -15,10 +15,10 @@ Each step ends with something you can use on your own phone.
 | 1 | Workout logger | #5 #47 #6 #12 #13 #14 #15 #17 | set up a profile and log, edit and delete real workouts and runs |
 | 2 | Stats and records | #7 #8 #9 #10 #11 #16 #18 #19 #20 #21 | see stats, divisions, PRs, medals earned, muscles trained and a suggestion |
 | 3 | Game layer and remaining screens | #22 #26 #23 #24 #25 #27 | spend medals, see mock rankings, pass the spec's 11-point list; Expo code removed |
-| 4 | Accounts and sync | #39 #28 #29 #30 | sign in and see the same data on two devices |
-| 5 | Leaderboards | #32 #33 #34 | rank against real users |
+| 4 | Accounts and sync | #39 #28 #59 #29 #30 | sign in and see the same data on two devices |
+| 5 | Leaderboards | #32 #60 #33 #61 #34 | rank against real users; manage accounts and suspicious records on a private admin page |
 | 6 | Premium and release | #35 #36 #40 | subscribe for the AI coach; app submitted to both stores |
-| Later | Extras | #37 #38 | GPS runs, body diagram |
+| Later | Extras | #37 #38 #62 #63 | GPS runs, body diagram, shop and exercises changed without an app update |
 
 ## Why this order
 
