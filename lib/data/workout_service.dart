@@ -27,6 +27,7 @@ class WorkoutSummary {
     required this.records,
     required this.before,
     required this.after,
+    this.edited = false,
   });
 
   final Workout workout;
@@ -39,6 +40,9 @@ class WorkoutSummary {
   final List<PersonalRecord> records;
   final UserStats before;
   final UserStats after;
+
+  /// True when the workout existed before.
+  final bool edited;
 
   Set<MuscleGroup> get muscles => detectMuscles(workout.exercises);
 
@@ -90,6 +94,7 @@ class WorkoutService {
       records: _newRecords(oldEvents, events, saved.id),
       before: before,
       after: after,
+      edited: existing != null,
     );
   });
 
@@ -121,6 +126,29 @@ class WorkoutService {
     ];
   }
 
+  /// How many medals [delete] would take back.
+  Future<int> medalsLostByDelete(String id) async {
+    final profile = await _profiles.load();
+    final history = [
+      for (final w in await _workouts.load())
+        if (w.id != id) w,
+    ];
+    return -medalBalance(
+      _missingMedals(history, _replay(history, profile), await _ledger.load()),
+    );
+  }
+
+  List<MedalTransaction> _missingMedals(
+    List<Workout> history,
+    List<PersonalRecord> events,
+    List<MedalTransaction> ledger,
+  ) => reconcileLedger(
+    desiredAwards(history, events),
+    ledger,
+    const Uuid().v4,
+    _clock().toUtc(),
+  );
+
   Future<void> delete(String id) => _db.transaction(() async {
     final profile = await _profiles.load();
     await _workouts.softDelete(id);
@@ -134,12 +162,7 @@ class WorkoutService {
     final history = await _workouts.load();
     final events = _replay(history, profile);
     await _records.replaceAll(events);
-    final medals = reconcileLedger(
-      desiredAwards(history, events),
-      await _ledger.load(),
-      const Uuid().v4,
-      _clock().toUtc(),
-    );
+    final medals = _missingMedals(history, events, await _ledger.load());
     await _ledger.append(medals);
     final stats = _stats(history, events);
     await _snapshots.add(stats, workoutId: workoutId);

@@ -17,6 +17,7 @@ import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/test_database.dart';
+import '../../prefs.dart';
 
 Future<AppDatabase> _database({int medals = 0}) async {
   final db = memoryDatabase();
@@ -50,6 +51,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        await prefsOverride(),
         databaseProvider.overrideWithValue(database),
         clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 3, 12)),
       ],
@@ -126,7 +128,9 @@ void main() {
     for (final t in ['Alex', 'Rookie Division', 'Iron Shirt', 'Black Shorts']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('Empty'), findsNWidgets(6));
+    // No shoes bought: plain ones, not bare feet.
+    expect(find.text('Plain'), findsOneWidget);
+    expect(find.text('Empty'), findsNWidgets(5));
     expect(_worn('shirt_iron'), findsOneWidget);
     expect(_worn('shorts_black'), findsOneWidget);
     expect(find.byKey(const Key('characterBackground')), findsNothing);
@@ -137,7 +141,7 @@ void main() {
     for (final t in ['캐릭터', '외형', '상점', '루키 디비전', '메달 내역']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('비어 있음'), findsNWidgets(6));
+    expect(find.text('비어 있음'), findsNWidgets(5));
   });
 
   testWidgets('buy, equip and see it in the preview', (tester) async {
@@ -155,8 +159,12 @@ void main() {
       await _tap(tester, find.byKey(const Key('characterBuyConfirm')));
     }
 
+    Future<void> later() => _tap(tester, find.text('Later'));
+
     await buy('bg_arena');
+    await later();
     await buy('shoes_gold');
+    await later();
     final pill = find.byType(MedalBalancePill);
     expect(
       find.descendant(of: pill, matching: find.text('100')),
@@ -178,6 +186,31 @@ void main() {
     expect(_worn('shirt_iron'), findsNothing);
     await _tap(tester, _in('characterOwned_shirt_iron', 'Equip'));
     expect(_worn('shirt_iron'), findsOneWidget);
+  });
+
+  testWidgets('a bought item can be worn right away', (tester) async {
+    await _pump(tester, db: await _database(medals: 200));
+    await _tap(tester, find.text('Shop'));
+    await _tap(tester, _in('characterShop_shoes_gold', 'Buy'));
+    await _tap(tester, find.byKey(const Key('characterBuyConfirm')));
+    await _tap(tester, find.byKey(const Key('characterWearNow')));
+    expect(_worn('shoes_gold'), findsOneWidget);
+    // It is drawn on the character with its own picture.
+    final image = tester.widget<Image>(_worn('shoes_gold')).image as AssetImage;
+    expect(image.assetName, 'assets/images/character/male/shoes_gold.png');
+  });
+
+  testWidgets('a debt shows as zero and is added to the price', (tester) async {
+    await _pump(tester, db: await _database(medals: -70));
+    expect(
+      find.descendant(
+        of: find.byType(MedalBalancePill),
+        matching: find.text('0'),
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Shop'));
+    expect(_in('characterShop_shoes_gold', 'Need 190 more'), findsOneWidget);
   });
 
   testWidgets('the slot sheet equips and unequips', (tester) async {

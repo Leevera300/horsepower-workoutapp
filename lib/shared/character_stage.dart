@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
@@ -19,14 +21,59 @@ const Map<String, Color> _frameColors = {
   'frame_gold': AppColors.medalGold,
 };
 
-/// Worn as chips beside the character until there are sprites.
-const List<CharacterSlot> _clothes = [
-  CharacterSlot.shirt,
-  CharacterSlot.shorts,
+/// Bottom to top: gloves over sleeves, belt over shirt and shorts.
+const List<CharacterSlot> _layers = [
   CharacterSlot.shoes,
-  CharacterSlot.gloves,
+  CharacterSlot.shorts,
+  CharacterSlot.shirt,
   CharacterSlot.belt,
+  CharacterSlot.gloves,
 ];
+
+/// The character in what it wears: a body in plain clothes with one picture
+/// per worn item on top, `assets/images/character/<figure>/<item id>.png`
+/// (made by tool/make_character_layers.py).
+class CharacterFigure extends ConsumerWidget {
+  const CharacterFigure(this.equipped, {required this.height, super.key});
+
+  final Map<CharacterSlot, CharacterItem> equipped;
+  final double height;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final worn = [for (final slot in _layers) ?equipped[slot]];
+    final folder = 'assets/images/character/${ref.watch(figureProvider).name}';
+    Widget layer(String name, {Key? key}) => Image.asset(
+      '$folder/$name.png',
+      key: key,
+      width: height * 2 / 3,
+      height: height,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+    return Semantics(
+      image: true,
+      label: [
+        l.character,
+        for (final item in worn) itemName(l, item.id),
+      ].join(', '),
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: height * 2 / 3,
+          height: height,
+          child: Stack(
+            children: [
+              layer('base'),
+              for (final item in worn)
+                layer(item.id, key: ValueKey('characterWorn_${item.id}')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// The character in the gym with what it wears. The background art already
 /// carries the neon horse sign and the hexagon platform, so neither is drawn
@@ -39,7 +86,6 @@ class CharacterStage extends StatelessWidget {
     required this.characterHeight,
     required this.feet,
     required this.badgeSize,
-    this.clothes = false,
     this.alwaysFramed = true,
     super.key,
   });
@@ -52,9 +98,6 @@ class CharacterStage extends StatelessWidget {
   /// Space under the character's feet.
   final double feet;
   final double badgeSize;
-
-  /// Also shows the worn clothes, as chips.
-  final bool clothes;
 
   /// Draws a plain outline when no frame is equipped.
   final bool alwaysFramed;
@@ -94,11 +137,7 @@ class CharacterStage extends StatelessWidget {
               ),
             Positioned(
               bottom: feet,
-              child: AssetSlot(
-                AssetSlotName.character,
-                width: characterHeight * 2 / 3,
-                height: characterHeight,
-              ),
+              child: CharacterFigure(equipped, height: characterHeight),
             ),
             if (badge != null)
               Positioned(
@@ -109,26 +148,6 @@ class CharacterStage extends StatelessWidget {
                   size: badgeSize,
                   color: AppColors.medalGold,
                   label: itemName(l, badge.id),
-                ),
-              ),
-            if (clothes)
-              Positioned(
-                top: inset,
-                right: inset,
-                child: Column(
-                  children: [
-                    for (final slot in _clothes)
-                      if (equipped[slot] case final item?)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: _Chip(
-                            item,
-                            size: 40,
-                            color: AppColors.primary,
-                            label: itemName(l, item.id),
-                          ),
-                        ),
-                  ],
                 ),
               ),
           ],
@@ -173,7 +192,7 @@ class _Chip extends StatelessWidget {
           border: Border.all(color: color),
           boxShadow: neonGlow(color, alpha: 0.2),
         ),
-        child: ItemArt(item.slot, size: size * 0.6, color: color),
+        child: ItemArt(item.slot, item: item, size: size * 0.6, color: color),
       ),
     );
   }

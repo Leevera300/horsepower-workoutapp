@@ -41,14 +41,27 @@ Set<Award> desiredAwards(
     for (final r in recordEvents)
       if (!_noBonusRecords.contains(r.type)) r.workoutId,
   };
+  final ordered = [...workouts]
+    ..sort((a, b) {
+      var c = a.date.compareTo(b.date);
+      if (c == 0) c = a.createdAt.compareTo(b.createdAt);
+      return c != 0 ? c : a.id.compareTo(b.id);
+    });
   final weeks = <String, List<Workout>>{};
-  for (final w in workouts) {
-    void award(MedalReason reason, int amount) => awards.add((
-      reason: reason,
-      periodKey: w.id,
-      workoutId: w.id,
-      amount: amount,
-    ));
+  final given = <(MedalReason, DateTime)>{};
+  for (final w in ordered) {
+    // Once a day each, for the first workout that earns it: splitting a
+    // session into many pays nothing extra.
+    void award(MedalReason reason, int amount) {
+      if (!given.add((reason, w.date))) return;
+      awards.add((
+        reason: reason,
+        periodKey: w.id,
+        workoutId: w.id,
+        amount: amount,
+      ));
+    }
+
     award(MedalReason.workoutLogged, 20);
     if ({for (final e in w.exercises) e.exerciseId}.length >= 3) {
       award(MedalReason.multiExerciseBonus, 10);
@@ -64,7 +77,9 @@ Set<Award> desiredAwards(
     amount: amount,
   ));
   for (final MapEntry(key: week, value: list) in weeks.entries) {
-    if (list.length >= 3) weekly(MedalReason.weeklyThreeWorkouts, week, 75);
+    if ({for (final w in list) w.date}.length >= 3) {
+      weekly(MedalReason.weeklyThreeWorkouts, week, 75);
+    }
     if (_allMajorGroups(detectMuscles(list.expand((w) => w.exercises)))) {
       weekly(MedalReason.weeklyAllMuscles, week, 100);
     }
@@ -171,6 +186,8 @@ List<MedalTransaction> reconcileLedger(
   return entries;
 }
 
+/// Can be negative, after deleting a workout whose medals were spent. The
+/// screens show zero then, and the next medals repay it.
 int medalBalance(Iterable<MedalTransaction> ledger) =>
     ledger.fold(0, (sum, t) => sum + t.amount);
 

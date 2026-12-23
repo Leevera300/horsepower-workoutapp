@@ -28,7 +28,10 @@ void main() {
       for (final p in mockPopulation) (p.gender, p.weightClass, p.ageGroup),
     }, hasLength(2 * WeightClass.values.length * AgeGroup.values.length));
     for (final p in mockPopulation) {
-      expect(p.values.keys.toSet(), RecordType.values.toSet());
+      expect(
+        p.values.keys.toSet(),
+        RecordType.values.where((t) => !t.isOneRepMax).toSet(),
+      );
       expect(p.values.values.every((v) => v > 0), isTrue);
       expect(
         p.values[RecordType.powerliftingTotal],

@@ -32,6 +32,15 @@ class MedalHistoryScreen extends ConsumerWidget {
             Center(
               child: MedalBalancePill(balance: ref.watch(medalBalanceProvider)),
             ),
+            if (ref.watch(ledgerSumProvider) case final sum when sum < 0)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: Text(
+                  k(l.medalHistoryOwed(-sum)),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+              ),
             const SizedBox(height: AppSpacing.lg),
             if (entries.isEmpty)
               Padding(

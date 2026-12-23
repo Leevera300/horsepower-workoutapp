@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/clock.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/profile.dart';
@@ -7,6 +8,7 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/profile_labels.dart';
+import 'package:horsepower/shared/units.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -29,10 +31,28 @@ int? _age(String s) {
   return v != null && v >= 13 && v <= 100 ? v : null;
 }
 
-double? _inRange(String s, int min, int max) {
-  final v = _decimal(s);
+/// [value] in units of [unit], as it goes into a field.
+String _shown(double? value, double unit) => value == null
+    ? ''
+    : _number(unit == 1 ? value : (value / unit * 10).round() / 10);
+
+/// The metric value typed in [c]. Left as it was, it is [initial] itself, not
+/// what rounding made of it.
+double? _read(
+  TextEditingController c,
+  double unit,
+  double? initial,
+  int min,
+  int max,
+) {
+  if (initial != null && c.text == _shown(initial, unit)) return initial;
+  final typed = _decimal(c.text);
+  final v = typed == null ? null : typed * unit;
   return v != null && v >= min && v <= max ? v : null;
 }
+
+String _rangeError(AppLocalizations l, int min, int max, double unit) =>
+    l.profileRangeError((min / unit).ceil(), (max / unit).floor());
 
 /// '92' rather than '92.0'.
 String _number(double? v) =>
@@ -44,11 +64,12 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   late final _ageText = TextEditingController(
     text: widget.initial?.age.toString(),
   );
+  late final Units _units = ref.read(unitsProvider);
   late final _height = TextEditingController(
-    text: _number(widget.initial?.heightCm),
+    text: _shown(widget.initial?.heightCm, _units.cm),
   );
   late final _weight = TextEditingController(
-    text: _number(widget.initial?.weightKg),
+    text: _shown(widget.initial?.weightKg, _units.kg),
   );
   late Gender? _gender = widget.initial?.gender;
   late TrainingGoal? _goal = widget.initial?.goal;
@@ -56,6 +77,11 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   late final Set<Equipment> _equipment = {...?widget.initial?.equipment};
   var _submitted = false;
   var _saving = false;
+
+  double? get _heightCm =>
+      _read(_height, _units.cm, widget.initial?.heightCm, 100, 250);
+  double? get _weightKg =>
+      _read(_weight, _units.kg, widget.initial?.weightKg, 30, 300);
 
   @override
   void dispose() {
@@ -83,8 +109,8 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           name: _name.text.trim(),
           gender: _gender!,
           age: _age(_ageText.text)!,
-          heightCm: _decimal(_height.text)!,
-          weightKg: _decimal(_weight.text)!,
+          heightCm: _heightCm!,
+          weightKg: _weightKg!,
           goal: _goal!,
           trainingExperience: _experience!,
           equipment: [
@@ -129,7 +155,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final age = _age(_ageText.text);
-    final weight = _inRange(_weight.text, 30, 300);
+    final weight = _weightKg;
     final weightClass = weight == null
         ? '—'
         : weightClassName(l, WeightClass.fromKg(weight));
@@ -203,8 +229,8 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                 'profileHeight',
                 _height,
                 l.profileHeightCm,
-                (s) => _inRange(s!, 100, 250) == null
-                    ? l.profileRangeError(100, 250)
+                (_) => _heightCm == null
+                    ? _rangeError(l, 100, 250, _units.cm)
                     : null,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -212,8 +238,8 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                 'profileWeight',
                 _weight,
                 l.profileWeightKg,
-                (s) => _inRange(s!, 30, 300) == null
-                    ? l.profileRangeError(30, 300)
+                (_) => _weightKg == null
+                    ? _rangeError(l, 30, 300, _units.kg)
                     : null,
               ),
               const SizedBox(height: AppSpacing.md),

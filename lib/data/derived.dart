@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/data/ledger_repository.dart';
@@ -10,6 +12,7 @@ import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/domain/personal_record.dart';
 import 'package:horsepower/domain/records.dart';
 import 'package:horsepower/domain/stats/recalculate.dart';
+import 'package:horsepower/domain/suggestion.dart';
 import 'package:horsepower/domain/user_stats.dart';
 
 // What the screens show, computed from the workouts, which are the only truth.
@@ -52,9 +55,26 @@ final statsProvider = Provider<UserStats>(
   ),
 );
 
-final medalBalanceProvider = Provider<int>(
+/// What the ledger adds up to; see [medalBalance] for when it is negative.
+final ledgerSumProvider = Provider<int>(
   (ref) => medalBalance(ref.watch(ledgerProvider).value ?? const []),
 );
+
+/// The medals there are to spend, never below zero.
+final medalBalanceProvider = Provider<int>(
+  (ref) => math.max(0, ref.watch(ledgerSumProvider)),
+);
+
+/// What to train next, fitted to the profile.
+final suggestionProvider = Provider<Suggestion>((ref) {
+  final profile = ref.watch(profileProvider).value;
+  return suggestFocus(
+    ref.watch(trainedThisWeekProvider),
+    equipment: profile?.equipment ?? const [],
+    experience: profile?.trainingExperience ?? TrainingExperience.intermediate,
+    goal: profile?.goal ?? TrainingGoal.health,
+  );
+});
 
 /// Muscle groups trained in this calendar week.
 final trainedThisWeekProvider = Provider<Set<MuscleGroup>>(

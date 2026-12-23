@@ -475,7 +475,7 @@
   "logMoveUp": "Move up",
   "logMoveDown": "Move down",
   "logRemoveExercise": "Remove exercise",
-  "logSearch": "Search exercises",
+  "logSearch": "Search by exercise or muscle",
   "logNoMatches": "No matching exercises",
   "logCategoryPush": "Push",
   "logCategoryPull": "Pull",
@@ -510,7 +510,7 @@
   "historyCancel": "Cancel",
   "summaryDone": "Done",
   "summaryEmpty": "Nothing was just saved.",
-  "summaryNoMedals": "No medal changes",
+  "summaryNoMedals": "No new medals. Workout medals count once a day.",
   "summaryNoPrs": "No new records",
   "summaryEstimate": "estimate",
   "summaryNewDivision": "New division: {division}",
@@ -688,5 +688,134 @@
         "type": "String"
       }
     }
-  }
+  },
+  "characterPlain": "Plain",
+  "characterFigure": "Body",
+  "characterFigureMale": "Male",
+  "characterFigureFemale": "Female",
+  "characterBoughtTitle": "It's yours!",
+  "characterBoughtBody": "Wear it now, or later from the Owned tab.",
+  "characterWearNow": "Wear it now",
+  "characterLater": "Later",
+  "exercise_push_up": "Push-up",
+  "exercise_pike_push_up": "Pike Push-up",
+  "exercise_dip": "Dip",
+  "exercise_db_bench_press": "Dumbbell Bench Press",
+  "exercise_chest_fly": "Chest Fly",
+  "exercise_lateral_raise": "Lateral Raise",
+  "exercise_chin_up": "Chin-up",
+  "exercise_db_row": "Dumbbell Row",
+  "exercise_seated_row": "Seated Cable Row",
+  "exercise_face_pull": "Face Pull",
+  "exercise_hammer_curl": "Hammer Curl",
+  "exercise_superman": "Superman",
+  "exercise_goblet_squat": "Goblet Squat",
+  "exercise_lunge": "Lunge",
+  "exercise_bulgarian_split_squat": "Bulgarian Split Squat",
+  "exercise_step_up": "Step-up",
+  "exercise_leg_extension": "Leg Extension",
+  "exercise_leg_curl": "Leg Curl",
+  "exercise_hip_thrust": "Hip Thrust",
+  "exercise_glute_bridge": "Glute Bridge",
+  "exercise_kettlebell_swing": "Kettlebell Swing",
+  "exercise_side_plank": "Side Plank",
+  "exercise_sit_up": "Sit-up",
+  "exercise_crunch": "Crunch",
+  "exercise_leg_raise": "Leg Raise",
+  "exercise_russian_twist": "Russian Twist",
+  "exercise_bird_dog": "Bird Dog",
+  "exercise_burpee": "Burpee",
+  "exercise_walking": "Walking",
+  "exercise_jump_rope": "Jump Rope",
+  "exercise_rowing_machine": "Rowing Machine",
+  "exercise_elliptical": "Elliptical",
+  "exercise_swimming": "Swimming",
+  "recordBenchE1rm": "Bench est. 1RM",
+  "recordSquatE1rm": "Squat est. 1RM",
+  "recordDeadliftE1rm": "Deadlift est. 1RM",
+  "medalHistoryOwed": "You spent medals from a workout you deleted. The next {count} medals you earn make up for it.",
+  "@medalHistoryOwed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logBodyweight": "Bodyweight",
+  "logBodyweightHint": "BW",
+  "logLastTime": "Last time ({date}): {sets}",
+  "@logLastTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "logUseLast": "Use",
+  "logReplaceTitle": "Replace your workout?",
+  "logReplaceBody": "The Log tab already has an unfinished workout. Starting this one removes it.",
+  "logReplace": "Replace",
+  "logClear": "Clear form",
+  "logClearTitle": "Clear the form?",
+  "logClearBody": "This removes the unfinished workout.",
+  "logUnticked": "{count, plural, =1{1 set is not ticked and won't be saved.} other{{count} sets are not ticked and won't be saved.}} Tick each set when you finish it.",
+  "@logUnticked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyRepeat": "Repeat this workout",
+  "historyDeleteMedals": "You also lose the {count} medals it earned.",
+  "@historyDeleteMedals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "focusBodyLeg": "Your legs are behind this week.",
+  "focusBodyPull": "Your back is behind this week.",
+  "focusBodyPush": "Your chest is behind this week.",
+  "focusBodyCardio": "No cardio yet this week.",
+  "focusBodyLowerBody": "Only your upper body was trained this week.",
+  "focusBodyFirst": "A good first workout for you.",
+  "focusTryRun": "Try an easy 20 to 30 minute run.",
+  "focusTry": "Try: {exercises}.",
+  "@focusTry": {
+    "placeholders": {
+      "exercises": {
+        "type": "String"
+      }
+    }
+  },
+  "startSuggested": "Start this workout",
+  "settingsUnits": "Units",
+  "settingsExport": "Export my workouts",
+  "settingsExportHint": "A CSV file for a spreadsheet",
+  "homeWelcomeTitle": "Welcome! Start here",
+  "homeWelcomeBody": "Log your first workout. You earn medals for it, and your stats and character grow from there.",
+  "notTrainedYet": "Not trained yet",
+  "logMyExercises": "My exercises",
+  "logCreateExercise": "Create \"{name}\"",
+  "@logCreateExercise": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logNewExercise": "New exercise",
+  "logExerciseName": "Exercise name",
+  "logMainMuscle": "Main muscle",
+  "logTrackingTitle": "What do you write down?",
+  "logTrackingWeight": "Weight and reps",
+  "logTrackingReps": "Reps only",
+  "logTrackingTime": "Time and distance",
+  "logAddOwn": "Add",
+  "logRemoveOwn": "Remove from my exercises"
 }

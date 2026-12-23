@@ -60,6 +60,33 @@ void main() {
     );
   });
 
+  test('workout medals count once a day, for the first workout', () {
+    final sameDay = [
+      for (final id in ['a', 'b', 'c'])
+        workout(id, day(12, 1), [
+          ex('squat', [lift(100)]),
+          ex('plank', []),
+          ex('pull_up', []),
+        ]),
+    ];
+    for (final (reason, amount) in [
+      (MedalReason.workoutLogged, 20),
+      (MedalReason.multiExerciseBonus, 10),
+      (MedalReason.personalRecordBonus, 20),
+    ]) {
+      expect(amounts(sameDay, reason), [amount], reason: reason.name);
+    }
+    // Three workouts on one day are not three training days.
+    expect(amounts(sameDay, MedalReason.weeklyThreeWorkouts), isEmpty);
+    expect(
+      awards(sameDay.sublist(1))
+          .where((a) => a.reason == MedalReason.workoutLogged)
+          .single
+          .workoutId,
+      'b',
+    );
+  });
+
   test('+20 for performance records only', () {
     final history = [
       curl('a', day(12, 1)),

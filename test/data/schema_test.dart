@@ -15,4 +15,11 @@ void main() {
     final verifier = SchemaVerifier(GeneratedHelper());
     await verifier.migrateAndValidate(db, db.schemaVersion);
   });
+
+  test('a database from version 1 is brought up to date', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final db = AppDatabase(await verifier.startAt(1));
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
+  });
 }

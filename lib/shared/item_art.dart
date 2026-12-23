@@ -1,4 +1,5 @@
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,12 +14,13 @@ IconData slotIcon(CharacterSlot slot) => switch (slot) {
   CharacterSlot.frame => Icons.filter_frames,
 };
 
-/// Artwork of a slot's items: `assets/images/items/<slot>.png`, or an icon
-/// until that file exists.
+/// Artwork of an [item], `assets/images/items/<item id>.png`, or without one
+/// the slot's own, `<slot>.png`; an icon while the file is missing.
 class ItemArt extends StatelessWidget {
-  const ItemArt(this.slot, {this.size = 36, this.color, super.key});
+  const ItemArt(this.slot, {this.item, this.size = 36, this.color, super.key});
 
   final CharacterSlot slot;
+  final CharacterItem? item;
   final double size;
 
   /// Colour of the fallback icon.
@@ -28,7 +30,7 @@ class ItemArt extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: Image.asset(
-        'assets/images/items/${slot.name}.png',
+        'assets/images/items/${item?.id ?? slot.name}.png',
         width: size,
         height: size,
         fit: BoxFit.contain,

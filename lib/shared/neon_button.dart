@@ -35,6 +35,7 @@ class NeonButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 48),
           backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
           disabledBackgroundColor: Colors.transparent,
@@ -75,6 +76,7 @@ class NeonOutlinedButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 44),
           foregroundColor: AppColors.text,
           disabledForegroundColor: AppColors.textMuted.withValues(alpha: 0.5),
           side: BorderSide.none,

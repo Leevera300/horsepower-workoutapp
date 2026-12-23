@@ -93,6 +93,7 @@ List<PersonalRecord> replayRecords(
     ({double value, String setId, bool isEstimate})? mile;
     ({double value, String setId, bool isEstimate})? fiveK;
     WorkoutSet? longest;
+    final strongest = <StrengthLift, ({double kg, WorkoutSet set})>{};
 
     ({double value, String setId, bool isEstimate})? faster(
       ({double value, String setId, bool isEstimate})? best,
@@ -113,6 +114,10 @@ List<PersonalRecord> replayRecords(
         if (lift != null && (set.reps ?? 0) >= 1) {
           final kg = set.weightKg ?? 0;
           if (kg > (lifts[lift]?.weightKg ?? 0)) lifts[lift] = set;
+          final max = estimateOneRepMax(kg, set.reps!);
+          if (max > (strongest[lift]?.kg ?? 0)) {
+            strongest[lift] = (kg: max, set: set);
+          }
         }
         final km = set.distanceKm ?? 0;
         if (exercise.exerciseId == 'running' && km > 0 && km.isFinite) {
@@ -123,7 +128,10 @@ List<PersonalRecord> replayRecords(
         }
       }
     }
-    weekVolume += calculateWorkoutVolume(workout);
+    weekVolume += calculateWorkoutVolume(
+      workout,
+      fallbackBodyweightKg: fallbackBodyweightKg,
+    );
 
     for (final (lift, type) in const [
       (StrengthLift.bench, RecordType.benchPress),
@@ -132,6 +140,21 @@ List<PersonalRecord> replayRecords(
     ]) {
       final set = lifts[lift];
       if (set != null) offer(type, set.weightKg!, setId: set.id);
+    }
+    for (final (lift, type) in const [
+      (StrengthLift.bench, RecordType.benchE1rm),
+      (StrengthLift.squat, RecordType.squatE1rm),
+      (StrengthLift.deadlift, RecordType.deadliftE1rm),
+    ]) {
+      final best = strongest[lift];
+      if (best != null) {
+        offer(
+          type,
+          best.kg,
+          setId: best.set.id,
+          isEstimate: best.set.reps! > 1,
+        );
+      }
     }
     final bench = current[RecordType.benchPress];
     final squat = current[RecordType.squat];

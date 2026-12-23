@@ -1,5 +1,7 @@
+import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/workout.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/units.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,14 +35,45 @@ double? parseDecimal(String text) {
 }
 
 /// "80", "82.5": what goes back into an input field.
-String inputNumber(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+String inputNumber(double v) => _plainNumber((v * 100).round() / 100);
+
+String _plainNumber(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
 
 /// "5 km", "6.2 km": the one way distances are shown. The workout detail
 /// allows two [decimals].
 String formatKm(AppLocalizations l, double km, {int decimals = 1}) =>
     l.rankingsKm(
-      NumberFormat('#,##0.${'#' * decimals}', l.localeName).format(km),
+      NumberFormat(
+        '#,##0.${'#' * decimals}',
+        l.localeName,
+      ).format(km / l.units.km),
     );
+
+/// "80 kg", "82.5 kg" or "176.4 lb": the one way weights are shown.
+String formatKg(AppLocalizations l, double kg) => l.kgValue(
+  // Two decimals are enough for a plate, and hide what is left of converting.
+  (kg / l.units.kg * 100).round() / 100,
+);
+
+/// Sums of many sets, to one decimal.
+String formatVolume(AppLocalizations l, double kg) =>
+    l.kgValue((kg / l.units.kg * 10).round() / 10);
+
+/// "80 kg × 10", "Bodyweight × 15", "0:45" or "5 km  25:00".
+String formatSet(AppLocalizations l, String exerciseId, WorkoutSet s) {
+  final weight = s.weightKg ?? 0;
+  final ownWeight =
+      weight == 0 && exerciseById(exerciseId)?.bodyweightShare != null;
+  return [
+    if (ownWeight && s.reps != null)
+      l.logBodyweight
+    else if (s.weightKg != null)
+      formatKg(l, weight),
+    if (s.reps != null) '× ${s.reps}',
+    if (s.distanceKm != null) formatKm(l, s.distanceKm!, decimals: 2),
+    if (s.durationSeconds != null) formatDuration(s.durationSeconds!),
+  ].join(' ');
+}
 
 /// 2026-11-09 (Mon)
 String formatDate(BuildContext context, DateTime date) => DateFormat(
@@ -64,4 +97,4 @@ String formatDate(BuildContext context, DateTime date) => DateFormat(
 
 /// "6:00 /km"
 String formatPace(AppLocalizations l, double km, int seconds) =>
-    l.paceValue(formatDuration((seconds / km).round()));
+    l.paceValue(formatDuration((seconds / km * l.units.km).round()));

@@ -9,6 +9,18 @@ import 'package:horsepower/domain/stats/formulas.dart';
 import 'package:horsepower/domain/user_stats.dart';
 import 'package:horsepower/domain/workout.dart';
 
+/// Bodyweight exercises that also show strength in one of the three lifts, and
+/// how much of the estimated one-repetition load carries over to it.
+const Map<String, (StrengthLift, double)> _carryOver = {
+  'push_up': (StrengthLift.bench, 1),
+  'dip': (StrengthLift.bench, 0.8),
+  'squat': (StrengthLift.squat, 0.6),
+  'lunge': (StrengthLift.squat, 0.6),
+  'bulgarian_split_squat': (StrengthLift.squat, 0.8),
+  'pull_up': (StrengthLift.deadlift, 0.8),
+  'chin_up': (StrengthLift.deadlift, 0.75),
+};
+
 /// All seven scores as of [today]. [records] are the events from
 /// [replayRecords] over the same history.
 UserStats recalculateStats(
@@ -28,6 +40,30 @@ UserStats recalculateStats(
     final record = best[type];
     return record == null ? null : record.value / 60 / km;
   }
+
+  // Bodyweight training counts for strength until a lift beats it.
+  final equivalent = <StrengthLift, double>{};
+  for (final workout in past) {
+    for (final e in workout.exercises) {
+      final carry = _carryOver[e.exerciseId];
+      if (carry == null) continue;
+      final (lift, factor) = carry;
+      for (final s in e.sets) {
+        if ((s.weightKg ?? 0) > 0) continue;
+        final load = loadKg(
+          exerciseById(e.exerciseId),
+          s,
+          workout.bodyweightKg,
+        );
+        equivalent[lift] = math.max(
+          equivalent[lift] ?? 0,
+          factor * estimateOneRepMax(load, s.reps ?? 0),
+        );
+      }
+    }
+  }
+  double strengthOf(StrengthLift lift, RecordType type) =>
+      math.max(best[type]?.value ?? 0, equivalent[lift] ?? 0);
 
   var weeklyKm = 0.0;
   var cardioSeconds = 0;
@@ -74,9 +110,9 @@ UserStats recalculateStats(
       list.fold(0, (sum, w) => sum + calculateWorkoutVolume(w));
 
   final strength = calculateStrengthStat(
-    benchKg: best[RecordType.benchPress]?.value,
-    squatKg: best[RecordType.squat]?.value,
-    deadliftKg: best[RecordType.deadlift]?.value,
+    benchKg: strengthOf(StrengthLift.bench, RecordType.benchE1rm),
+    squatKg: strengthOf(StrengthLift.squat, RecordType.squatE1rm),
+    deadliftKg: strengthOf(StrengthLift.deadlift, RecordType.deadliftE1rm),
   );
   final cardio = calculateCardioStat(
     milePace: pace(RecordType.fastestMile, mileKm),

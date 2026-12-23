@@ -7,6 +7,8 @@ import 'package:horsepower/features/ai_coach/ai_coach_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../prefs.dart';
+
 Future<void> _pump(
   WidgetTester tester,
   Set<MuscleGroup> trained, {
@@ -18,7 +20,10 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [trainedThisWeekProvider.overrideWithValue(trained)],
+      overrides: [
+        trainedThisWeekProvider.overrideWithValue(trained),
+        await prefsOverride(),
+      ],
       child: MaterialApp(
         theme: appTheme,
         locale: Locale(lang),
@@ -54,7 +59,7 @@ void main() {
       'Romanian Deadlift',
       'Back',
       'Quads',
-      'Log workout',
+      'Start this workout',
     ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }

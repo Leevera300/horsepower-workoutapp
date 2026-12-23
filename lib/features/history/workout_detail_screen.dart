@@ -6,6 +6,7 @@ import 'package:horsepower/data/workout_service.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/stats/formulas.dart';
 import 'package:horsepower/domain/workout.dart';
+import 'package:horsepower/features/log/planned_workout.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/muscle_name.dart';
@@ -32,12 +33,20 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
 
   Future<void> _delete() async {
     final l = AppLocalizations.of(context);
+    final service = ref.read(workoutServiceProvider);
+    final lost = await service.medalsLostByDelete(widget.id);
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.panelRaised,
         title: Text(l.historyDeleteTitle),
-        content: Text(l.historyDeleteBody),
+        scrollable: true,
+        content: Text(
+          lost > 0
+              ? '${l.historyDeleteBody}\n\n${l.historyDeleteMedals(lost)}'
+              : l.historyDeleteBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -58,7 +67,7 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _deleting = true);
     try {
-      await ref.read(workoutServiceProvider).delete(widget.id);
+      await service.delete(widget.id);
     } on Object catch (e, stack) {
       reportFailure(e, stack, messenger, l.actionFailed);
       if (mounted) setState(() => _deleting = false);
@@ -92,7 +101,22 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
                   ..._sections(context, l, workout),
-                  NeonButton(
+                  // A run alone has no sets to repeat.
+                  if (workout.exercises.any((e) => e.exerciseId != 'running'))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: NeonButton(
+                        icon: Icons.replay,
+                        label: l.historyRepeat,
+                        onPressed: () {
+                          ref
+                              .read(plannedWorkoutProvider.notifier)
+                              .plan(workout);
+                          context.go('/log');
+                        },
+                      ),
+                    ),
+                  NeonOutlinedButton(
                     icon: Icons.edit_outlined,
                     label: l.historyEdit,
                     onPressed: () => context.push('/workout/${widget.id}/edit'),
@@ -114,12 +138,6 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
     const muted = TextStyle(color: AppColors.textMuted);
     final volume = calculateWorkoutVolume(w);
     final run = runTotals(w);
-    String line(WorkoutSet s) => [
-      if (s.weightKg != null) l.kgValue(s.weightKg!),
-      if (s.reps != null) '× ${s.reps}',
-      if (s.distanceKm != null) formatKm(l, s.distanceKm!, decimals: 2),
-      if (s.durationSeconds != null) formatDuration(s.durationSeconds!),
-    ].join('  ');
     return [
       Text(
         w.name,
@@ -137,7 +155,7 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
         ],
       ),
       gap,
-      if (volume > 0) _Fact(l.totalVolume, l.kgValue(volume)),
+      if (volume > 0) _Fact(l.totalVolume, formatVolume(l, volume)),
       if (run.km > 0) _Fact(l.distance, formatKm(l, run.km, decimals: 2)),
       if (run.seconds > 0) _Fact(l.duration, formatDuration(run.seconds)),
       if (run.km > 0 && run.seconds > 0)
@@ -152,7 +170,7 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
               for (final (i, s) in e.sets.indexed)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text('${i + 1}.  ${line(s)}'),
+                  child: Text('${i + 1}.  ${formatSet(l, e.exerciseId, s)}'),
                 ),
             ],
           ),

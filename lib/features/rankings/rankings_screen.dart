@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/mock_rankings.dart';
 import 'package:horsepower/features/rankings/my_ranking.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
-import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/neon_chip.dart';
 import 'package:horsepower/shared/neon_frame.dart';
@@ -25,6 +25,10 @@ String _categoryName(AppLocalizations l, RecordType t) => switch (t) {
   RecordType.longestStreak => l.rankingsStreak,
   RecordType.longestRun => l.longestRun,
   RecordType.mostWeeklyVolume => l.rankingsVolume,
+  // Not ranked: only lifted weights compare fairly.
+  RecordType.benchE1rm => l.recordBenchE1rm,
+  RecordType.squatE1rm => l.recordSquatE1rm,
+  RecordType.deadliftE1rm => l.recordDeadliftE1rm,
 };
 
 /// Mockup order, then the two categories it lacks.
@@ -300,8 +304,9 @@ class _Filter<T extends Enum> extends StatelessWidget {
 
 /// Head of the character sprite in a tinted circle.
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.tint, this.size = 34});
+  const _Avatar({required this.figure, required this.tint, this.size = 34});
 
+  final Figure figure;
   final Color tint;
   final double size;
 
@@ -330,7 +335,7 @@ class _Avatar extends StatelessWidget {
               width: 512 * s,
               height: 768 * s,
               child: Image.asset(
-                AssetSlotName.character.path,
+                'assets/images/character/${figure.name}/base.png',
                 fit: BoxFit.fill,
                 errorBuilder: (_, _, _) => Align(
                   // Centre of the visible circle within the oversized box.
@@ -346,7 +351,7 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-class _YourRank extends StatelessWidget {
+class _YourRank extends ConsumerWidget {
   const _YourRank({
     required this.status,
     required this.rank,
@@ -366,7 +371,7 @@ class _YourRank extends StatelessWidget {
   final Division division;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final number = NumberFormat.decimalPattern(
@@ -393,7 +398,11 @@ class _YourRank extends StatelessWidget {
               child: CustomPaint(size: Size(32, 26), painter: _CrownPainter()),
             ),
             const SizedBox(width: AppSpacing.md),
-            const _Avatar(tint: _rankAccent, size: 48),
+            _Avatar(
+              figure: ref.watch(figureProvider),
+              tint: _rankAccent,
+              size: 48,
+            ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -463,7 +472,7 @@ class _CrownPainter extends CustomPainter {
   bool shouldRepaint(_CrownPainter oldDelegate) => false;
 }
 
-class _Table extends StatelessWidget {
+class _Table extends ConsumerWidget {
   const _Table({
     required this.category,
     required this.type,
@@ -475,7 +484,7 @@ class _Table extends StatelessWidget {
   final List<RankRow> rows;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -561,7 +570,14 @@ class _Table extends StatelessWidget {
                           children: [
                             SizedBox(width: rankWidth, child: _Rank(row.rank)),
                             const SizedBox(width: AppSpacing.sm),
-                            _Avatar(tint: _tints[row.person.tint]),
+                            _Avatar(
+                              figure: row.isMe
+                                  ? ref.watch(figureProvider)
+                                  : row.person.gender == Gender.female
+                                  ? Figure.female
+                                  : Figure.male,
+                              tint: _tints[row.person.tint],
+                            ),
                             const SizedBox(width: AppSpacing.md),
                             Expanded(
                               child: Text(

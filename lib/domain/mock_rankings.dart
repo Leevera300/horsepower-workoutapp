@@ -41,7 +41,10 @@ int statScore(RecordType category, UserStats s) => switch (category) {
   RecordType.benchPress ||
   RecordType.squat ||
   RecordType.deadlift ||
-  RecordType.powerliftingTotal => s.strength,
+  RecordType.powerliftingTotal ||
+  RecordType.benchE1rm ||
+  RecordType.squatE1rm ||
+  RecordType.deadliftE1rm => s.strength,
   RecordType.fastestMile || RecordType.fastest5k => s.cardio,
   RecordType.longestRun || RecordType.mostWeeklyDistance => s.endurance,
   RecordType.longestStreak => s.consistency,

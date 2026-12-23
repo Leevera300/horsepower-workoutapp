@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/exercise.dart';
 import 'package:horsepower/domain/workout.dart';
 
 // Scores are uncapped and unrounded; recalculateStats rounds at the end.
@@ -69,11 +71,35 @@ double calculateConsistencyStat({
   int workoutsLast30 = 0,
 }) => 8 * _safe(daysLast7) + _safe(currentStreak) + 1.5 * _safe(workoutsLast30);
 
-/// Weight times reps over all sets, in kg.
-double calculateWorkoutVolume(Workout workout) => [
-  for (final e in workout.exercises)
-    for (final s in e.sets) _safe(s.weightKg) * _safe(s.reps),
-].fold(0, (a, b) => a + b);
+/// Reps past this say more about endurance than about strength.
+const _maxStrengthReps = 12;
+
+/// The weight one repetition would allow, by Epley's formula.
+double estimateOneRepMax(double weightKg, int reps) {
+  if (reps <= 1) return reps == 1 ? _safe(weightKg) : 0;
+  return _safe(weightKg) * (1 + math.min(reps, _maxStrengthReps) / 30);
+}
+
+/// What one repetition of [set] moves, in kg: the weight, or a share of
+/// [bodyweightKg] when none was added.
+double loadKg(Exercise? exercise, WorkoutSet set, double? bodyweightKg) {
+  final weight = _safe(set.weightKg);
+  if (weight > 0) return weight;
+  return _safe(bodyweightKg) * (exercise?.bodyweightShare ?? 0);
+}
+
+/// Load times reps over all sets, in kg.
+double calculateWorkoutVolume(
+  Workout workout, {
+  double fallbackBodyweightKg = 0,
+}) {
+  final bodyweight = workout.bodyweightKg ?? fallbackBodyweightKg;
+  return [
+    for (final e in workout.exercises)
+      for (final s in e.sets)
+        loadKg(exerciseById(e.exerciseId), s, bodyweight) * _safe(s.reps),
+  ].fold(0, (a, b) => a + b);
+}
 
 double calculateVolumeStat({
   double weeklyKg = 0,

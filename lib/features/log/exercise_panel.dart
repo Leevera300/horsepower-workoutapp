@@ -1,11 +1,14 @@
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/workout.dart';
 import 'package:horsepower/features/log/form_fields.dart';
 import 'package:horsepower/features/log/log_draft.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _numberWidth = 26.0;
@@ -19,8 +22,12 @@ class ExercisePanel extends StatelessWidget {
     required this.index,
     required this.errors,
     required this.onChanged,
+    this.last,
     super.key,
   });
+
+  /// What was done the last time.
+  final ({DateTime date, List<WorkoutSet> sets})? last;
 
   final WorkoutDraft draft;
   final ExerciseDraft exercise;
@@ -77,6 +84,34 @@ class ExercisePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (last case (:final date, :final sets)) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.logLastTime(
+                      MaterialLocalizations.of(context)
+                          .formatShortMonthDay(date),
+                      sets
+                          .map((s) => formatSet(l, exercise.exerciseId, s))
+                          .join(', '),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.textMuted),
+                  ),
+                ),
+                TextButton(
+                  key: Key('useLast_$index'),
+                  onPressed: () {
+                    draft.fill(exercise, sets);
+                    onChanged();
+                  },
+                  child: Text(l.logUseLast),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           Row(
             children: [
               SizedBox(
@@ -102,6 +137,8 @@ class ExercisePanel extends StatelessWidget {
             _SetRow(
               key: ObjectKey(set),
               tracking: tracking,
+              bodyweight:
+                  exerciseById(exercise.exerciseId)?.bodyweightShare != null,
               set: set,
               exerciseIndex: index,
               setIndex: i,
@@ -135,6 +172,7 @@ class ExercisePanel extends StatelessWidget {
 class _SetRow extends StatelessWidget {
   const _SetRow({
     required this.tracking,
+    required this.bodyweight,
     required this.set,
     required this.exerciseIndex,
     required this.setIndex,
@@ -145,6 +183,9 @@ class _SetRow extends StatelessWidget {
   });
 
   final ExerciseTracking tracking;
+
+  /// The weight may stay empty.
+  final bool bodyweight;
   final SetDraft set;
   final int exerciseIndex;
   final int setIndex;
@@ -163,6 +204,7 @@ class _SetRow extends StatelessWidget {
       TextInputType keyboard = const TextInputType.numberWithOptions(
         decimal: true,
       ),
+      String? hint,
     }) => Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -171,7 +213,6 @@ class _SetRow extends StatelessWidget {
           child: TextField(
             key: Key('${name}_${exerciseIndex}_$setIndex'),
             controller: c,
-            enabled: set.done,
             textAlign: TextAlign.center,
             keyboardType: keyboard,
             onChanged: (_) => onChanged(),
@@ -180,6 +221,7 @@ class _SetRow extends StatelessWidget {
                 : const TextStyle(color: AppColors.textMuted),
             decoration: formDecoration(
               error: bad,
+              hint: hint,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
             ),
           ),
@@ -199,7 +241,13 @@ class _SetRow extends StatelessWidget {
                 child: Text('${setIndex + 1}', textAlign: TextAlign.center),
               ),
               if (tracking == ExerciseTracking.weightReps) ...[
-                field('weight', l.weightKg, set.weight, e == InputError.weight),
+                field(
+                  'weight',
+                  l.weightKg,
+                  set.weight,
+                  e == InputError.weight,
+                  hint: bodyweight ? l.logBodyweightHint : null,
+                ),
                 field(
                   'reps',
                   l.reps,

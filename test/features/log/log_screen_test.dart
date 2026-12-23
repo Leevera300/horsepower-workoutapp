@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/app.dart';
 import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/app/locale.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/app/router.dart';
 import 'package:horsepower/data/database.dart';
@@ -14,9 +15,11 @@ import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/domain/workout.dart';
+import 'package:horsepower/shared/units.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -123,6 +126,34 @@ Future<void> _pushDay(WidgetTester tester) async {
   await _sets(tester, 2, [('25', '12'), ('27.5', '10')]);
 }
 
+String _field(WidgetTester tester, String key) =>
+    tester.widget<TextField>(_key(key)).controller!.text;
+
+/// The app closed and opened again, with the same settings and database.
+Future<void> _restart(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(
+          await SharedPreferences.getInstance(),
+        ),
+        databaseProvider.overrideWithValue(_db),
+        initialProfileProvider.overrideWithValue(sampleProfile),
+        clockProvider.overrideWithValue(() => _now),
+      ],
+      child: const HorsePowerApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  _container = ProviderScope.containerOf(
+    tester.element(find.byType(MaterialApp)),
+  );
+  _router.go('/log');
+  await tester.pumpAndSettle();
+}
+
 String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(_key(key)).data!;
 
@@ -177,19 +208,22 @@ void main() {
     await see('3+ exercises bonus');
     await see('Personal record bonus');
     await see('— → 90 kg');
-    await see('0 → 21 (+21)'); // strength: 90 * 0.28 / 1.2
+    await see('0 → 25 (+25)'); // strength: 85 * (1 + 8 / 30) * 0.28 / 1.2
     expect(find.text('New division: Bronze'), findsWidgets);
     await see('Done');
     expect(_container.read(medalBalanceProvider), 50);
-    expect(_container.read(statsProvider).strength, 21);
+    expect(_container.read(statsProvider).strength, 25);
     expect(
       _container.read(standingRecordsProvider)[RecordType.benchPress]?.value,
       90,
     );
     expect(await _db.select(_db.statSnapshots).get(), hasLength(1));
 
-    // Done returns to an empty form.
+    // Done goes Home; the form is empty again.
     await _tap(tester, find.text('Done'));
+    expect(_key('home'), findsOneWidget);
+    _router.go('/log');
+    await tester.pumpAndSettle();
     expect(_key('weight_0_0'), findsNothing);
   });
 
@@ -316,6 +350,8 @@ void main() {
     await _type(tester, 'logName', 'First');
     await _save(tester);
     await _tap(tester, find.text('Done'));
+    _router.go('/log');
+    await tester.pumpAndSettle();
     final first = (await _stored()).single;
     final balance = _container.read(medalBalanceProvider);
 
@@ -324,6 +360,8 @@ void main() {
     await _type(tester, 'logName', 'Heavy');
     await _save(tester);
     await _tap(tester, find.text('Done'));
+    _router.go('/log');
+    await tester.pumpAndSettle();
     double? bench() =>
         _container.read(standingRecordsProvider)[RecordType.benchPress]?.value;
     expect(bench(), 100);
@@ -341,7 +379,7 @@ void main() {
     await _tap(tester, find.text('Keep editing'));
     await _save(tester);
     await _tap(tester, find.text('Done'));
-    expect(find.textContaining('82.5 kg  × 10'), findsOneWidget);
+    expect(find.textContaining('82.5 kg × 10'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('825 kg'), findsOneWidget);
@@ -450,5 +488,150 @@ void main() {
     expect((await _stored()).single.name, '하체 데이');
     expect(find.text('운동 기록'), findsWidgets);
     expect(find.text('개인 기록 보너스'), findsOneWidget);
+  });
+
+  group('coming back to the form', () {
+    testWidgets('an unfinished workout survives a restart', (tester) async {
+      await _pump(tester);
+      await _add(tester, 'bench_press', 'bench');
+      await _sets(tester, 0, [('80', '10'), ('85', '8')]);
+      await _type(tester, 'logNotes', 'felt good');
+      await _tap(tester, _key('done_0_1'));
+
+      await _restart(tester);
+      expect(_field(tester, 'weight_0_1'), '85');
+      expect(_field(tester, 'logNotes'), 'felt good');
+      expect(_key('logUnticked'), findsOneWidget);
+      await _save(tester);
+      expect((await _stored()).single.exercises.single.sets, hasLength(1));
+
+      // Saved, so there is nothing left to bring back.
+      await _restart(tester);
+      expect(_key('weight_0_0'), findsNothing);
+    });
+
+    testWidgets('the form can be cleared', (tester) async {
+      await _pump(tester);
+      expect(_key('logClear'), findsNothing);
+      await _add(tester, 'bench_press', 'bench');
+      await _tap(tester, _key('logClear'));
+      await _tap(tester, _key('logConfirm'));
+      expect(_key('weight_0_0'), findsNothing);
+      await _restart(tester);
+      expect(_key('weight_0_0'), findsNothing);
+    });
+
+    testWidgets('last time, and repeating a workout', (tester) async {
+      await _pump(tester);
+      await _add(tester, 'bench_press', 'bench');
+      expect(find.textContaining('Last time'), findsNothing);
+      await _sets(tester, 0, [('80', '10'), ('82.5', '8')]);
+      await _save(tester);
+      await _tap(tester, find.text('Done'));
+      final first = (await _stored()).single;
+      _router.go('/log');
+      await tester.pumpAndSettle();
+      await _add(tester, 'bench_press', 'bench');
+      expect(find.textContaining('80 kg × 10, 82.5 kg × 8'), findsOneWidget);
+      await _tap(tester, _key('useLast_0'));
+      expect(_field(tester, 'weight_0_1'), '82.5');
+
+      // Repeating asks before it replaces what is there.
+      _router.go('/workout/${first.id}');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Repeat this workout'));
+      await _tap(tester, _key('logConfirm'));
+      expect(_field(tester, 'logName'), 'Push Day');
+      expect(_field(tester, 'reps_0_0'), '10');
+      // Nothing is ticked, so nothing is saved by accident.
+      await _save(tester);
+      expect(await _stored(), hasLength(1));
+      await _tap(tester, _key('done_0_0'));
+      await _save(tester);
+      final all = await _stored();
+      expect(all, hasLength(2));
+      final ids = {for (final w in all) w.exercises.single.sets.first.id};
+      expect(ids, hasLength(2));
+    });
+
+    testWidgets('the suggestion fills the form', (tester) async {
+      await _pump(tester);
+      _router.go('/dashboard');
+      await tester.pumpAndSettle();
+      await _tap(tester, _key('homeStartSuggested'));
+      expect(_field(tester, 'logName'), 'Leg Day');
+      expect(_field(tester, 'reps_0_0'), '5');
+      expect(_key('logUnticked'), findsOneWidget);
+    });
+  });
+
+  testWidgets('an exercise without weight counts the body', (tester) async {
+    await _pump(tester);
+    await _add(tester, 'squat', 'squat');
+    await _type(tester, 'reps_0_0', '15');
+    // 92 kg * 0.7 * 15
+    expect(_text(tester, 'logVolume'), '966 kg');
+    await _save(tester);
+    expect(
+      (await _stored()).single.exercises.single.sets.single.weightKg,
+      null,
+    );
+    // A bench press still needs its weight.
+    _router.go('/log');
+    await tester.pumpAndSettle();
+    await _add(tester, 'bench_press', 'bench');
+    await _type(tester, 'reps_0_0', '15');
+    await _save(tester);
+    expect(find.textContaining('Enter a weight'), findsOneWidget);
+  });
+
+  testWidgets('search by muscle, and an own exercise', (tester) async {
+    await _pump(tester);
+    await _tap(tester, find.text('Add exercise'));
+    await _type(tester, 'exerciseSearch', 'calves');
+    expect(_key('pick_calf_raise'), findsOneWidget);
+    await _type(tester, 'exerciseSearch', 'rdl');
+    expect(_key('pick_romanian_deadlift'), findsOneWidget);
+    await _type(tester, 'exerciseSearch', 'Sled Push');
+    await _tap(tester, _key('createExercise'));
+    await _tap(tester, _key('newMuscle_quads'));
+    await _tap(tester, _key('newExerciseSave'));
+    expect(find.text('Sled Push'), findsOneWidget);
+    await _sets(tester, 0, [('60', '10')]);
+    await _save(tester);
+    final id = (await _stored()).single.exercises.single.exerciseId;
+    expect(id, startsWith('custom_'));
+
+    // Removed from the picker, but the workout keeps its name.
+    _router.go('/log');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Add exercise'));
+    await _tap(tester, _key('removeOwn_$id'));
+    expect(_key('pick_$id'), findsNothing);
+    _router.go('/workout/${(await _stored()).single.id}');
+    await tester.pumpAndSettle();
+    expect(find.text('Sled Push'), findsOneWidget);
+    await _db.reset();
+    expect(ownExercises, isEmpty);
+  });
+
+  testWidgets('pounds and miles', (tester) async {
+    await _pump(tester);
+    await _add(tester, 'bench_press', 'bench');
+    await _sets(tester, 0, [('100', '5')]);
+    await _container.read(unitsProvider.notifier).set(Units.imperial);
+    await tester.pumpAndSettle();
+    expect(_field(tester, 'weight_0_0'), '220.46');
+    expect(_text(tester, 'logVolume'), '1,102.3 lb');
+    await _type(tester, 'weight_0_0', '225');
+    await _tap(tester, find.text('Running').first);
+    await _type(tester, 'runDistance', '3');
+    await _type(tester, 'runM', '24');
+    expect(_text(tester, 'logPace'), '8:00 /mi');
+    await _save(tester);
+    final w = (await _stored()).single;
+    expect(w.exercises.first.sets.single.weightKg, closeTo(102.058, 0.001));
+    expect(w.exercises.last.sets.single.distanceKm, closeTo(4.828, 0.001));
+    expect(find.textContaining('225 lb'), findsWidgets);
   });
 }

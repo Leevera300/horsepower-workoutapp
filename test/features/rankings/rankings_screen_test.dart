@@ -12,6 +12,8 @@ import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../prefs.dart';
+
 const RankingPerson _me = (
   name: (en: 'Horsepower', ko: '마력'),
   gender: Gender.male,
@@ -38,6 +40,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        await prefsOverride(),
         myRankingProvider.overrideWithValue(_me),
         statsProvider.overrideWithValue(
           UserStats(

@@ -40,7 +40,10 @@ void main() {
     expect(textWith('0/7'), findsOneWidget);
     expect(find.text('Leg Day'), findsOneWidget);
     expect(find.text('Trained (0)'), findsOneWidget);
-    expect(find.text('Missed (11)'), findsOneWidget);
+    // Nothing is missed before there is anything to miss.
+    expect(find.text('Not trained yet'), findsOneWidget);
+    expect(find.textContaining('Missed'), findsNothing);
+    expect(find.byKey(const Key('homeWelcome')), findsOneWidget);
     final button = find.byKey(const Key('homeLogWorkout'));
     await tester.ensureVisible(button);
     await tester.tap(button);
@@ -54,6 +57,7 @@ void main() {
       const HomeScreen(),
       workouts: [liftWorkout('bench_press', 100, daysAgo: 1)],
     );
+    expect(find.byKey(const Key('homeWelcome')), findsNothing);
     expect(textWith('1/7'), findsOneWidget);
     expect(find.text('Day 1'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);

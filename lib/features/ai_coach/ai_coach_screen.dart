@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
-import 'package:horsepower/domain/suggestion.dart';
+import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
+import 'package:horsepower/features/log/planned_workout.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/focus_text.dart';
@@ -23,7 +24,8 @@ class AiCoachScreen extends ConsumerWidget {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     String k(String s) => ko ? keepAll(s) : s;
     final trained = ref.watch(trainedThisWeekProvider);
-    final suggestion = suggestFocus(trained);
+    final suggestion = ref.watch(suggestionProvider);
+    final first = ref.watch(workoutsProvider).value?.isEmpty ?? true;
     const gap = SizedBox(height: AppSpacing.md);
     final muted = t.bodyMedium?.copyWith(color: AppColors.textMuted);
     return Scaffold(
@@ -92,7 +94,9 @@ class AiCoachScreen extends ConsumerWidget {
                           for (final m in suggestion.missed)
                             StatusChip(
                               label: muscleName(l, m),
-                              status: ChipStatus.missed,
+                              status: first
+                                  ? ChipStatus.neutral
+                                  : ChipStatus.missed,
                             ),
                         ],
                       ),
@@ -117,7 +121,7 @@ class AiCoachScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      k(focusBody(l, suggestion.focus)),
+                      k(focusBody(l, suggestion, first: first)),
                       style: t.bodyMedium,
                     ),
                     for (final id in suggestion.exerciseIds)
@@ -152,11 +156,24 @@ class AiCoachScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            NeonButton(
-              icon: Icons.add,
-              label: l.logWorkout,
-              onPressed: () => context.go('/log'),
-            ),
+            if (suggestion.exerciseIds.isEmpty)
+              NeonButton(
+                icon: Icons.add,
+                label: l.logWorkout,
+                onPressed: () => context.go('/log'),
+              )
+            else
+              NeonButton(
+                key: const Key('coachStart'),
+                icon: Icons.play_arrow,
+                label: l.startSuggested,
+                onPressed: () {
+                  ref
+                      .read(plannedWorkoutProvider.notifier)
+                      .plan(suggestedWorkout(ref, l));
+                  context.go('/log');
+                },
+              ),
           ],
         ),
       ),

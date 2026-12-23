@@ -11,29 +11,10 @@ import 'package:horsepower/shared/medal_reason.dart';
 import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/record_format.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
-
-String _recordName(AppLocalizations l, RecordType t) => switch (t) {
-  RecordType.benchPress => l.benchPress,
-  RecordType.squat => l.squat,
-  RecordType.deadlift => l.deadlift,
-  RecordType.powerliftingTotal => l.powerliftingTotal,
-  RecordType.fastestMile => l.fastestMile,
-  RecordType.fastest5k => l.fastest5k,
-  RecordType.longestRun => l.longestRun,
-  RecordType.mostWeeklyDistance => l.weeklyDistance,
-  RecordType.longestStreak => l.workoutStreak,
-  RecordType.mostWeeklyVolume => l.weeklyVolume,
-};
-
-String _recordValue(AppLocalizations l, RecordType t, double v) => switch (t) {
-  RecordType.fastestMile || RecordType.fastest5k => formatDuration(v.round()),
-  RecordType.longestRun || RecordType.mostWeeklyDistance => formatKm(l, v),
-  RecordType.longestStreak => l.rankingsDays(v.round()),
-  _ => l.kgValue(v),
-};
 
 /// What the last save changed.
 class SummaryScreen extends ConsumerWidget {
@@ -60,8 +41,10 @@ class SummaryScreen extends ConsumerWidget {
             NeonButton(
               icon: Icons.check,
               label: l.summaryDone,
-              onPressed: () =>
-                  context.canPop() ? context.pop() : context.go('/dashboard'),
+              // Home shows what the workout changed; an edit goes back to it.
+              onPressed: () => (summary?.edited ?? false) && context.canPop()
+                  ? context.pop()
+                  : context.go('/dashboard'),
             ),
           ],
         ),
@@ -99,10 +82,11 @@ class SummaryScreen extends ConsumerWidget {
       (l.muscleBalance, s.before.muscleBalance, s.after.muscleBalance),
     ];
     String record(PersonalRecord r) => [
-      if (r.previousValue != null) _recordValue(l, r.type, r.previousValue!),
+      if (r.previousValue != null)
+        formatRecordValue(l, r.type, r.previousValue!),
       if (r.previousValue == null) '—',
       '→',
-      _recordValue(l, r.type, r.value),
+      formatRecordValue(l, r.type, r.value),
       if (r.isEstimate) '(${l.summaryEstimate})',
     ].join(' ');
     return [
@@ -131,7 +115,7 @@ class SummaryScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            pair(l.totalVolume, l.kgValue(s.volume)),
+            pair(l.totalVolume, formatVolume(l, s.volume)),
             if (run.km > 0) pair(l.distance, formatKm(l, run.km)),
             if (run.km > 0 && run.seconds > 0)
               pair(l.averagePace, formatPace(l, run.km, run.seconds)),
@@ -180,10 +164,12 @@ class SummaryScreen extends ConsumerWidget {
           children: [
             if (s.records.isEmpty) Text(l.summaryNoPrs, style: muted),
             for (final r in s.records)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: pair(_recordName(l, r.type), record(r)),
-              ),
+              // The lifted weight already says it.
+              if (!s.records.any((o) => o.type == r.type.lifted))
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: pair(recordName(l, r.type), record(r)),
+                ),
           ],
         ),
       ),

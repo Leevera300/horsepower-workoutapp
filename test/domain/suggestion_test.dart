@@ -45,6 +45,45 @@ void main() {
     expect(s.missed, MuscleGroup.values);
   });
 
+  test('only what the equipment allows', () {
+    for (final e in Equipment.values) {
+      for (final trained in [
+        <MuscleGroup>{},
+        {MuscleGroup.chest},
+        all.difference({MuscleGroup.back}),
+        all.difference({MuscleGroup.chest}),
+      ]) {
+        final s = suggestFocus(trained, equipment: [e]);
+        expect(s.exerciseIds.length, greaterThan(1), reason: '$e ${s.focus}');
+        for (final id in s.exerciseIds) {
+          expect(canDo(exerciseById(id)!, [e]), isTrue, reason: '$e $id');
+        }
+      }
+    }
+    expect(suggestFocus({}, equipment: [Equipment.bodyweight]).exerciseIds, [
+      'squat',
+      'calf_raise',
+      'lunge',
+      'glute_bridge',
+    ]);
+  });
+
+  test('beginners get three simple exercises', () {
+    final s = suggestFocus({}, experience: TrainingExperience.beginner);
+    expect(s.exerciseIds, ['squat', 'leg_press', 'calf_raise']);
+    expect(s.sets.sets, 3);
+  });
+
+  test('the goal sets the repetitions, and adds cardio', () {
+    ({int reps, int sets}) of(TrainingGoal g) => suggestFocus({}, goal: g).sets;
+    expect(of(TrainingGoal.strength), (sets: 4, reps: 5));
+    expect(of(TrainingGoal.endurance), (sets: 3, reps: 15));
+    expect(
+      suggestFocus({}, goal: TrainingGoal.weightLoss).exerciseIds.last,
+      'running',
+    );
+  });
+
   test('suggested ids are in the catalog', () {
     for (final trained in [
       <MuscleGroup>{},
