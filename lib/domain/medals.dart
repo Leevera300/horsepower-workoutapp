@@ -4,6 +4,7 @@ import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medal_transaction.dart';
 import 'package:horsepower/domain/personal_record.dart';
+import 'package:horsepower/domain/records.dart' show distanceTolerance;
 import 'package:horsepower/domain/workout.dart';
 
 /// A medal award the history deserves. `periodKey` is the workout id for
@@ -93,8 +94,7 @@ Set<Award> desiredAwards(
         }
       }
     }
-    // Tolerance for sums like 1.1 + 2.2 + 1.7.
-    if (km >= 5 - 1e-9) weekly(MedalReason.weeklyFiveKm, week, 50);
+    if (km >= 5 * distanceTolerance) weekly(MedalReason.weeklyFiveKm, week, 50);
   }
 
   final days = {for (final w in workouts) w.date}.toList()..sort();

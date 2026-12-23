@@ -12,6 +12,7 @@ import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/stats/formulas.dart';
 import 'package:horsepower/domain/workout.dart';
+import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/features/log/exercise_panel.dart';
 import 'package:horsepower/features/log/exercise_sheet.dart';
 import 'package:horsepower/features/log/form_fields.dart';
@@ -266,6 +267,15 @@ class _FormState extends ConsumerState<_Form> {
       });
       return;
     }
+    if (_draft.unticked > 0 &&
+        !await _confirm(
+          l.logSaveTickedTitle,
+          l.logUnticked(_draft.unticked),
+          l.logSaveTicked,
+        )) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _saving = true);
     final typed = _draft.name.text.trim();
     final workout = Workout(
@@ -431,12 +441,16 @@ class _FormState extends ConsumerState<_Form> {
                   read.errors.isEmpty &&
                   read.runDistance == null &&
                   read.runTime == null) ...[
-                FormError(l.logNothingToSave),
+                FormError(
+                  _draft.unticked > 0 ? l.logNothingTicked : l.logNothingToSave,
+                ),
                 gap,
               ],
               if (_draft.unticked > 0) ...[
                 Text(
-                  l.logUnticked(_draft.unticked),
+                  l.localeName == 'ko'
+                      ? keepAll(l.logUnticked(_draft.unticked))
+                      : l.logUnticked(_draft.unticked),
                   key: const Key('logUnticked'),
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
@@ -537,6 +551,7 @@ class _FormState extends ConsumerState<_Form> {
 
   List<Widget> _running(AppLocalizations l, DraftResult? read) {
     const gap = SizedBox(height: AppSpacing.md);
+    final distanceUnit = l.units == Units.imperial ? 'mi' : 'km';
     final km = _draft.runKm;
     final seconds = _draft.runDuration;
     Widget number(
@@ -571,7 +586,8 @@ class _FormState extends ConsumerState<_Form> {
     return [
       PanelCard(
         icon: Icons.route,
-        title: l.distance,
+        // The field shows its unit only once something is typed.
+        title: '${l.distance} ($distanceUnit)',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -580,7 +596,7 @@ class _FormState extends ConsumerState<_Form> {
               l.distance,
               _draft.runDistance,
               error: distanceError != null,
-              suffix: l.units == Units.imperial ? 'mi' : 'km',
+              suffix: distanceUnit,
               decimal: true,
             ),
             if (distanceError != null)

@@ -113,14 +113,19 @@ class WorkoutService {
   ) {
     final old = {for (final r in before) r.id: r.value};
     final standing = currentRecords(before);
+    final now = currentRecords(after);
     return [
       for (final r in after)
         if (!_runningTotals.contains(r.type) &&
             r.workoutId == workoutId &&
+            // Not when a later workout already did better.
+            r.id == now[r.type]?.id &&
             (old[r.id] == null || (old[r.id]! - r.value).abs() > 1e-9))
           r,
-      for (final r in currentRecords(after).values)
+      for (final r in now.values)
         if (_runningTotals.contains(r.type) &&
+            // The first week has nothing to beat.
+            (r.type == RecordType.longestStreak || r.previousValue != null) &&
             r.value > (standing[r.type]?.value ?? 0) + 1e-9)
           r,
     ];

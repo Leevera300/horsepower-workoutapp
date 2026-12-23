@@ -66,6 +66,7 @@ UserStats recalculateStats(
       math.max(best[type]?.value ?? 0, equivalent[lift] ?? 0);
 
   var weeklyKm = 0.0;
+  var longestKm = 0.0;
   var cardioSeconds = 0;
   double? bestPace;
   var totalSets = 0;
@@ -82,9 +83,10 @@ UserStats recalculateStats(
           continue;
         }
         cardioSeconds += math.max(0, s.durationSeconds ?? 0);
-        final km = s.distanceKm ?? 0;
-        if (e.exerciseId != 'running' || !km.isFinite || km <= 0) continue;
+        final km = runningEquivalentKm(e.exerciseId, s);
+        if (km <= 0) continue;
         if (inWeek) weeklyKm += km;
+        longestKm = math.max(longestKm, km);
         final p = calculateRunningPace(km, s.durationSeconds);
         if (km >= 1 && p > 0 && p < (bestPace ?? double.infinity)) bestPace = p;
       }
@@ -121,7 +123,7 @@ UserStats recalculateStats(
   );
   final endurance = calculateEnduranceStat(
     weeklyKm: weeklyKm,
-    longestRunKm: best[RecordType.longestRun]?.value ?? 0,
+    longestRunKm: math.max(longestKm, best[RecordType.longestRun]?.value ?? 0),
     totalCardioHours: cardioSeconds / 3600,
   );
   final consistency = calculateConsistencyStat(

@@ -46,6 +46,17 @@ const Map<String, String> _aliases = {
   'jump_rope': 'skipping',
 };
 
+/// Wider names for a muscle, in both languages.
+String _bodyPart(MuscleGroup m) => switch (m) {
+  MuscleGroup.quads ||
+  MuscleGroup.hamstrings ||
+  MuscleGroup.glutes ||
+  MuscleGroup.calves => 'legs lowerbody 하체 다리',
+  MuscleGroup.biceps || MuscleGroup.triceps => 'arms 팔',
+  MuscleGroup.core => 'abs stomach 복근 배',
+  _ => '',
+};
+
 class _ExerciseSheet extends ConsumerStatefulWidget {
   const _ExerciseSheet();
 
@@ -56,13 +67,16 @@ class _ExerciseSheet extends ConsumerStatefulWidget {
 class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
   String _query = '';
 
-  static String _plain(String s) =>
-      s.toLowerCase().replaceAll(RegExp(r'[\s\-]'), '');
+  static String _plain(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s\-]'), '')
+      // Both spellings are common.
+      .replaceAll('스쾃', '스쿼트');
 
   bool _matches(AppLocalizations l, Exercise e, String query) => [
     exerciseName(l, e.id),
     _aliases[e.id] ?? '',
-    for (final m in e.muscles) muscleName(l, m),
+    for (final m in e.muscles) ...[muscleName(l, m), _bodyPart(m)],
   ].any((s) => _plain(s).contains(query));
 
   Future<void> _create() async {
@@ -75,7 +89,28 @@ class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
 
   Future<void> _remove(Exercise e) async {
     final messenger = ScaffoldMessenger.of(context);
-    final failed = AppLocalizations.of(context).actionFailed;
+    final l = AppLocalizations.of(context);
+    final failed = l.actionFailed;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.panelRaised,
+        title: Text(exerciseName(l, e.id)),
+        content: Text(l.logRemoveOwnBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          TextButton(
+            key: const Key('removeOwnConfirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.logRemoveOwnYes),
+          ),
+        ],
+      ),
+    );
+    if (!(sure ?? false) || !mounted) return;
     try {
       await ref.read(customExerciseRepositoryProvider).remove(e.id);
     } on Object catch (e, stack) {
@@ -254,6 +289,7 @@ class _NewExerciseState extends ConsumerState<_NewExercise> {
     }) => ChoiceChip(
       key: Key(key),
       label: Text(label, style: const TextStyle(color: AppColors.text)),
+      side: BorderSide(color: on ? AppColors.primary : AppColors.outline),
       backgroundColor: AppColors.bg,
       selectedColor: AppColors.primaryDim,
       checkmarkColor: AppColors.primary,
@@ -279,6 +315,7 @@ class _NewExerciseState extends ConsumerState<_NewExercise> {
           Text(l.logMainMuscle),
           Wrap(
             spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
               for (final m in MuscleGroup.values)
                 chip('newMuscle_${m.name}', muscleName(l, m), () {
@@ -294,6 +331,7 @@ class _NewExerciseState extends ConsumerState<_NewExercise> {
           Text(l.logTrackingTitle),
           Wrap(
             spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
               for (final (t, label) in [
                 (ExerciseTracking.weightReps, l.logTrackingWeight),

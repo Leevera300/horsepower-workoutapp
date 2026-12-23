@@ -7,6 +7,9 @@ import 'package:horsepower/domain/workout.dart';
 
 const mileKm = 1.609344;
 
+/// How much of a distance has to be there to count as it.
+const distanceTolerance = 0.995;
+
 /// Absorbs floating-point noise in sums and unit conversions.
 const _epsilon = 1e-9;
 
@@ -102,7 +105,8 @@ List<PersonalRecord> replayRecords(
     ) {
       final km = set.distanceKm!;
       final seconds = set.durationSeconds ?? 0;
-      if (km < targetKm || seconds <= 0) return best;
+      // 3.1 miles is a 5K, although it is 11 m short.
+      if (km < targetKm * distanceTolerance || seconds <= 0) return best;
       final value = seconds * targetKm / km;
       if (best != null && value >= best.value) return best;
       return (value: value, setId: set.id, isEstimate: km > targetKm * 1.01);

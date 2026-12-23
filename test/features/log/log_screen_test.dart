@@ -502,7 +502,10 @@ void main() {
       expect(_field(tester, 'weight_0_1'), '85');
       expect(_field(tester, 'logNotes'), 'felt good');
       expect(_key('logUnticked'), findsOneWidget);
+      // Leaving a set out is asked about.
       await _save(tester);
+      expect(await _stored(), isEmpty);
+      await _tap(tester, _key('logConfirm'));
       expect((await _stored()).single.exercises.single.sets, hasLength(1));
 
       // Saved, so there is nothing left to bring back.
@@ -546,8 +549,11 @@ void main() {
       // Nothing is ticked, so nothing is saved by accident.
       await _save(tester);
       expect(await _stored(), hasLength(1));
-      await _tap(tester, _key('done_0_0'));
+      expect(find.textContaining('No set is ticked'), findsOneWidget);
+      // Typing what was done ticks the set.
+      await _type(tester, 'reps_0_0', '9');
       await _save(tester);
+      await _tap(tester, _key('logConfirm'));
       final all = await _stored();
       expect(all, hasLength(2));
       final ids = {for (final w in all) w.exercises.single.sets.first.id};
@@ -590,6 +596,8 @@ void main() {
     await _tap(tester, find.text('Add exercise'));
     await _type(tester, 'exerciseSearch', 'calves');
     expect(_key('pick_calf_raise'), findsOneWidget);
+    await _type(tester, 'exerciseSearch', '하체');
+    expect(_key('pick_squat'), findsOneWidget);
     await _type(tester, 'exerciseSearch', 'rdl');
     expect(_key('pick_romanian_deadlift'), findsOneWidget);
     await _type(tester, 'exerciseSearch', 'Sled Push');
@@ -607,6 +615,7 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Add exercise'));
     await _tap(tester, _key('removeOwn_$id'));
+    await _tap(tester, _key('removeOwnConfirm'));
     expect(_key('pick_$id'), findsNothing);
     _router.go('/workout/${(await _stored()).single.id}');
     await tester.pumpAndSettle();

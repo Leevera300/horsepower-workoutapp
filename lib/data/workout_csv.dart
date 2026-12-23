@@ -29,15 +29,18 @@ String workoutsCsv(
             w.name,
             exerciseName(e.exerciseId),
             i + 1,
-            s.weightKg,
+            _number(s.weightKg),
             s.reps,
-            s.distanceKm,
+            _number(s.distanceKm),
             s.durationSeconds,
             w.notes,
           ],
   ];
   return rows.map((r) => r.map(_cell).join(',')).join('\r\n');
 }
+
+/// Without the noise that converting from pounds and miles leaves.
+num? _number(double? v) => v == null ? null : (v * 1000).round() / 1000;
 
 String _cell(Object? value) {
   final s = '${value ?? ''}';

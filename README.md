@@ -36,10 +36,10 @@ flowchart LR
 | Stat | Built from |
 |---|---|
 | Strength | Best estimated one-rep max in bench press, squat and deadlift (weight × (1 + reps / 30), up to 12 reps). Push-ups, pull-ups, dips and similar count until a lift beats them |
-| Cardio | Fastest mile, fastest 5K, average pace |
+| Cardio | Fastest mile, fastest 5K, average pace. Cycling, walking and other cardio count for part of a run |
 | Endurance | Distance in the last 7 days, longest run, total cardio time |
 | Consistency | Workout days in the last 7 days, streak, workouts in the last 30 days |
-| Volume | Sets, reps and weight lifted; without added weight, the share of your body the exercise moves |
+| Volume | Sets, reps and weight lifted; or, while that is more, the share of your body the exercise moves |
 | Muscle balance | How evenly the 11 muscle groups were trained in the last 7 days |
 | Overall | Weighted average: 30 / 20 / 15 / 15 / 10 / 10 |
 

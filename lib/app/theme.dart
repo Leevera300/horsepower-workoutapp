@@ -110,6 +110,8 @@ final ThemeData appTheme = _build();
 
 ThemeData _build() {
   final base = ThemeData(
+    // Flutter shrinks buttons in desktop browsers.
+    visualDensity: VisualDensity.standard,
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.bg,

@@ -155,8 +155,8 @@ void main() {
     expect(s.strength, 104);
     // Mile, 5K and best pace are all 6 min/km.
     expect(s.cardio, 60);
-    // 1.5*10 + 2.5*10 + 0.2*2
-    expect(s.endurance, 40);
+    // The ride is worth 9 km of running: 1.5*19 + 2.5*10 + 0.2*2
+    expect(s.endurance, 54);
     // 8*1 day + streak 1 + 1.5*1
     expect(s.consistency, 11);
     // 0 this week, 2350 kg, 3 sets, 15 reps
@@ -234,6 +234,41 @@ void main() {
         fallbackAge: 30,
       ).map((r) => r.type),
       isNot(contains(RecordType.squat)),
+    );
+  });
+
+  test('cardio other than running counts for part of a run', () {
+    for (final (id, set) in [
+      ('cycling', run(20, 3600)),
+      ('walking', run(4, 2400)),
+      ('jump_rope', const WorkoutSet(id: 's', durationSeconds: 1200)),
+    ]) {
+      final history = [
+        workout('a', day(12, 1), [
+          ex(id, [set]),
+        ]),
+      ];
+      final s = stats(history, day(12, 1));
+      expect(s.cardio, greaterThan(0), reason: id);
+      expect(s.endurance, greaterThan(0), reason: id);
+      expect(
+        replayRecords(
+          history,
+          fallbackBodyweightKg: 80,
+          fallbackAge: 30,
+        ).map((r) => r.type),
+        isNot(contains(RecordType.longestRun)),
+      );
+    }
+  });
+
+  test('a light weight never counts for less than none', () {
+    Workout squat(double? kg) => workout('a', day(12, 1), [
+      ex('squat', [WorkoutSet(id: 's', weightKg: kg, reps: 5)]),
+    ]).copyWith(bodyweightKg: 80);
+    expect(
+      calculateWorkoutVolume(squat(5)),
+      calculateWorkoutVolume(squat(null)),
     );
   });
 

@@ -181,6 +181,7 @@ class SettingsScreen extends ConsumerWidget {
             gap,
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
+                minimumSize: const Size(64, 48),
                 foregroundColor: AppColors.warning,
                 side: const BorderSide(color: AppColors.warning),
               ),

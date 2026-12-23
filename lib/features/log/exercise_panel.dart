@@ -215,7 +215,11 @@ class _SetRow extends StatelessWidget {
             controller: c,
             textAlign: TextAlign.center,
             keyboardType: keyboard,
-            onChanged: (_) => onChanged(),
+            onChanged: (_) {
+              // Whoever writes down what they did has done it.
+              set.done = true;
+              onChanged();
+            },
             style: set.done
                 ? null
                 : const TextStyle(color: AppColors.textMuted),

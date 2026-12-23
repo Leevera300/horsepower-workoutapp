@@ -593,5 +593,10 @@
   "logTrackingReps": "횟수만",
   "logTrackingTime": "시간과 거리",
   "logAddOwn": "추가",
-  "logRemoveOwn": "내 운동에서 삭제"
+  "logRemoveOwn": "내 운동에서 삭제",
+  "logNothingTicked": "체크한 세트가 없어요. 끝낸 세트를 체크하세요.",
+  "logSaveTickedTitle": "나머지 세트 없이 저장할까요?",
+  "logSaveTicked": "저장",
+  "logRemoveOwnBody": "목록에서만 사라지고, 이미 기록한 운동에는 남아요.",
+  "logRemoveOwnYes": "삭제"
 }

@@ -81,11 +81,35 @@ double estimateOneRepMax(double weightKg, int reps) {
 }
 
 /// What one repetition of [set] moves, in kg: the weight, or a share of
-/// [bodyweightKg] when none was added.
-double loadKg(Exercise? exercise, WorkoutSet set, double? bodyweightKg) {
-  final weight = _safe(set.weightKg);
-  if (weight > 0) return weight;
-  return _safe(bodyweightKg) * (exercise?.bodyweightShare ?? 0);
+/// [bodyweightKg] while that is more. So a light weight never counts for less
+/// than none.
+double loadKg(Exercise? exercise, WorkoutSet set, double? bodyweightKg) =>
+    math.max(
+      _safe(set.weightKg),
+      _safe(bodyweightKg) * (exercise?.bodyweightShare ?? 0),
+    );
+
+/// How much running one km of another kind of cardio is worth, roughly by the
+/// energy it takes.
+const Map<String, double> _runningShare = {
+  'running': 1,
+  'walking': 0.6,
+  'cycling': 0.3,
+  'rowing_machine': 0.9,
+  'elliptical': 0.8,
+  'swimming': 3.5,
+};
+
+/// Without a distance, time counts as an easy run.
+const _easySecondsPerKm = 600;
+
+/// The run that [set] of a cardio exercise is worth, in km.
+double runningEquivalentKm(String exerciseId, WorkoutSet set) {
+  final km = _safe(set.distanceKm);
+  if (km > 0) return km * (_runningShare[exerciseId] ?? 1);
+  return exerciseId == 'running'
+      ? 0
+      : _safe(set.durationSeconds) / _easySecondsPerKm;
 }
 
 /// Load times reps over all sets, in kg.

@@ -95,6 +95,12 @@ String formatDate(BuildContext context, DateTime date) => DateFormat(
   return (km: km, seconds: seconds);
 }
 
+/// Distance in km of all cardio in [workout].
+double cardioKm(Workout workout) => [
+  for (final e in workout.exercises)
+    for (final s in e.sets) s.distanceKm ?? 0,
+].fold(0, (a, b) => a + b);
+
 /// "6:00 /km"
 String formatPace(AppLocalizations l, double km, int seconds) =>
     l.paceValue(formatDuration((seconds / km * l.units.km).round()));

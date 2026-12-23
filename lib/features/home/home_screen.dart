@@ -498,7 +498,10 @@ class _StatsPanel extends StatelessWidget {
       (Icons.bar_chart, l.volume, s.volume, 'volume'),
       (Icons.balance, l.muscleBalance, s.muscleBalance, 'muscleBalance'),
     ];
-    final cols = _roomy(context) ? 2 : 3;
+    // Three across need room for the longest Korean name.
+    final cols = _roomy(context) || MediaQuery.sizeOf(context).width < 375
+        ? 2
+        : 3;
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.5);
     final cardHeight = (cols == 3 ? 82 : 92) * scale.toDouble();
     const gap = 6.0;

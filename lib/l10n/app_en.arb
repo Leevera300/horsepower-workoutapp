@@ -817,5 +817,10 @@
   "logTrackingReps": "Reps only",
   "logTrackingTime": "Time and distance",
   "logAddOwn": "Add",
-  "logRemoveOwn": "Remove from my exercises"
+  "logRemoveOwn": "Remove from my exercises",
+  "logNothingTicked": "No set is ticked. Tick the sets you did.",
+  "logSaveTickedTitle": "Save without the other sets?",
+  "logSaveTicked": "Save",
+  "logRemoveOwnBody": "It leaves the list. Workouts that used it keep it.",
+  "logRemoveOwnYes": "Remove"
 }

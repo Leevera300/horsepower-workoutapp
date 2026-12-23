@@ -241,7 +241,7 @@ void main() {
     addTearDown(db.close);
     await _pump(tester, overrides: [databaseProvider.overrideWithValue(db)]);
     expect(find.text('0 / 11'), findsOneWidget);
-    expect(find.text('Missed (11)'), findsOneWidget);
+    expect(find.text('Not trained yet'), findsOneWidget);
   });
 
   testWidgets('empty period from the provider', (tester) async {

@@ -193,8 +193,9 @@ class _Coverage extends StatelessWidget {
           if (missed.isNotEmpty) ...[
             heading(
               const Key('muscleMapMissed'),
-              l.missedCount(missed.length),
-              AppColors.warning,
+              // Nothing is missed before anything is trained.
+              trained.isEmpty ? l.notTrainedYet : l.missedCount(missed.length),
+              trained.isEmpty ? AppColors.textMuted : AppColors.warning,
             ),
             for (final m in missed) row(m),
           ],

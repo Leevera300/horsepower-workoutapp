@@ -162,7 +162,10 @@ class WorkoutDraft {
         );
       }
     }
-    if (km > 0) runDistance.text = inputNumber(km / units.km);
+    if (km > 0) {
+      runDistance.text = inputNumber(km / units.km);
+      _exactRunKm = (runDistance.text, km);
+    }
     if (seconds >= 3600) runHours.text = '${seconds ~/ 3600}';
     if (seconds > 0) {
       runMinutes.text = '${seconds ~/ 60 % 60}';
@@ -267,7 +270,9 @@ class WorkoutDraft {
         if (km != null) s._exactKm = (s.distance.text, km);
       }
     }
-    show(runDistance, runKm, next.km);
+    final run = runKm;
+    show(runDistance, run, next.km);
+    if (run != null) _exactRunKm = (runDistance.text, run);
     units = next;
   }
 
@@ -298,6 +303,7 @@ class WorkoutDraft {
 
   /// Null means today.
   DateTime? date;
+  (String, double)? _exactRunKm;
   String? _runId;
   String? _runSetId;
   final _removed = <SetDraft>[];
@@ -337,8 +343,8 @@ class WorkoutDraft {
   }
 
   double? get runKm {
-    final typed = parseDecimal(runDistance.text);
-    return typed != null && typed > 0 ? typed * units.km : null;
+    final km = SetDraft._exact(runDistance, _exactRunKm, units.km);
+    return km != null && km > 0 ? km : null;
   }
 
   void removeSet(ExerciseDraft e, SetDraft s) {

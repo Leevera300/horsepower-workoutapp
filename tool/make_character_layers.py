@@ -24,7 +24,7 @@ RAMPS = {
     "shorts_violet": ["#4a12a8", "#8330f0", "#b88aff", "#f2e8ff"],
     "shoes_gold": ["#6b4300", "#b97a06", "#ffc531", "#fff0b0"],
     "shoes_neon": ["#7a0a58", "#ff2d9b", "#35e4f5", "#d6fdff"],
-    "gloves_power": ["#6d0c1c", "#c81e38", "#ffc531", "#fff0b0"],
+    "gloves_power": ["#5a0a18", "#c81e38", "#ff4d63", "#ffc7cd"],
     "belt_elite": ["#4a2a06", "#94580f", "#ffc531", "#fff0b0"],
     "skin": ["#c97b4a", "#e79a66", "#f7b27e", "#ffc798"],
     "frame_gold": ["#5a3a00", "#c98a10", "#ffcf4a", "#fff4c8"],
