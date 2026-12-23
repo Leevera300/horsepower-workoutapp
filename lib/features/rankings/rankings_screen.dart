@@ -573,9 +573,7 @@ class _Table extends ConsumerWidget {
                             _Avatar(
                               figure: row.isMe
                                   ? ref.watch(figureProvider)
-                                  : row.person.gender == Gender.female
-                                  ? Figure.female
-                                  : Figure.male,
+                                  : figureOf(row.person.gender),
                               tint: _tints[row.person.tint],
                             ),
                             const SizedBox(width: AppSpacing.md),

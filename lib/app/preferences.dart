@@ -12,6 +12,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Which body the character has.
 enum Figure { male, female }
 
+/// The bodies there are pictures for, in
+/// `assets/images/character/<figure>/`. The female one waits for its artwork.
+const availableFigures = [Figure.male];
+
+Figure figureOf(Gender? gender) =>
+    gender == Gender.female && availableFigures.contains(Figure.female)
+    ? Figure.female
+    : Figure.male;
+
 final figureProvider = NotifierProvider<FigureNotifier, Figure>(
   FigureNotifier.new,
 );
@@ -23,12 +32,12 @@ class FigureNotifier extends Notifier<Figure> {
   Figure build() {
     final saved = Figure.values
         .asNameMap()[ref.read(sharedPreferencesProvider).getString(_key)];
-    if (saved != null) return saved;
+    if (saved != null && availableFigures.contains(saved)) return saved;
     // Follows the profile until the user picks one.
     final gender =
         (ref.watch(profileProvider).value ?? ref.watch(initialProfileProvider))
             ?.gender;
-    return gender == Gender.female ? Figure.female : Figure.male;
+    return figureOf(gender);
   }
 
   Future<void> set(Figure figure) async {

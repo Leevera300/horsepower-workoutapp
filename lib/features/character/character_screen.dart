@@ -110,16 +110,18 @@ class CharacterScreen extends ConsumerWidget {
                   CharacterTab.appearance => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SegmentedTabs<Figure>(
-                        key: const Key('figureChoice'),
-                        options: [
-                          (Figure.male, l.characterFigureMale),
-                          (Figure.female, l.characterFigureFemale),
-                        ],
-                        selected: ref.watch(figureProvider),
-                        onChanged: ref.read(figureProvider.notifier).set,
-                      ),
-                      gap,
+                      if (availableFigures.length > 1) ...[
+                        SegmentedTabs<Figure>(
+                          key: const Key('figureChoice'),
+                          options: [
+                            (Figure.male, l.characterFigureMale),
+                            (Figure.female, l.characterFigureFemale),
+                          ],
+                          selected: ref.watch(figureProvider),
+                          onChanged: ref.read(figureProvider.notifier).set,
+                        ),
+                        gap,
+                      ],
                       _SlotGrid(wardrobe),
                     ],
                   ),

@@ -36,6 +36,8 @@ class NeonButton extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 48),
+          // Flutter shrinks buttons in desktop browsers.
+          visualDensity: VisualDensity.standard,
           backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
           disabledBackgroundColor: Colors.transparent,
@@ -77,6 +79,7 @@ class NeonOutlinedButton extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 44),
+          visualDensity: VisualDensity.standard,
           foregroundColor: AppColors.text,
           disabledForegroundColor: AppColors.textMuted.withValues(alpha: 0.5),
           side: BorderSide.none,
