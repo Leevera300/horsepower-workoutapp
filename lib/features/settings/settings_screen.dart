@@ -7,9 +7,11 @@ import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/coach_controller.dart';
 import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/pro_membership.dart';
 import 'package:horsepower/data/workout_csv.dart';
 import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
+import 'package:horsepower/features/pro/pro_screen.dart' show proPlanName;
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/language_toggle.dart';
@@ -117,6 +119,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final version = ref.watch(appVersionProvider).value ?? '';
+    final pro = ref.watch(proMembershipProvider);
     const gap = SizedBox(height: AppSpacing.md);
 
     Widget link(IconData icon, String label, String location) => ListTile(
@@ -133,6 +136,27 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
+            PanelCard(
+              accent: AppColors.medalGold,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  key: const Key('settingsPro'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.workspace_premium,
+                    color: AppColors.medalGold,
+                  ),
+                  title: Text(l.proTitle),
+                  subtitle: Text(
+                    pro == null ? l.proFreePlan : proPlanName(l, pro.plan),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/pro'),
+                ),
+              ),
+            ),
+            gap,
             PanelCard(
               icon: Icons.language,
               title: l.language,

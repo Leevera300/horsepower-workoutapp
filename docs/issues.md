@@ -64,6 +64,7 @@ Re-sequenced 2026-11-12, workout logger first (applied the same day):
 | D40 | P6 Premium & release | task | Medium | M | 07-06 → 07-15 | Store release | D36, D29 |
 | D47 | P1 Workout logger | feature | High | M | – | Neon Pulse design system: theme and shared widgets | D2, D4 |
 | D69 | P6 Premium & release | feature | Medium | M | – | Free coach: a weekly plan from goal and fitness level (test version) | D11, D24 |
+| D70 | P6 Premium & release | feature | Medium | M | – | Pro membership: free and Pro levels with test purchases | D25 |
 
 ---
 
@@ -711,3 +712,24 @@ Free coaching that builds a weekly plan on the phone, with a test coach made of 
 - [ ] English and Korean, no overflow at large text
 
 Depends on: D11, D24. Followed by: D35
+
+---
+
+## D70 · Pro membership: free and Pro levels with test purchases
+`P6 Premium & release` · `type:feature` · Medium · M · dates not set
+
+- One shared answer to "is this user Pro?" (`isProProvider`) that ads and the AI coach read
+- Pro page: what Pro gives, a monthly and a yearly plan, and clear wording that test purchases charge nothing
+- Cancelling keeps Pro until the paid time is over; it can be taken back before then
+- A test-only button goes back to the free plan at once
+- Pro never changes stats, records or rankings. Medals stay for appearance only
+- Suggested prices, not confirmed: ₩3,900 a month, ₩29,000 a year
+- Real store billing (D36) replaces the test purchases
+
+## Done when
+- [ ] Buying a test plan turns Pro on at once, and it is still on after a restart
+- [ ] Cancelling keeps Pro until the shown date, then the app is back on the free plan
+- [ ] Stats, records and rankings are the same on free and Pro
+- [ ] Michael has confirmed the prices and the Pro page
+
+Depends on: D25

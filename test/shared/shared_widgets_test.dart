@@ -395,7 +395,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Design gallery'));
+    final gallery = find.widgetWithText(FilledButton, 'Design gallery');
+    await tester.scrollUntilVisible(
+      gallery,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(gallery);
     await tester.pumpAndSettle();
     expect(find.byType(DesignGallery), findsOneWidget);
     for (final lang in ['Korean', '영어']) {
