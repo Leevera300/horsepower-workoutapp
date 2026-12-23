@@ -148,6 +148,16 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
           ),
           _small,
           Text(_k(l.coachCovered(best.length, areasToUnlock))),
+          Text(
+            _k(
+              l.coachMissing(
+                [
+                  for (final a in MajorArea.values)
+                    if (!best.contains(a)) _areaName(l, a),
+                ].join(', '),
+              ),
+            ),
+          ),
         ],
       ),
     ),
@@ -318,7 +328,15 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
     final more = workoutsBeforeAdjusting - workoutsSince(plan, workouts);
     return [
       Text(
-        _k(plan.adjusted ? l.coachAdjusted : l.coachEstimate),
+        _k(
+          plan.adjusted
+              ? l.coachAdjusted
+              // Only a plan made from few workouts is a first guess.
+              : workouts.length - workoutsSince(plan, workouts) <
+                    workoutsBeforeAdjusting
+              ? l.coachEstimate
+              : l.coachQuestionsTitle,
+        ),
         style: t.headlineSmall?.copyWith(color: AppColors.primary),
       ),
       Text(

@@ -89,7 +89,7 @@ const ruledOutBy = <BodyPart, Set<String>>{
   },
   BodyPart.ankle: {
     'calf_raise', 'lunge', 'bulgarian_split_squat', 'step_up', 'running', //
-    'jump_rope', 'walking', 'burpee',
+    'jump_rope', 'walking', 'burpee', 'squat', 'goblet_squat',
   },
 };
 
@@ -330,7 +330,7 @@ CoachPlan? makePlan({
       sets: sets,
       reps: target,
       kg: exercise.tracking == ExerciseTracking.weightReps
-          ? _suggestedKg(workouts, id, target, today, pounds: pounds)
+          ? _suggestedKg(workouts, id, sets, target, today, pounds: pounds)
           : null,
     );
   }
@@ -389,11 +389,12 @@ CoachPlan? makePlan({
 
 const _lbKg = 0.45359237;
 
-/// The weight for [target] reps, from the last time the exercise was done.
-/// Null without a weight to go by.
+/// The weight for [sets] of [target] reps, from the last time the exercise was
+/// done. Null without a weight to go by.
 double? _suggestedKg(
   List<Workout> workouts,
   String id,
+  int sets,
   int target,
   DateTime today, {
   required bool pounds,
@@ -416,26 +417,32 @@ double? _suggestedKg(
 
   final topKg = weighted.map((s) => s.weightKg!).reduce(math.max);
   final top = topKg / unit;
-  final reps = weighted
-      .where((s) => s.weightKg == topKg)
-      .map((s) => s.reps!)
-      .reduce(math.min);
+  final atTop = [
+    for (final s in weighted)
+      if (s.weightKg == topKg) s.reps!,
+  ];
+  final reps = atTop.reduce(math.min);
   final stale = last.date.isBefore(addDays(today, -28));
   double next;
-  if (reps >= target - 2 && reps <= target + 3) {
-    final big = id == 'squat' || id == 'deadlift';
+  // One heavy set does not show what several sets of it would take.
+  final single = atTop.length == 1 && sets > 1;
+  if (!single && reps >= target - 2 && reps <= target + 3) {
+    // A light squat or deadlift would grow too fast in big steps.
+    final big =
+        (id == 'squat' || id == 'deadlift') && top >= (pounds ? 110 : 50);
     final step = top < smallBelow
         ? (pounds ? 2 : 1)
         : big
         ? (pounds ? 10 : 5)
         : (pounds ? 5 : 2.5);
-    next = !stale && reps >= target ? top + step : top;
+    next = !stale && reps >= target && atTop.length >= sets ? top + step : top;
   } else {
     final max = weighted
         .map((s) => estimateOneRepMax(s.weightKg!, s.reps!))
         .reduce(math.max);
     // Aims two reps short of failure.
     next = rounded(max / (1 + (math.min(target, 12) + 2) / 30) / unit);
+    if (single && reps <= target + 3) next = math.min(next, top);
   }
   // After a break: lighter than before, never heavier.
   if (stale) next = rounded(math.min(next, top) * 0.9);

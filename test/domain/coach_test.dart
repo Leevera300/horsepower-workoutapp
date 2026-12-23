@@ -289,18 +289,23 @@ void main() {
       pounds: pounds,
     )!.days.first.exercises.singleWhere((e) => e.exerciseId == id).kg;
 
+    // The plan of the sample profile asks for 4 sets of 5.
+    List<WorkoutSet> four(double kg, int reps) => [
+      for (var i = 0; i < 4; i++) lift(kg, reps),
+    ];
+
     test('go up when the reps were made', () {
-      expect(kg('squat', [lift(100, 5), lift(100, 5)]), 105);
-      expect(kg('squat', [lift(100, 8)]), 105);
-      expect(kg('bench_press', [lift(60, 5)]), 62.5);
-      expect(kg('bench_press', [lift(12, 5)]), 13);
+      expect(kg('squat', four(100, 5)), 105);
+      expect(kg('squat', four(100, 8)), 105);
+      expect(kg('bench_press', four(60, 5)), 62.5);
+      expect(kg('bench_press', four(12, 5)), 13);
       // The top weight counts, not the warm-up.
-      expect(kg('squat', [lift(60, 10), lift(100, 5)]), 105);
+      expect(kg('squat', [lift(60, 10), ...four(100, 5)]), 105);
     });
 
     test('hold just below the reps', () {
       expect(kg('squat', [lift(100, 5), lift(100, 4)]), 100);
-      expect(kg('squat', [lift(100, 3)]), 100);
+      expect(kg('squat', four(100, 3)), 100);
     });
 
     test('are converted from far-off reps', () {
@@ -309,18 +314,30 @@ void main() {
     });
 
     test('drop after four weeks and never rise', () {
-      expect(kg('squat', [lift(100, 5)], daysAgo: 28), 105);
-      expect(kg('squat', [lift(100, 5)], daysAgo: 29), 90);
+      expect(kg('squat', four(100, 5), daysAgo: 28), 105);
+      expect(kg('squat', four(100, 5), daysAgo: 29), 90);
       expect(kg('squat', [lift(100, 12)], daysAgo: 29), 90);
     });
 
     test('step and round in pounds', () {
       const lb = 0.45359237;
       double? pounds(String id, double weight) =>
-          kg(id, [lift(weight * lb, 5)], pounds: true)! / lb;
+          kg(id, four(weight * lb, 5), pounds: true)! / lb;
       expect(pounds('squat', 200), closeTo(210, 1e-6));
       expect(pounds('bench_press', 100), closeTo(105, 1e-6));
       expect(pounds('bench_press', 30), closeTo(32, 1e-6));
+    });
+
+    test('do not rise from fewer sets than planned', () {
+      expect(kg('squat', [lift(100, 5), lift(100, 5)]), 100);
+      // One heavy set: lighter for four of them.
+      expect(kg('squat', [lift(180, 5)]), 170);
+      expect(kg('squat', [lift(100, 8)]), 100);
+    });
+
+    test('grow in small steps while light', () {
+      expect(kg('squat', four(20, 5)), 22.5);
+      expect(kg('squat', four(50, 5)), 55);
     });
 
     test('are left out without a weight to go by', () {

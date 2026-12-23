@@ -573,7 +573,7 @@
   "settingsEditProfile": "Edit profile",
   "settingsReset": "Reset all data",
   "settingsResetTitle": "Reset all data?",
-  "settingsResetBody": "This deletes your profile, workouts, records, medals and items from this device. It cannot be undone.",
+  "settingsResetBody": "This deletes your profile, workouts, records, medals, items and coach plan from this device. It cannot be undone.",
   "settingsResetConfirm": "Delete everything",
   "settingsVersion": "Version {version}",
   "@characterBuyBody": {
@@ -892,6 +892,7 @@
   "coachUnlockTitle": "Unlock your plan",
   "coachUnlockBody": "To get a weekly plan, log one workout that works at least {needed} of these {total} muscle areas.",
   "coachCovered": "Best single workout: {count} of {needed}",
+  "coachMissing": "Still missing: {areas}",
   "coachAreaArms": "Arms",
   "coachAreaLegs": "Legs",
   "coachQuestionsTitle": "Your weekly plan",
@@ -939,6 +940,13 @@
       },
       "total": {
         "type": "int"
+      }
+    }
+  },
+  "@coachMissing": {
+    "placeholders": {
+      "areas": {
+        "type": "String"
       }
     }
   },

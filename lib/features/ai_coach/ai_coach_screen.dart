@@ -27,7 +27,7 @@ class AiCoachScreen extends ConsumerWidget {
     String k(String s) => ko ? keepAll(s) : s;
     final trained = ref.watch(trainedThisWeekProvider);
     final suggestion = ref.watch(suggestionProvider);
-    final hasPlan = ref.watch(coachProvider.select((s) => s.plan != null));
+    final coached = ref.watch(coachProvider.select((s) => s.answers != null));
     final first = ref.watch(workoutsProvider).value?.isEmpty ?? true;
     const gap = SizedBox(height: AppSpacing.md);
     final muted = t.bodyMedium?.copyWith(color: AppColors.textMuted);
@@ -97,8 +97,8 @@ class AiCoachScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              // With a plan, that is the one thing to follow.
-              if (!hasPlan) ...[
+              // The coach's plan, or its advice to see a doctor, comes first.
+              if (!coached) ...[
                 gap,
                 PanelCard(
                   icon: Icons.auto_awesome,
