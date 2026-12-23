@@ -8,6 +8,7 @@ import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/features/records/records_list.dart';
+import 'package:horsepower/features/stats/exercise_progress_list.dart';
 import 'package:horsepower/features/stats/progress_chart.dart';
 import 'package:horsepower/features/stats/radar_chart.dart';
 import 'package:horsepower/features/stats/stat_keys.dart';
@@ -99,6 +100,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     ),
                     gap,
                     ProgressChart(statKey: _stat),
+                    gap,
+                    const ExerciseProgressList(),
                   ],
                   StatsTab.prs => [const RecordsList()],
                 },

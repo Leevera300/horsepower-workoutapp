@@ -13,8 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum Figure { male, female }
 
 /// The bodies there are pictures for, in
-/// `assets/images/character/<figure>/`. The female one waits for its artwork.
-const List<Figure> availableFigures = [Figure.male];
+/// `assets/images/character/<figure>/`.
+const List<Figure> availableFigures = Figure.values;
 
 Figure figureOf(Gender? gender) =>
     gender == Gender.female && availableFigures.contains(Figure.female)

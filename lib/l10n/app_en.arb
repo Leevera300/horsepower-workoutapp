@@ -556,6 +556,64 @@
   "medalReasonAllMuscles": "All major muscles this week",
   "medalReasonFiveKm": "5 km run this week",
   "medalReasonCorrection": "Correction: {reason}",
+  "medalReasonDouble": "Workout medals x2",
+  "medalReasonAdBonus": "Daily bonus",
+  "adHideToday": "Hide for today",
+  "adDoubleTitle": "Double your medals",
+  "adDoubleBody": "Doubles this workout's own medals, not the weekly awards. Once a day.",
+  "adBonusTitle": "Daily bonus",
+  "adBonusBody": "Get {amount} medals, up to {total} times a day. {left} left today.",
+  "@adBonusBody": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardWatch": "Watch an ad for +{count}",
+  "@adRewardWatch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardGet": "Get +{count}",
+  "@adRewardGet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardAdded": "+{count} medals added.",
+  "@adRewardAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardNoneLeft": "Done for today",
+  "adLoading": "One moment…",
+  "adClosedEarly": "Watch the ad to the end to get the medals.",
+  "adUnavailable": "No ad available right now. Please try again later.",
+  "adSample": "Sample ad",
+  "adSampleLeft": "Reward in {seconds} s",
+  "@adSampleLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "adSampleDone": "Reward ready. Close the ad.",
   "medalHistoryEmpty": "No medals yet. Log a workout to earn your first.",
   "aiCoachNoWorkouts": "No workouts logged this week yet.",
   "aiCoachNothingMissed": "You trained every group this week.",
@@ -823,62 +881,70 @@
   "logSaveTicked": "Save",
   "logRemoveOwnBody": "It leaves the list. Workouts that used it keep it.",
   "logRemoveOwnYes": "Remove",
-  "medalReasonDouble": "Workout medals x2",
-  "medalReasonAdBonus": "Daily bonus",
-  "adHideToday": "Hide for today",
-  "adDoubleTitle": "Double your medals",
-  "adDoubleBody": "Doubles this workout's own medals, not the weekly awards. Once a day.",
-  "adBonusTitle": "Daily bonus",
-  "adBonusBody": "Get {amount} medals, up to {total} times a day. {left} left today.",
-  "@adBonusBody": {
+  "exerciseProgressTitle": "{name} progress",
+  "exerciseProgressList": "Your exercises",
+  "exerciseProgressListHint": "Tap one to see how it develops.",
+  "metricHeaviest": "Heaviest set",
+  "metricVolume": "Total weight",
+  "metricMostReps": "Most reps",
+  "metricTotalReps": "Total reps",
+  "metricDistance": "Longest distance",
+  "metricPace": "Average pace",
+  "metricTime": "Longest time",
+  "progressRepsValue": "{count, plural, =1{1 rep} other{{count} reps}}",
+  "progressUp": "+{change} since the first workout",
+  "progressDown": "−{change} since the first workout",
+  "progressFaster": "{change} faster than the first workout",
+  "progressSlower": "{change} slower than the first workout",
+  "progressSame": "Same as the first workout",
+  "progressOnePoint": "One more workout and you'll see a line here.",
+  "progressTapHint": "Tap a point to see that workout.",
+  "progressNewBest": "New best",
+  "progressFirst": "First workout",
+  "progressBestStar": "A star marks a new best.",
+  "progressEmpty": "No workout with this exercise yet.",
+  "progressPrevious": "Previous workout",
+  "progressNext": "Next workout",
+  "@exerciseProgressTitle": {
     "placeholders": {
-      "amount": {
-        "type": "int"
-      },
-      "left": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
+      "name": {
+        "type": "String"
       }
     }
   },
-  "adRewardWatch": "Watch an ad for +{count}",
-  "@adRewardWatch": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "adRewardGet": "Get +{count}",
-  "@adRewardGet": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "adRewardAdded": "+{count} medals added.",
-  "@adRewardAdded": {
+  "@progressRepsValue": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "adRewardNoneLeft": "Done for today",
-  "adLoading": "One moment…",
-  "adClosedEarly": "Watch the ad to the end to get the medals.",
-  "adUnavailable": "No ad available right now. Please try again later.",
-  "adSample": "Sample ad",
-  "adSampleLeft": "Reward in {seconds} s",
-  "@adSampleLeft": {
+  "@progressUp": {
     "placeholders": {
-      "seconds": {
-        "type": "int"
+      "change": {
+        "type": "String"
       }
     }
   },
-  "adSampleDone": "Reward ready. Close the ad."
+  "@progressDown": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@progressFaster": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@progressSlower": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  }
 }
