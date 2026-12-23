@@ -14,7 +14,7 @@ enum Figure { male, female }
 
 /// The bodies there are pictures for, in
 /// `assets/images/character/<figure>/`. The female one waits for its artwork.
-const availableFigures = [Figure.male];
+const List<Figure> availableFigures = [Figure.male];
 
 Figure figureOf(Gender? gender) =>
     gender == Gender.female && availableFigures.contains(Figure.female)
