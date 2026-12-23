@@ -117,18 +117,17 @@ bool _allMajorGroups(Set<MuscleGroup> trained) => const [
   [MuscleGroup.quads, MuscleGroup.hamstrings, MuscleGroup.glutes],
 ].every((group) => group.any(trained.contains));
 
-/// The entries to append so [ledger] matches [desired]. An award's first entry
-/// carries its reason; every later change to it is a reversal entry with the
-/// difference.
-List<MedalTransaction> reconcileLedger(
-  Set<Award> desired,
+/// What [ledger] holds for each award, corrections included. Purchases and ad
+/// bonuses are not awards: no workout can change them.
+Map<(MedalReason, String), ({int net, String? workoutId})> heldAwards(
   List<MedalTransaction> ledger,
-  String Function() newId,
-  DateTime now,
 ) {
   final held = <(MedalReason, String), ({int net, String? workoutId})>{};
   for (final t in ledger) {
-    if (t.reason == MedalReason.shopPurchase) continue;
+    if (t.reason == MedalReason.shopPurchase ||
+        t.reason == MedalReason.adBonus) {
+      continue;
+    }
     final isReversal = t.reason == MedalReason.reversal;
     final reason = isReversal
         ? MedalReason.values.asNameMap()[t.params['reason']]
@@ -141,6 +140,32 @@ List<MedalTransaction> reconcileLedger(
       workoutId: t.workoutId ?? old?.workoutId,
     );
   }
+  return held;
+}
+
+/// The entries to append so [ledger] matches [desired]. An award's first entry
+/// carries its reason; every later change to it is a reversal entry with the
+/// difference.
+List<MedalTransaction> reconcileLedger(
+  Set<Award> desired,
+  List<MedalTransaction> ledger,
+  String Function() newId,
+  DateTime now,
+) {
+  final held = heldAwards(ledger);
+  // A doubled workout stays worth twice what it earns now.
+  final doubles = <Award>{
+    for (final (reason, id) in held.keys)
+      if (reason == MedalReason.workoutDouble)
+        (
+          reason: reason,
+          periodKey: id,
+          workoutId: id,
+          amount: desired
+              .where((a) => a.workoutId == id)
+              .fold(0, (sum, a) => sum + a.amount),
+        ),
+  };
 
   MedalTransaction reversal(
     MedalReason reason,
@@ -158,7 +183,7 @@ List<MedalTransaction> reconcileLedger(
 
   final entries = <MedalTransaction>[];
   final wanted = <(MedalReason, String)>{};
-  for (final a in desired) {
+  for (final a in desired.followedBy(doubles)) {
     wanted.add((a.reason, a.periodKey));
     final old = held[(a.reason, a.periodKey)];
     if (old == null) {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
+import 'package:horsepower/features/ads/ad_banner_bar.dart';
 import 'package:horsepower/features/ai_coach/ai_coach_screen.dart';
 import 'package:horsepower/features/character/character_screen.dart';
 import 'package:horsepower/features/history/history_screen.dart';
@@ -140,30 +141,36 @@ class _AppShell extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NeonTabBar(
-        selectedIndex: shell.currentIndex,
-        onSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.home), label: l.tabHome),
-          NavigationDestination(
-            icon: const Icon(Icons.fitness_center),
-            label: l.tabLog,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.bar_chart),
-            label: l.stats,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.emoji_events),
-            label: l.rankings,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            label: l.character,
-          ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Never on Log, where taps between sets go astray.
+          if (shell.currentIndex != 1) const AdBannerBar(),
+          _tabBar(l),
         ],
       ),
     );
   }
+
+  Widget _tabBar(AppLocalizations l) => NeonTabBar(
+    selectedIndex: shell.currentIndex,
+    onSelected: (i) =>
+        shell.goBranch(i, initialLocation: i == shell.currentIndex),
+    destinations: [
+      NavigationDestination(icon: const Icon(Icons.home), label: l.tabHome),
+      NavigationDestination(
+        icon: const Icon(Icons.fitness_center),
+        label: l.tabLog,
+      ),
+      NavigationDestination(icon: const Icon(Icons.bar_chart), label: l.stats),
+      NavigationDestination(
+        icon: const Icon(Icons.emoji_events),
+        label: l.rankings,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.person_outline),
+        label: l.character,
+      ),
+    ],
+  );
 }

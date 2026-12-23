@@ -26,6 +26,8 @@ String _reason(
   MedalReason.weeklyAllMuscles => l.medalReasonAllMuscles,
   MedalReason.weeklyFiveKm => l.medalReasonFiveKm,
   MedalReason.sevenDayStreak => l.medalReasonStreak,
+  MedalReason.workoutDouble => l.medalReasonDouble,
+  MedalReason.adBonus => l.medalReasonAdBonus,
   MedalReason.shopPurchase => l.medalReasonUnlocked(
     itemName(l, params['itemId'] as String? ?? ''),
   ),

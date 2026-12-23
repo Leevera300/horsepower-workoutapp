@@ -60,9 +60,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('1,260'), findsOneWidget);
+      expect(find.text('1,660'), findsOneWidget);
       expect(find.text('-120'), findsOneWidget);
-      expect(find.text('+200'), findsNWidgets(7));
+      expect(find.text('+200'), findsNWidgets(9));
       if (lang == 'en') {
         expect(find.text('Unlocked Gold Sprint Shoes'), findsOneWidget);
         expect(find.text('Correction: Log a workout'), findsOneWidget);

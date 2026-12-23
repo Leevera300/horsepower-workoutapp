@@ -1,10 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/ad_reward_service.dart';
+import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/workout_service.dart';
+import 'package:horsepower/domain/ad_rewards.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/medal_transaction.dart';
 import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/domain/personal_record.dart';
+import 'package:horsepower/features/ads/ad_reward_card.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/medal_reason.dart';
@@ -37,7 +43,7 @@ class SummaryScreen extends ConsumerWidget {
                 child: Text(l.summaryEmpty, textAlign: TextAlign.center),
               )
             else
-              ..._sections(context, l, summary),
+              ..._sections(context, ref, l, summary),
             NeonButton(
               icon: Icons.check,
               label: l.summaryDone,
@@ -54,9 +60,17 @@ class SummaryScreen extends ConsumerWidget {
 
   List<Widget> _sections(
     BuildContext context,
+    WidgetRef ref,
     AppLocalizations l,
     WorkoutSummary s,
   ) {
+    // An edit shows its own changes only; its entries already hold any doubled
+    // medals.
+    final ledger = s.edited
+        ? const <MedalTransaction>[]
+        : ref.watch(ledgerProvider).value ?? const [];
+    final doubled = doubledMedals(ledger, s.workout.id);
+    final offer = doubleOffer(ledger, s.workout.id, ref.watch(todayProvider));
     const gap = SizedBox(height: AppSpacing.md);
     const muted = TextStyle(color: AppColors.textMuted);
     const strong = TextStyle(
@@ -129,7 +143,7 @@ class SummaryScreen extends ConsumerWidget {
         title: l.medalsEarned,
         accent: AppColors.medalGold,
         trailing: Text(
-          _signed(medalBalance(s.medals)),
+          _signed(medalBalance(s.medals) + doubled),
           key: const Key('summaryMedalTotal'),
           style: const TextStyle(
             color: AppColors.medalGold,
@@ -140,14 +154,17 @@ class SummaryScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (s.medals.isEmpty) Text(l.summaryNoMedals, style: muted),
-            for (final m in s.medals)
+            for (final (reason, amount) in [
+              for (final m in s.medals) (medalReasonText(l, m), m.amount),
+              if (doubled > 0) (l.medalReasonDouble, doubled),
+            ])
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: Row(
                   children: [
-                    Expanded(child: Text(medalReasonText(l, m))),
+                    Expanded(child: Text(reason)),
                     Text(
-                      _signed(m.amount),
+                      _signed(amount),
                       style: const TextStyle(color: AppColors.medalGold),
                     ),
                   ],
@@ -156,6 +173,17 @@ class SummaryScreen extends ConsumerWidget {
           ],
         ),
       ),
+      if (offer > 0) ...[
+        gap,
+        AdRewardCard(
+          key: const Key('doubleMedals'),
+          title: l.adDoubleTitle,
+          body: l.adDoubleBody,
+          amount: offer,
+          claim: () =>
+              ref.read(adRewardServiceProvider).claimDouble(s.workout.id),
+        ),
+      ],
       gap,
       PanelCard(
         icon: Icons.emoji_events,
