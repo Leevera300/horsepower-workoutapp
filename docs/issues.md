@@ -2,8 +2,9 @@
 
 **English** | [한국어](issues.ko.md)
 
-40 issues. D1–D38 were created as #1–#38 on 2026-10-23 (`D<n>` = `#<n>`). D39 and D40 were created as #39 and #40 on 2026-11-12.
+45 issues. D1–D38 were created as #1–#38 on 2026-10-23 (`D<n>` = `#<n>`). D39 and D40 were created as #39 and #40 on 2026-11-12.
 D47 was created as #47 on 2026-12-02; #41–#46 are pull requests, so the D number jumps to 47 to keep `D<n>` = `#<n>`.
+D59–D63 (admin page) were created as #59–#63 on 2026-12-23; dates are not set. Plan: [admin.md](admin.md).
 
 Revision 2026-11-12 (applied to the issues and board the same day):
 - Start moved to 2026-11-30 (new computer first); every issue now starts after its last dependency ends
@@ -62,6 +63,11 @@ Re-sequenced 2026-11-12, workout logger first (applied the same day):
 | D39 | P4 Accounts & sync | task | High | S | 03-27 → 03-29 | Developer accounts, bundle IDs and signing | D27 |
 | D40 | P6 Premium & release | task | Medium | M | 07-06 → 07-15 | Store release | D36, D29 |
 | D47 | P1 Workout logger | feature | High | M | – | Neon Pulse design system: theme and shared widgets | D2, D4 |
+| D59 | P4 Accounts & sync | task | High | S | – | Admin permissions and change history | D28 |
+| D60 | P5 Leaderboards | feature | High | L | – | Admin page: sign-in and user management | D59, D29, D30, D32 |
+| D61 | P5 Leaderboards | feature | High | S | – | Admin page: review flagged records | D60, D33 |
+| D62 | P7 Extras | feature | Low | L | – | Shop items and exercises managed from the server | D60 |
+| D63 | P7 Extras | feature | Low | S | – | Admin page: overview numbers | D60 |
 
 ---
 
@@ -681,3 +687,99 @@ Depends on: D36, D29
 - [ ] Owner compares the gallery on the simulator with the mockups
 
 Depends on: D2, D4
+
+---
+
+## D59 · Admin permissions and change history
+`P4 Accounts & sync` · `type:task` · High · S · dates not set
+
+- Supabase side of the admin page (`docs/admin.md`), done while the schema is new; adding it later means reworking every access rule
+- `admin_users` table with one role (admin), filled only by a migration or the Supabase dashboard; never read from anything a user can edit about themselves
+- Admin access needs a second sign-in step (authenticator code), checked in the row-level security rules and not only on the page
+- `admin_log` table: who, when, what, which account, old value → new value, reason. Append-only, nobody can edit or delete lines, admins included
+- Every admin change goes through a server function that checks the role and writes the log line in the same transaction; no direct table writes
+- New medal reason code `adminAdjustment` in the app, translated, so a correction shows up properly in the medal history
+
+## Done when
+- [ ] Tests: a normal user, and an admin without the second step, are refused by every admin function
+- [ ] Test: a change and its log line are saved together or not at all
+- [ ] Test: recalculating medals after a workout edit leaves an `adminAdjustment` entry alone
+
+Depends on: D28
+
+---
+
+## D60 · Admin page: sign-in and user management
+`P5 Leaderboards` · `type:feature` · High · L · dates not set
+
+- A small private web page in English and Korean, apart from the app; admins sign in with Google or Apple plus an authenticator code
+- Find an account by email, display name or ID; see sign-up date, last sync, medal balance and history, owned items, and records
+- Correct a medal balance by adding an `adminAdjustment` ledger entry with a reason; entries are never edited, and a correction can't take the balance below zero
+- Reset an offensive display name; the user picks a new one
+- Suspend and restore: no sign-in or sync, and hidden from the leaderboards. Workouts already on the phone stay usable, and the app says the account is suspended
+- ⚠️ A Supabase ban leaves existing sessions running, so the access rules must check the suspension too
+- Delete an account with the same server function as Delete account in the app (D29), after typing the display name to confirm
+- Every action asks for a reason and lands in the change history, which has its own screen
+
+## Done when
+- [ ] Each action works on a test account and shows in the change history
+- [ ] A medal correction appears on the user's phone after the next sync
+- [ ] A suspended account that is still signed in can't read or write on the server, and is gone from the leaderboards after the next refresh
+- [ ] No secret key in the page's published files
+
+Depends on: D59, D29, D30, D32
+
+---
+
+## D61 · Admin page: review flagged records
+`P5 Leaderboards` · `type:feature` · High · S · dates not set
+
+- D33 hides a flagged record "until resolved"; this is the screen where it gets resolved
+- List of flagged records, oldest first: value, which check flagged it, bodyweight at the time, the user's earlier records, the source workout
+- Approve: the record returns to the boards and the same workout is not flagged again unless it is edited
+- Reject: the record stays off the boards. The user's workout and own stats are never changed
+- A decision can be reversed, and each one goes into the change history
+- If D34 asks for proof (such as a video), it is shown here
+
+## Done when
+- [ ] An approved record is back on the boards after the next refresh and survives a recalculation
+- [ ] A rejected record stays hidden while the user's own stats are the same as before
+- [ ] Editing an approved workout runs the checks on it again
+
+Depends on: D60, D33
+
+---
+
+## D62 · Shop items and exercises managed from the server
+`P7 Extras` · `type:feature` · Low · L · dates not set
+
+- Today shop items, prices and exercises are built into the app, so every change needs an app update
+- Move both lists to server tables; the app keeps a built-in copy, so it still works offline and signed out, and downloads newer versions
+- Admin screens to add, change and retire. Names are required in English and Korean; a new shop item also needs its picture
+- Nothing is ever deleted: a retired item leaves the shop but stays with its owners, a retired exercise leaves the picker but stays in old workouts
+- A new price applies to later purchases only
+- ⚠️ An exercise's ID, tracking type, muscles and main-lift flag are locked once published, because changing them would rewrite everyone's past stats and records
+- ⚠️ Exception to "every visible string comes from the translation files": names of server items come from the server in both languages
+
+## Done when
+- [ ] An item and an exercise added on the admin page appear in the installed app without an update, in both languages
+- [ ] The app works offline with the last downloaded lists, and on first launch with the built-in ones
+- [ ] Retiring an owned item and a used exercise changes nothing for existing users
+
+Depends on: D60
+
+---
+
+## D63 · Admin page: overview numbers
+`P7 Extras` · `type:feature` · Low · S · dates not set
+
+- First screen of the admin page: sign-ups per week, users active in the last 7 and 30 days, workouts logged per week, most bought shop items, flagged records waiting
+- Active = synced at least one workout in the period. People using the app signed out are not counted, because their data never leaves the phone
+- Totals only, computed in SQL from data the server already has; no tracking added to the app
+- Subscriptions and income stay in RevenueCat's own dashboard (D36)
+
+## Done when
+- [ ] Every number matches a direct SQL count on test data
+- [ ] The page loads no individual user's workouts
+
+Depends on: D60
