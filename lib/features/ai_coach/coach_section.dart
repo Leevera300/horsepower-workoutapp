@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/coach_controller.dart';
 import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/pro_membership.dart';
 import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/domain/catalog.dart';
@@ -9,7 +11,6 @@ import 'package:horsepower/domain/coach.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/profile.dart';
 import 'package:horsepower/domain/workout.dart';
-import 'package:horsepower/features/ai_coach/coach_controller.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/features/log/planned_workout.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
@@ -166,7 +167,7 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
   ) {
     final t = Theme.of(context).textTheme;
     final today = ref.watch(todayProvider);
-    final pro = ref.watch(coachProProvider);
+    final pro = ref.watch(isProProvider);
     final blocked = !canMakePlan(plan, _injuries, today, pro: pro);
     final injuries = _injuries;
     void answer(VoidCallback change) => setState(() {
@@ -291,7 +292,7 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
   Future<void> _make(CoachAnswers answers) async {
     final today = refreshToday(ref);
     final old = ref.read(coachProvider).plan;
-    final pro = ref.read(coachProProvider);
+    final pro = ref.read(isProProvider);
     if (!canMakePlan(old, answers.injuries, today, pro: pro)) return;
     final built = await ref.read(coachProvider.notifier).make(answers);
     if (!mounted) return;
@@ -341,6 +342,10 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
                   _amount(l, e),
                   style: t.bodyMedium?.copyWith(color: AppColors.textMuted),
                 ),
+                _small,
+              ],
+              if (day.exercises.any((e) => e.exerciseId == 'running')) ...[
+                Text(_k(l.coachRunHint), style: t.bodySmall),
                 _small,
               ],
               NeonButton(

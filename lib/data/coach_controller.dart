@@ -16,9 +16,6 @@ import 'package:horsepower/shared/units.dart';
 part 'coach_controller.freezed.dart';
 part 'coach_controller.g.dart';
 
-/// The Pro membership replaces this.
-final coachProProvider = Provider<bool>((ref) => false);
-
 /// What the coach keeps on this phone.
 @freezed
 abstract class CoachState with _$CoachState {

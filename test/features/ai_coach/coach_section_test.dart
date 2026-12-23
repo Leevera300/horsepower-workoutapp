@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/app/locale.dart';
+import 'package:horsepower/data/coach_controller.dart';
+import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/pro_membership.dart';
 import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/domain/coach.dart';
 import 'package:horsepower/domain/workout.dart';
 import 'package:horsepower/features/ai_coach/ai_coach_screen.dart';
-import 'package:horsepower/features/ai_coach/coach_controller.dart';
 import 'package:horsepower/features/log/planned_workout.dart';
 import 'package:horsepower/features/settings/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -203,7 +205,7 @@ void main() {
       const AiCoachScreen(),
       workouts: [_full()],
       prefs: _saved(createdOn: DateTime.utc(2026, 12, 2)),
-      overrides: [coachProProvider.overrideWithValue(true)],
+      overrides: [isProProvider.overrideWithValue(true)],
     );
     await _tap(tester, 'coachChange');
     expect(_enabled(tester, 'coachMake'), isTrue);
@@ -292,4 +294,30 @@ void main() {
       });
     }
   }
+
+  testWidgets('with a plan there is no second suggestion to start', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(),
+    );
+    expect(find.byKey(const Key('coachStartDay0')), findsOneWidget);
+    expect(find.byKey(const Key('coachStart')), findsNothing);
+  });
+
+  testWidgets('what hurts also counts for the suggestion', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(
+        answers: const CoachAnswers(days: 3, injuries: {BodyPart.knee}),
+      ),
+    );
+    final ids = _container(tester).read(suggestionProvider).exerciseIds;
+    expect(ids.where(ruledOutExercises({BodyPart.knee}).contains), isEmpty);
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/coach_controller.dart';
 import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/features/ai_coach/coach_section.dart';
@@ -26,6 +27,7 @@ class AiCoachScreen extends ConsumerWidget {
     String k(String s) => ko ? keepAll(s) : s;
     final trained = ref.watch(trainedThisWeekProvider);
     final suggestion = ref.watch(suggestionProvider);
+    final hasPlan = ref.watch(coachProvider.select((s) => s.plan != null));
     final first = ref.watch(workoutsProvider).value?.isEmpty ?? true;
     const gap = SizedBox(height: AppSpacing.md);
     final muted = t.bodyMedium?.copyWith(color: AppColors.textMuted);
@@ -95,78 +97,81 @@ class AiCoachScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              gap,
-              PanelCard(
-                icon: Icons.auto_awesome,
-                title: l.suggestedFocus,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        k(focusTitle(l, suggestion.focus)),
-                        style: t.headlineSmall?.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        k(focusBody(l, suggestion, first: first)),
-                        style: t.bodyMedium,
-                      ),
-                      for (final id in suggestion.exerciseIds)
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.md),
-                          child: Row(
-                            children: [
-                              const ExcludeSemantics(
-                                child: Icon(
-                                  Icons.fitness_center,
-                                  size: 18,
-                                  color: AppColors.secondary,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Text(
-                                  k(exerciseName(l, id)),
-                                  style: t.labelLarge,
-                                ),
-                              ),
-                            ],
+              // With a plan, that is the one thing to follow.
+              if (!hasPlan) ...[
+                gap,
+                PanelCard(
+                  icon: Icons.auto_awesome,
+                  title: l.suggestedFocus,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          k(focusTitle(l, suggestion.focus)),
+                          style: t.headlineSmall?.copyWith(
+                            color: AppColors.primary,
                           ),
                         ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        k(l.ruleSuggestion),
-                        style: t.bodySmall?.copyWith(
-                          color: AppColors.textMuted,
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          k(focusBody(l, suggestion, first: first)),
+                          style: t.bodyMedium,
                         ),
-                      ),
-                    ],
+                        for (final id in suggestion.exerciseIds)
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.md),
+                            child: Row(
+                              children: [
+                                const ExcludeSemantics(
+                                  child: Icon(
+                                    Icons.fitness_center,
+                                    size: 18,
+                                    color: AppColors.secondary,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    k(exerciseName(l, id)),
+                                    style: t.labelLarge,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          k(l.ruleSuggestion),
+                          style: t.bodySmall?.copyWith(
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (suggestion.exerciseIds.isEmpty)
-                NeonButton(
-                  icon: Icons.add,
-                  label: l.logWorkout,
-                  onPressed: () => context.go('/log'),
-                )
-              else
-                NeonButton(
-                  key: const Key('coachStart'),
-                  icon: Icons.play_arrow,
-                  label: l.startSuggested,
-                  onPressed: () {
-                    ref
-                        .read(plannedWorkoutProvider.notifier)
-                        .plan(suggestedWorkout(ref, l));
-                    context.go('/log');
-                  },
-                ),
+                const SizedBox(height: AppSpacing.lg),
+                if (suggestion.exerciseIds.isEmpty)
+                  NeonButton(
+                    icon: Icons.add,
+                    label: l.logWorkout,
+                    onPressed: () => context.go('/log'),
+                  )
+                else
+                  NeonButton(
+                    key: const Key('coachStart'),
+                    icon: Icons.play_arrow,
+                    label: l.startSuggested,
+                    onPressed: () {
+                      ref
+                          .read(plannedWorkoutProvider.notifier)
+                          .plan(suggestedWorkout(ref, l));
+                      context.go('/log');
+                    },
+                  ),
+              ],
             ],
           ),
         ),

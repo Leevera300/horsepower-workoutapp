@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/domain/catalog.dart';
+import 'package:horsepower/domain/coach.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/suggestion.dart';
 
@@ -95,6 +96,20 @@ void main() {
       final ids = suggestFocus(trained).exerciseIds;
       expect(ids, isNotEmpty);
       expect(ids.map(exerciseById), everyElement(isNotNull));
+    }
+  });
+
+  test('ruled-out exercises are never suggested', () {
+    final out = ruledOutExercises({BodyPart.knee});
+    for (final trained in [
+      <MuscleGroup>{},
+      {MuscleGroup.chest},
+      all.difference({MuscleGroup.cardio}),
+    ]) {
+      for (final goal in TrainingGoal.values) {
+        final s = suggestFocus(trained, goal: goal, ruledOut: out);
+        expect(s.exerciseIds.where(out.contains), isEmpty);
+      }
     }
   });
 }

@@ -2,11 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/clock.dart';
+import 'package:horsepower/data/coach_controller.dart';
 import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/domain/calendar.dart';
 import 'package:horsepower/domain/catalog.dart';
+import 'package:horsepower/domain/coach.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/domain/personal_record.dart';
@@ -73,6 +75,10 @@ final suggestionProvider = Provider<Suggestion>((ref) {
     equipment: profile?.equipment ?? const [],
     experience: profile?.trainingExperience ?? TrainingExperience.intermediate,
     goal: profile?.goal ?? TrainingGoal.health,
+    // What hurts, as told to the coach, counts for every suggestion.
+    ruledOut: ref.watch(
+      coachProvider.select((s) => ruledOutExercises(s.answers?.injuries ?? {})),
+    ),
   );
 });
 

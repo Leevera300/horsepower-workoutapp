@@ -93,6 +93,11 @@ const ruledOutBy = <BodyPart, Set<String>>{
   },
 };
 
+/// All exercises that load any of the [injuries].
+Set<String> ruledOutExercises(Set<BodyPart> injuries) => {
+  for (final part in injuries) ...ruledOutBy[part]!,
+};
+
 /// Body weights lifted (estimated single rep) from which a lift looks
 /// intermediate and advanced. Rough rules of thumb, not a standard.
 const Map<RecordType, (double, double)> _levelRatios = {
@@ -284,9 +289,11 @@ CoachPlan? makePlan({
   final (:sets, :reps) = setsFor(goal, level);
   final perDay = 4 + level.index;
 
+  final ruledOut = ruledOutExercises(answers.injuries);
+
   bool fits(String id) =>
       canDo(exerciseById(id)!, profile.equipment) &&
-      !answers.injuries.any((part) => ruledOutBy[part]!.contains(id)) &&
+      !ruledOut.contains(id) &&
       !(beginner &&
           (notForBeginners.contains(id) ||
               id == 'kettlebell_swing' ||
