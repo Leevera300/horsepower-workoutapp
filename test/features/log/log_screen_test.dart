@@ -19,6 +19,7 @@ import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/domain/workout.dart';
+import 'package:horsepower/features/log/form_fields.dart';
 import 'package:horsepower/shared/units.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -158,6 +159,23 @@ String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(_key(key)).data!;
 
 void main() {
+  testWidgets('saving scrolls to the first mistake', (tester) async {
+    await _pump(tester);
+    await _add(tester, 'bench_press', 'bench');
+    await _type(tester, 'reps_0_0', '8');
+    await _add(tester, 'incline_db_press', 'incline');
+    await _sets(tester, 1, [('30', '10'), ('32.5', '8')]);
+    await _add(tester, 'triceps_pushdown', 'pushdown');
+    await _sets(tester, 2, [('25', '12'), ('27.5', '10')]);
+    await tester.ensureVisible(find.text('Save Workout'));
+    await tester.pumpAndSettle();
+    expect(_key('weight_0_0').hitTestable(), findsNothing);
+    await _save(tester);
+    expect(await _stored(), isEmpty);
+    expect(find.byType(FormError).hitTestable(), findsOneWidget);
+    expect(_key('weight_0_0').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a new form is empty', (tester) async {
     await _pump(tester);
     expect(find.text('Add an exercise to see muscles'), findsOneWidget);

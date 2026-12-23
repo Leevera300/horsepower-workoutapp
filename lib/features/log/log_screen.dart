@@ -249,6 +249,29 @@ class _FormState extends ConsumerState<_Form> {
     _changed();
   }
 
+  /// In a long workout the message can be far from the save button.
+  void _showFirstError() {
+    if (!mounted) return;
+    Element? first;
+    void visit(Element e) {
+      if (first != null) return;
+      if (e.widget is FormError) {
+        first = e;
+      } else {
+        e.visitChildren(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    if (first case final e?) {
+      Scrollable.ensureVisible(
+        e,
+        alignment: 0.4,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -265,6 +288,7 @@ class _FormState extends ConsumerState<_Form> {
           _tab = LogTab.running;
         }
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstError());
       return;
     }
     if (_draft.unticked > 0 &&
