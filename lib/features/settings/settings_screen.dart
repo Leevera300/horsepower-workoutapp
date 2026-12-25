@@ -7,6 +7,7 @@ import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/coach_controller.dart';
 import 'package:horsepower/data/database.dart';
+import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/data/pro_membership.dart';
 import 'package:horsepower/data/workout_csv.dart';
 import 'package:horsepower/data/workout_repository.dart';
@@ -81,13 +82,18 @@ class SettingsScreen extends ConsumerWidget {
     final drafts = ref.read(draftStoreProvider);
     final coach = ref.read(coachProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
+    final body = [
+      l.settingsResetBody,
+      if (ref.read(coachProvider).waits(refreshToday(ref)))
+        l.settingsResetCoachWait,
+    ].join(' ');
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.panel,
         scrollable: true,
         title: Text(ko ? keepAll(l.settingsResetTitle) : l.settingsResetTitle),
-        content: Text(ko ? keepAll(l.settingsResetBody) : l.settingsResetBody),
+        content: Text(ko ? keepAll(body) : body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

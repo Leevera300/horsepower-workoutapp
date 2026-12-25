@@ -35,6 +35,11 @@ abstract class CoachState with _$CoachState {
   factory CoachState.fromJson(Map<String, dynamic> json) =>
       _$CoachStateFromJson(json);
 
+  /// Whether a free user still waits for a new plan. For Pro too, who may be
+  /// free again before the wait is over.
+  bool waits(DateTime today) =>
+      lastPlanOn != null && today.isBefore(nextPlanOn(lastPlanOn!, pro: false));
+
   /// Whether [canMakePlan] allows a plan with these answers.
   bool canMake({
     required int? days,
@@ -158,8 +163,13 @@ class CoachController extends Notifier<CoachState> {
     CoachState(lastPlanOn: state.lastPlanOn, lastVariant: state.lastVariant),
   );
 
-  /// Deletes everything.
+  /// Deletes everything but the date of the last plan, and that too once the
+  /// wait is over.
   Future<void> reset() async {
+    if (state.waits(ref.read(todayProvider))) {
+      await _save(CoachState(lastPlanOn: state.lastPlanOn));
+      return;
+    }
     state = const CoachState();
     await ref.read(sharedPreferencesProvider).remove(_key);
   }

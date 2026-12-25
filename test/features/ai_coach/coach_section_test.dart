@@ -303,17 +303,37 @@ void main() {
     expect(container.read(coachProvider).plan, isNotNull);
   });
 
-  testWidgets('is cleared by resetting all data', (tester) async {
-    await pumpScreen(tester, const SettingsScreen(), prefs: _saved());
-    final container = _container(tester);
-    expect(container.read(coachProvider).plan, isNotNull);
-    await tester.scrollUntilVisible(find.text('Reset all data'), 200);
-    await tester.tap(find.text('Reset all data'));
-    await tester.pumpAndSettle();
-    await _tap(tester, 'settingsResetConfirm');
-    expect(container.read(coachProvider), const CoachState());
-    expect((await SharedPreferences.getInstance()).getString('coach'), isNull);
-  });
+  for (final (made, kept) in [
+    (DateTime.utc(2026, 12, 3), true),
+    (DateTime.utc(2026, 11, 27), true),
+    (DateTime.utc(2026, 11, 26), false),
+  ]) {
+    testWidgets('resetting all data keeps only a running wait: $made', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        const SettingsScreen(),
+        prefs: _saved(createdOn: made),
+      );
+      final container = _container(tester);
+      expect(container.read(coachProvider).plan, isNotNull);
+      await tester.scrollUntilVisible(find.text('Reset all data'), 200);
+      await tester.tap(find.text('Reset all data'));
+      await tester.pumpAndSettle();
+      expect(
+        textWith('the date of your last coach plan'),
+        kept ? findsOneWidget : findsNothing,
+      );
+      await _tap(tester, 'settingsResetConfirm');
+      expect(
+        container.read(coachProvider),
+        kept ? CoachState(lastPlanOn: made) : const CoachState(),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('coach'), kept ? isNotNull : isNull);
+    });
+  }
 
   test('starts empty from what it cannot read', () async {
     final unknown = (_saved()['coach']! as String).replaceAll(

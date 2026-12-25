@@ -670,6 +670,7 @@
   "settingsReset": "Reset all data",
   "settingsResetTitle": "Reset all data?",
   "settingsResetBody": "This deletes your profile, workouts, records, medals, items and coach plan from this device. It cannot be undone.",
+  "settingsResetCoachWait": "Only the date of your last coach plan stays, because the wait for the next one goes on.",
   "settingsResetConfirm": "Delete everything",
   "settingsVersion": "Version {version}",
   "@characterBuyBody": {
