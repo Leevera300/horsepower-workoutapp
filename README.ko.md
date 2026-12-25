@@ -181,7 +181,7 @@ dart run build_runner build
 flutter run
 ```
 
-테스트: `flutter analyze`와 `flutter test`.
+테스트: `flutter analyze`와 `flutter test`. 앱의 섹션별 점검 내용: [docs/qa.ko.md](docs/qa.ko.md).
 
 ## 현재 상태
 

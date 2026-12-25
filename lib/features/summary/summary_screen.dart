@@ -35,7 +35,8 @@ class SummaryScreen extends ConsumerWidget {
       body: SafeArea(
         child: ListView(
           key: const Key('summary'),
-          padding: const EdgeInsets.all(AppSpacing.md),
+          // Room below Done for the message about added medals.
+          padding: const EdgeInsets.all(AppSpacing.md).copyWith(bottom: 72),
           children: [
             if (summary == null)
               Padding(
