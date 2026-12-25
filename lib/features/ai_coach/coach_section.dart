@@ -480,10 +480,8 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
   Future<void> _delete() async {
     final l = AppLocalizations.of(context);
     final last = ref.read(coachProvider).lastPlanOn;
-    final next = last == null
-        ? null
-        : nextPlanOn(last, pro: ref.read(isProProvider));
-    final wait = next != null && refreshToday(ref).isBefore(next);
+    final pro = ref.read(isProProvider);
+    final wait = waitsForPlan(last, today: refreshToday(ref), pro: pro);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -494,7 +492,10 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
           _k(
             [
               l.coachDeleteBody,
-              if (wait) l.coachDeleteWait(formatDate(context, next)),
+              if (wait)
+                l.coachDeleteWait(
+                  formatDate(context, nextPlanOn(last!, pro: pro)),
+                ),
             ].join(' '),
           ),
         ),
