@@ -13,6 +13,7 @@ const _cancelled = [
   '2026-12-01T00:00:00.000Z',
   '2027-01-01T00:00:00.000Z',
 ];
+const List<String> _switching = [..._cancelled, 'yearly'];
 
 void main() {
   ProviderContainer container(WidgetTester tester) =>
@@ -58,6 +59,23 @@ void main() {
 
     await tap(tester, 'proResume');
     expect(textWith('Renews on'), findsOneWidget);
+  });
+
+  testWidgets('switching the plan asks first and can be taken back', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const ProScreen());
+    await tap(tester, 'proStart');
+    await tap(tester, 'proSwitch');
+    expect(find.text('Switch to yearly'), findsNWidgets(2));
+    expect(textWith('₩29,000 a year'), findsOneWidget);
+    await tap(tester, 'proSwitchConfirm');
+    expect(textWith('Your plan changes on'), findsOneWidget);
+    expect(find.text('Pro, monthly'), findsOneWidget);
+
+    await tap(tester, 'proSwitchUndo');
+    expect(textWith('Renews on'), findsOneWidget);
+    expect(find.byKey(const Key('proSwitch')), findsOneWidget);
   });
 
   testWidgets('the test button goes back to free at once', (tester) async {
@@ -123,7 +141,30 @@ void main() {
     expect(find.text('Pro, monthly'), findsOneWidget);
   });
 
+  testWidgets('Settings says when a cancelled plan ends', (tester) async {
+    await pumpScreen(
+      tester,
+      const SettingsScreen(),
+      prefs: {'proMembership': _cancelled},
+    );
+    expect(textWith('Cancelled, ends on 2027-01-01'), findsOneWidget);
+  });
+
   for (final (lang, scale, width) in layouts) {
+    testWidgets('a waiting switch fits $lang x$scale at $width', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        const ProScreen(),
+        lang: lang,
+        scale: scale,
+        width: width,
+        prefs: {'proMembership': _switching},
+      );
+      await scrollThrough(tester);
+      expect(tester.takeException(), isNull);
+    });
     for (final cancelled in [false, true]) {
       testWidgets('fits $lang x$scale at $width, cancelled: $cancelled', (
         tester,

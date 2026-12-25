@@ -19,6 +19,7 @@ import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/report_failure.dart';
 import 'package:horsepower/shared/units_toggle.dart';
+import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -149,7 +150,14 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   title: Text(l.proTitle),
                   subtitle: Text(
-                    pro == null ? l.proFreePlan : proPlanName(l, pro.plan),
+                    pro == null
+                        ? l.proFreePlan
+                        : pro.cancelled
+                        ? l.proPlanEnds(
+                            proPlanName(l, pro.plan),
+                            formatDate(context, pro.until),
+                          )
+                        : proPlanName(l, pro.plan),
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/pro'),

@@ -47,7 +47,7 @@
   "proBenefitNoAds": "No ads anywhere",
   "proBenefitDouble": "Double workout medals with one tap, once a day",
   "proBenefitBonus": "3 bonuses of 5 medals a day with one tap",
-  "proBenefitCoach": "A new AI coach plan every day (free: every 7 days)",
+  "proBenefitCoach": "A new coach plan every day (free: every 7 days)",
   "proFair": "Medals only change how your character looks. Pro never changes your stats, records or ranking.",
   "proChoose": "Choose a plan",
   "proMonthly": "Monthly",
@@ -61,6 +61,13 @@
   "proYourPlan": "Your plan",
   "proRenewsOn": "Renews on {date}",
   "proEndsOn": "Cancelled. Pro ends on {date}, then you are on the free plan.",
+  "proPlanEnds": "{plan}. Cancelled, ends on {date}",
+  "proSwitchMonthly": "Switch to monthly",
+  "proSwitchYearly": "Switch to yearly",
+  "proSwitchBody": "Nothing changes until {date}. From then on you pay {price}.",
+  "proSwitchConfirm": "Switch",
+  "proSwitchesOn": "Your plan changes on {date}. From then on you pay {price}.",
+  "proSwitchUndo": "Keep my current plan",
   "proCancel": "Cancel Pro",
   "proCancelTitle": "Cancel Pro?",
   "proCancelBody": "You keep Pro until {date}. Your workouts, medals and items stay yours.",
@@ -84,6 +91,36 @@
   "@proRenewsOn": {
     "placeholders": {
       "date": { "type": "String" }
+    }
+  },
+  "@proPlanEnds": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@proSwitchBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@proSwitchesOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
     }
   },
   "@proEndsOn": {

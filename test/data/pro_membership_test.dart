@@ -77,6 +77,56 @@ void main() {
     expect(c.read(isProProvider), isFalse);
   });
 
+  test('a switch waits for the end of the paid time', () async {
+    final c = await open();
+    final pro = c.read(proMembershipProvider.notifier);
+    await pro.subscribe(ProPlan.monthly);
+    await pro.switchTo(ProPlan.yearly);
+    var m = c.read(proMembershipProvider)!;
+    expect(
+      (m.plan, m.next, m.cancelled),
+      (ProPlan.monthly, ProPlan.yearly, false),
+    );
+    expect(m.until, DateTime.utc(2027, 1, 3));
+
+    // It can be taken back.
+    await pro.resume();
+    expect(c.read(proMembershipProvider)!.next, isNull);
+
+    await pro.switchTo(ProPlan.yearly);
+    now = DateTime(2027, 1, 3, 9);
+    c.invalidate(todayProvider);
+    m = c.read(proMembershipProvider)!;
+    expect((m.plan, m.next), (ProPlan.yearly, null));
+    expect(m.until, DateTime.utc(2028, 1, 3));
+
+    // Cancelling and switching back count from the new plan.
+    await pro.cancel();
+    m = c.read(proMembershipProvider)!;
+    expect((m.plan, m.cancelled), (ProPlan.yearly, true));
+    expect(m.until, DateTime.utc(2028, 1, 3));
+    await pro.resume();
+    await pro.switchTo(ProPlan.monthly);
+    now = DateTime(2028, 2, 10);
+    c.invalidate(todayProvider);
+    m = c.read(proMembershipProvider)!;
+    expect(m.plan, ProPlan.monthly);
+    expect(m.until, DateTime.utc(2028, 3, 3));
+  });
+
+  test('cancelling drops a waiting switch', () async {
+    final c = await open();
+    final pro = c.read(proMembershipProvider.notifier);
+    await pro.subscribe(ProPlan.monthly);
+    await pro.switchTo(ProPlan.yearly);
+    await pro.cancel();
+    final m = c.read(proMembershipProvider)!;
+    expect((m.cancelled, m.next), (true, null));
+    now = DateTime(2027, 1, 3);
+    c.invalidate(todayProvider);
+    expect(c.read(isProProvider), isFalse);
+  });
+
   test('the plan survives a restart', () async {
     final c = await open({
       'proMembership': ['yearly', '2026-12-01T00:00:00.000Z'],
