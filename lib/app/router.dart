@@ -15,6 +15,7 @@ import 'package:horsepower/features/muscle_map/muscle_map_screen.dart';
 import 'package:horsepower/features/onboarding/language_screen.dart';
 import 'package:horsepower/features/onboarding/profile_setup_screen.dart';
 import 'package:horsepower/features/onboarding/welcome_screen.dart';
+import 'package:horsepower/features/pro/pro_screen.dart';
 import 'package:horsepower/features/rankings/rankings_screen.dart';
 import 'package:horsepower/features/records/records_screen.dart';
 import 'package:horsepower/features/settings/edit_profile_screen.dart';
@@ -112,6 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/medal-history',
         builder: (_, _) => const MedalHistoryScreen(),
       ),
+      GoRoute(path: '/pro', builder: (_, _) => const ProScreen()),
       GoRoute(path: '/ai-coach', builder: (_, _) => const AiCoachScreen()),
       GoRoute(
         path: '/settings',
