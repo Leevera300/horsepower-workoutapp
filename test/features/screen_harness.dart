@@ -52,8 +52,8 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
   DateTime? now,
   List<Workout> workouts = const [],
   List<UserStats> snapshots = const [],
-  Map<String, Object> prefs = const {},
   List<Override> overrides = const [],
+  Map<String, Object> prefs = const {},
 }) async {
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;

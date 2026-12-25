@@ -24,10 +24,6 @@ enum InputError {
 
 const _uuid = Uuid();
 
-/// A plank is held, not repeated.
-bool isTimedHold(String exerciseId) =>
-    exerciseId == 'plank' || exerciseId == 'side_plank';
-
 class SetDraft {
   SetDraft([WorkoutSet? s, String exerciseId = '', Units units = Units.metric])
     : id = s?.id ?? _uuid.v4(),

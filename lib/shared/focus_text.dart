@@ -23,8 +23,8 @@ String focusBody(AppLocalizations l, Suggestion s, {required bool first}) {
           WorkoutFocus.lowerBody => l.focusBodyLowerBody,
           WorkoutFocus.balanced => l.focusBodyBalanced,
         };
-  if (s.focus == WorkoutFocus.cardio) return '$why\n${l.focusTryRun}';
   if (s.exerciseIds.isEmpty) return why;
+  if (s.focus == WorkoutFocus.cardio) return '$why\n${l.focusTryRun}';
   final names = [for (final id in s.exerciseIds) exerciseName(l, id)];
   return '$why\n${l.focusTry(names.join(', '))}';
 }

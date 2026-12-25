@@ -4,6 +4,7 @@
 
 40 issues. D1–D38 were created as #1–#38 on 2026-10-23 (`D<n>` = `#<n>`). D39 and D40 were created as #39 and #40 on 2026-11-12.
 D47 was created as #47 on 2026-12-02; #41–#46 are pull requests, so the D number jumps to 47 to keep `D<n>` = `#<n>`.
+D68–D70 were created as #68–#70 on 2026-12-23; the numbers between D47 and D68 have no draft here.
 
 Revision 2026-11-12 (applied to the issues and board the same day):
 - Start moved to 2026-11-30 (new computer first); every issue now starts after its last dependency ends
@@ -63,6 +64,7 @@ Re-sequenced 2026-11-12, workout logger first (applied the same day):
 | D40 | P6 Premium & release | task | Medium | M | 07-06 → 07-15 | Store release | D36, D29 |
 | D47 | P1 Workout logger | feature | High | M | – | Neon Pulse design system: theme and shared widgets | D2, D4 |
 | D68 | P6 Premium & release | feature | Medium | M | – | Ad rewards for free users | D22, D70 |
+| D69 | P6 Premium & release | feature | Medium | M | – | Free coach: a weekly plan from goal and fitness level (test version) | D11, D24 |
 | D70 | P6 Premium & release | feature | Medium | M | – | Pro membership: free and Pro levels with test purchases | D25 |
 
 ---
@@ -710,6 +712,34 @@ Free users can choose to watch an ad for extra medals. Pro members get the same 
 - [ ] Test ads play on a real iPhone and a real Android phone
 
 Depends on: D22, D70
+
+---
+
+## D69 · Free coach: a weekly plan from goal and fitness level (test version)
+`P6 Premium & release` · `type:feature` · Medium · M · dates not set
+
+Free coaching that builds a weekly plan on the phone, with a test coach made of fixed rules. Real AI plans need a server and stay in D35; Pro has its own issue.
+
+- Unlocks when one logged workout covers 5 of the 6 areas chest, back, shoulders, arms, legs, core. Assisting muscles count, cardio does not
+- Before the first plan: training days a week (2 to 5), injuries or pain by body part, and consent. Goal, experience and equipment come from the profile
+- Current level: the profile's experience, moved at most one step towards what bench press, squat and deadlift show for the body weight
+- One card per training day with exercises, sets, reps and weights from the user's history; a day can be started in the Log tab
+- The first plan is a starting estimate; after 3 more workouts it can be adjusted
+- A new plan once every 7 days for free users, once a day for Pro (not confirmed by Michael); changed injuries always allow one
+- The screen says that the plan comes from fixed rules and not from AI, and is not medical advice
+- Answers and plan stay on the device and are deleted by "Reset all data", except the date of the last plan while the 7 days run; no medals, no stat changes
+
+## Done when
+- [ ] Without a workout that covers 5 of 6 areas there is no plan, and the screen names the missing areas
+- [ ] With one, consent and answers give a plan of the chosen number of days
+- [ ] Two users with different goals, or different levels, get different plans
+- [ ] An injury removes the exercises that load that part, in every plan
+- [ ] After 3 more workouts the plan can be adjusted, and the weights follow what was lifted
+- [ ] Free users cannot make a second plan within 7 days; Pro users can the next day
+- [ ] The app nowhere claims that the test coach is AI
+- [ ] English and Korean, no overflow at large text
+
+Depends on: D11, D24. Followed by: D35
 
 ---
 

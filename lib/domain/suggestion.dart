@@ -73,7 +73,7 @@ const Map<WorkoutFocus, List<String>> _candidates = {
 };
 
 /// Better learned with someone watching, or too heavy to start with.
-const _notForBeginners = {
+const notForBeginners = {
   'deadlift',
   'romanian_deadlift',
   'barbell_row',
@@ -108,11 +108,13 @@ bool canDo(Exercise exercise, List<Equipment> owned) =>
 }
 
 /// What to train next, given the groups trained this week and the profile.
+/// Exercises in [ruledOut] are never suggested.
 Suggestion suggestFocus(
   Set<MuscleGroup> trained, {
   List<Equipment> equipment = const [],
   TrainingExperience experience = TrainingExperience.intermediate,
   TrainingGoal goal = TrainingGoal.health,
+  Set<String> ruledOut = const {},
 }) {
   final missed = [
     for (final m in MuscleGroup.values)
@@ -137,10 +139,12 @@ Suggestion suggestFocus(
   final beginner = experience == TrainingExperience.beginner;
   final fitting = [
     for (final id in _candidates[focus]!)
-      if (canDo(exerciseById(id)!, equipment) &&
-          !(beginner && _notForBeginners.contains(id)))
+      if (!ruledOut.contains(id) &&
+          canDo(exerciseById(id)!, equipment) &&
+          !(beginner && notForBeginners.contains(id)))
         id,
   ].take(beginner ? 3 : 4);
+  final cardio = beginner ? 'walking' : 'running';
   final cardioGoal =
       goal == TrainingGoal.endurance || goal == TrainingGoal.weightLoss;
   return (
@@ -150,8 +154,9 @@ Suggestion suggestFocus(
       ...fitting,
       if (cardioGoal &&
           focus != WorkoutFocus.cardio &&
-          focus != WorkoutFocus.balanced)
-        if (beginner) 'walking' else 'running',
+          focus != WorkoutFocus.balanced &&
+          !ruledOut.contains(cardio))
+        cardio,
     ],
     sets: setsFor(goal, experience),
   );

@@ -36,8 +36,7 @@
   "records": "Records",
   "muscleMap": "Muscle Map",
   "medalShop": "Medal Shop",
-  "aiCoach": "AI Coach Preview",
-  "premiumPreview": "Premium Preview",
+  "aiCoach": "Coach Preview",
   "proTitle": "HorsePower Pro",
   "proActive": "You are Pro",
   "proFreePlan": "Free plan",
@@ -745,7 +744,8 @@
   "settingsEditProfile": "Edit profile",
   "settingsReset": "Reset all data",
   "settingsResetTitle": "Reset all data?",
-  "settingsResetBody": "This deletes your profile, workouts, records, medals and items from this device. It cannot be undone.",
+  "settingsResetBody": "This deletes your profile, workouts, records, medals, items and coach plan from this device. It cannot be undone.",
+  "settingsResetCoachWait": "Only the date of your last coach plan stays, for the 7-day wait of the free plan.",
   "settingsResetConfirm": "Delete everything",
   "settingsVersion": "Version {version}",
   "@characterBuyBody": {
@@ -1057,6 +1057,138 @@
     "placeholders": {
       "change": {
         "type": "String"
+      }
+    }
+  },
+  "coachTestBadge": "Test version: fixed rules, not AI yet",
+  "coachUnlockTitle": "Unlock your plan",
+  "coachUnlockBody": "To get a weekly plan, log one workout that works at least {needed} of these {total} muscle areas.",
+  "coachCovered": "Best single workout: {count} of {needed}",
+  "coachMissing": "Still missing: {areas}",
+  "coachAreaArms": "Arms",
+  "coachAreaLegs": "Legs",
+  "coachQuestionsTitle": "Your weekly plan",
+  "coachAnyEquipment": "Any equipment",
+  "coachDaysLabel": "Training days a week",
+  "coachInjuriesLabel": "Injuries or pain",
+  "coachNothingHurts": "Nothing hurts",
+  "coachBodyShoulder": "Shoulder",
+  "coachBodyElbowWrist": "Elbow or wrist",
+  "coachBodyLowerBack": "Lower back",
+  "coachBodyHip": "Hip",
+  "coachBodyKnee": "Knee",
+  "coachBodyAnkle": "Ankle",
+  "coachConsent": "Use my workouts, profile and these answers to build my plan. The app does not send them anywhere.",
+  "coachMakePlan": "Make my plan",
+  "coachBackToPlan": "Back to my plan",
+  "coachNextPlanOn": "A new plan works from {date}. If your injuries change, you can make one now with the same number of days.",
+  "coachNextPlanAfterDelete": "You can make a new plan from {date}.",
+  "coachDeleteWait": "You can make a new plan from {date}, and not before.",
+  "coachCannotBuild": "The coach cannot build a safe plan with these answers. Please see a doctor or physiotherapist first.",
+  "coachDisclaimer": "This plan comes from fixed rules in the app, not from AI. The app sends nothing anywhere. It is not medical advice. Stop if something hurts, and see a doctor before training with an injury.",
+  "coachEstimate": "Starting estimate",
+  "coachAdjusted": "Adjusted to your workouts",
+  "coachLevel": "Current level: {level}",
+  "coachDay": "Day {number} · {kind}",
+  "coachKindFullBody": "Full body",
+  "coachKindUpper": "Upper body",
+  "coachKindLower": "Lower body",
+  "coachKindPush": "Push",
+  "coachKindPull": "Pull",
+  "coachHold": "{sets} × {seconds} s",
+  "coachMinutes": "{minutes} min",
+  "coachRunHint": "Runs are not filled in for you. Log them on the Running tab.",
+  "coachStartDay": "Start this day",
+  "coachWeightHint": "No weight shown? Pick one that leaves 2 to 3 reps in reserve.",
+  "coachAdjust": "Adjust to my last workouts",
+  "coachMoreWorkouts": "{count, plural, =1{Log 1 more workout to adjust this plan to what you lift.} other{Log {count} more workouts to adjust this plan to what you lift.}}",
+  "coachChange": "Change answers / new plan",
+  "coachDelete": "Delete my plan and answers",
+  "coachDeleteTitle": "Delete plan and answers?",
+  "coachDeleteBody": "Your coach plan and answers are removed from this phone. Your workouts stay.",
+  "coachDeleteConfirm": "Delete",
+  "@coachUnlockBody": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@coachMissing": {
+    "placeholders": {
+      "areas": {
+        "type": "String"
+      }
+    }
+  },
+  "@coachCovered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "@coachNextPlanAfterDelete": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "@coachDeleteWait": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "@coachNextPlanOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@coachLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "@coachDay": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "@coachHold": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@coachMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@coachMoreWorkouts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }
