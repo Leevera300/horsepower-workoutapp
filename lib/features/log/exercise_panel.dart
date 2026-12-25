@@ -8,6 +8,7 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/target_muscles.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,6 +88,8 @@ class ExercisePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          TargetMuscles(exercise.exerciseId),
+          const SizedBox(height: AppSpacing.xs),
           if (last case (:final date, :final sets)) ...[
             Row(
               children: [
@@ -218,32 +221,19 @@ class _SetRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 3),
         child: Semantics(
           label: '$label ${setIndex + 1}',
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onFocusChange: onFocus,
-            child: TextField(
-              key: Key('${name}_${exerciseIndex}_$setIndex'),
-              controller: c,
-              textAlign: TextAlign.center,
-              keyboardType: keyboard,
-              onChanged: (_) {
-                // Whoever writes down what they did has done it.
-                set.done = true;
-                onChanged();
-              },
-              style: set.done
-                  ? null
-                  : const TextStyle(color: AppColors.textMuted),
-              decoration: formDecoration(
-                error: bad,
-                hint: hint,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 4,
-                ),
-              ),
-            ),
+          child: _SetField(
+            fieldKey: Key('${name}_${exerciseIndex}_$setIndex'),
+            controller: c,
+            keyboard: keyboard,
+            onFocus: onFocus,
+            onChanged: () {
+              // Whoever writes down what they did has done it.
+              set.done = true;
+              onChanged();
+            },
+            muted: !set.done,
+            error: bad,
+            hint: hint,
           ),
         ),
       ),
@@ -350,4 +340,74 @@ class _SetRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Looks empty when tapped, so that typing starts a new number. [controller]
+/// keeps the old one until something is typed.
+class _SetField extends StatefulWidget {
+  const _SetField({
+    required this.fieldKey,
+    required this.controller,
+    required this.keyboard,
+    required this.onChanged,
+    required this.muted,
+    required this.error,
+    this.onFocus,
+    this.hint,
+  });
+
+  final Key fieldKey;
+  final TextEditingController controller;
+  final TextInputType keyboard;
+  final VoidCallback onChanged;
+  final bool muted;
+  final bool error;
+  final ValueChanged<bool>? onFocus;
+  final String? hint;
+
+  @override
+  State<_SetField> createState() => _SetFieldState();
+}
+
+class _SetFieldState extends State<_SetField> {
+  final _typed = TextEditingController();
+  bool _focused = false;
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      setState(() {
+        _focused = focused;
+        _typed.clear();
+      });
+      widget.onFocus?.call(focused);
+    },
+    child: TextField(
+      key: widget.fieldKey,
+      controller: _focused ? _typed : widget.controller,
+      textAlign: TextAlign.center,
+      keyboardType: widget.keyboard,
+      onChanged: (text) {
+        widget.controller.text = text;
+        widget.onChanged();
+      },
+      // Otherwise the box stays empty while another control is used.
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+      style: widget.muted ? const TextStyle(color: AppColors.textMuted) : null,
+      decoration: formDecoration(
+        error: widget.error,
+        // Not over an old number that is still there.
+        hint: widget.controller.text.isEmpty ? widget.hint : null,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      ),
+    ),
+  );
 }

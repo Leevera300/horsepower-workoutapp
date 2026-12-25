@@ -14,6 +14,7 @@ import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/report_failure.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/target_muscles.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -167,6 +168,7 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              TargetMuscles(e.exerciseId),
               for (final (i, s) in e.sets.indexed)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),

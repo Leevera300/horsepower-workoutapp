@@ -623,6 +623,8 @@
   "logBodyweightHint": "맨몸",
   "logLastTime": "지난번 ({date}): {sets}",
   "logUseLast": "불러오기",
+  "targetMuscles": "주요 부위: {muscles}",
+  "alsoMuscles": "보조: {muscles}",
   "logReplaceTitle": "운동을 바꿀까요?",
   "logReplaceBody": "기록 탭에 끝내지 않은 운동이 있어요. 새로 시작하면 지워집니다.",
   "logReplace": "바꾸기",
