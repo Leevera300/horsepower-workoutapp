@@ -145,7 +145,7 @@ enum MedalReason {
 }
 
 /// The colours some clothes also come in.
-enum ItemColor { crimson, ocean, emerald, violet, gold }
+enum ItemColor { crimson, ocean, emerald, rose, gold }
 
 enum CharacterSlot {
   shirt,

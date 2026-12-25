@@ -11,7 +11,7 @@ String itemName(AppLocalizations l, String id) {
     ItemColor.crimson => l.itemColorCrimson,
     ItemColor.ocean => l.itemColorOcean,
     ItemColor.emerald => l.itemColorEmerald,
-    ItemColor.violet => l.itemColorViolet,
+    ItemColor.rose => l.itemColorRose,
     ItemColor.gold => l.itemColorGold,
   };
   return color == null

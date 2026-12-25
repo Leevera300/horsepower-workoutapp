@@ -135,14 +135,17 @@ class ProgressChart extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             Padding(
               padding: const EdgeInsets.only(left: 36),
-              child: Row(
-                mainAxisAlignment: single
-                    ? MainAxisAlignment.center
-                    : MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(date(days.first.day), style: muted),
-                  if (!single) Text(date(days.last.day), style: muted),
-                ],
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: single
+                      ? WrapAlignment.center
+                      : WrapAlignment.spaceBetween,
+                  children: [
+                    Text(date(days.first.day), style: muted),
+                    if (!single) Text(date(days.last.day), style: muted),
+                  ],
+                ),
               ),
             ),
           ],

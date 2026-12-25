@@ -1,24 +1,45 @@
-import 'dart:math' as math;
-
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shrinks a wrapping text, to a fifth at most, rather than break its longest
-/// word in two. Works inside IntrinsicHeight.
+/// Shrinks a wrapping text rather than break its longest word in two. A word
+/// that would need less than [minScale] breaks after all: typed text can hold
+/// words of any length. Works inside IntrinsicHeight.
 class WholeWords extends SingleChildRenderObjectWidget {
-  const WholeWords(Text child, {super.key}) : super(child: child);
+  const WholeWords(Text child, {this.minScale = 0.2, super.key})
+    : super(child: child);
+
+  final double minScale;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderWholeWords();
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderWholeWords(minScale);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    // Private, like the class.
+    // ignore: library_private_types_in_public_api
+    _RenderWholeWords renderObject,
+  ) => renderObject.minScale = minScale;
 }
 
 class _RenderWholeWords extends RenderProxyBox {
+  _RenderWholeWords(this._minScale);
+
+  double _minScale;
+  double get minScale => _minScale;
+  set minScale(double value) {
+    if (value == _minScale) return;
+    _minScale = value;
+    markNeedsLayout();
+  }
+
   double _scale = 1;
 
   /// How much the text shrinks to fit [width].
   double _scaleFor(double width) {
     final word = child!.getMinIntrinsicWidth(double.infinity).ceilToDouble();
-    return word <= width || width <= 0 ? 1 : math.max(0.2, width / word);
+    return word <= width || width / word < _minScale ? 1 : width / word;
   }
 
   BoxConstraints _room(double width, double scale) =>
@@ -58,6 +79,19 @@ class _RenderWholeWords extends RenderProxyBox {
   double? computeDistanceToActualBaseline(TextBaseline baseline) {
     final distance = child!.getDistanceToActualBaseline(baseline);
     return distance == null ? null : distance * _scale;
+  }
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final scale = _scaleFor(constraints.maxWidth);
+    final distance = child!.getDryBaseline(
+      _room(constraints.maxWidth, scale),
+      baseline,
+    );
+    return distance == null ? null : distance * scale;
   }
 
   Matrix4 get _transform => Matrix4.diagonal3Values(_scale, _scale, 1);

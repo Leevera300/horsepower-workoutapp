@@ -597,7 +597,7 @@ class _RecentPanel extends ConsumerWidget {
           ? l.strengthWorkout
           : l.runningWorkout;
       final date = data.recentWorkoutDate;
-      final today = ref.watch(trainingDayProvider);
+      final today = ref.watch(todayProvider);
       final amount = data.recentVolumeKg > 0
           ? formatVolume(l, data.recentVolumeKg)
           : data.recentDistanceKm > 0
@@ -618,6 +618,7 @@ class _RecentPanel extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 WholeWords(
+                  minScale: 0.6,
                   Text(
                     k(name),
                     maxLines: 2,
@@ -634,7 +635,8 @@ class _RecentPanel extends ConsumerWidget {
                 ),
                 if (date != null)
                   Text(
-                    date == today
+                    // Tomorrow's is today's too, after flying west.
+                    !date.isBefore(today)
                         ? l.today
                         : date == addDays(today, -1)
                         ? l.homeYesterday

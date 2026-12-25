@@ -6,13 +6,14 @@ final List<CharacterItem> characterCatalog = [
   ..._items,
   for (final id in _colored)
     for (final color in ItemColor.values)
-      CharacterItem(
-        id: '${id}_${color.name}',
-        slot: _items.firstWhere((i) => i.id == id).slot,
-        price: _colorPrices[color]!,
-        colorOf: id,
-        color: color,
-      ),
+      if (!_lookAlikes.contains((id, color)))
+        CharacterItem(
+          id: '${id}_${color.name}',
+          slot: _items.firstWhere((i) => i.id == id).slot,
+          price: _colorPrices[color]!,
+          colorOf: id,
+          color: color,
+        ),
 ];
 
 const List<CharacterItem> _items = [
@@ -40,12 +41,19 @@ const _colored = [
   'belt_elite',
 ];
 
+/// Colours another item already has.
+const Set<(String, ItemColor)> _lookAlikes = {
+  ('gloves_power', ItemColor.crimson),
+  ('belt_elite', ItemColor.gold),
+  ('shoes_neon', ItemColor.gold),
+};
+
 /// Together about a year of regular training, so that medals keep their use.
 const Map<ItemColor, int> _colorPrices = {
   ItemColor.crimson: 300,
   ItemColor.ocean: 450,
   ItemColor.emerald: 600,
-  ItemColor.violet: 800,
+  ItemColor.rose: 800,
   ItemColor.gold: 1200,
 };
 

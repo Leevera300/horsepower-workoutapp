@@ -551,7 +551,7 @@
   "characterUnequip": "Unequip",
   "characterSlotNothing": "You own nothing for this slot yet.",
   "characterGoShop": "Go to Shop",
-  "characterColorsHint": "Some clothes come in five more colors. Own one to see its colors here.",
+  "characterColorsHint": "Some clothes come in more colors. Own one to see its colors here.",
   "itemInColor": "{color} {item}",
   "@itemInColor": {
     "placeholders": {
@@ -562,7 +562,7 @@
   "itemColorCrimson": "Crimson",
   "itemColorOcean": "Ocean",
   "itemColorEmerald": "Emerald",
-  "itemColorViolet": "Violet",
+  "itemColorRose": "Rose",
   "itemColorGold": "Gold",
   "characterBuy": "Buy",
   "characterBuyTitle": "Buy this item?",

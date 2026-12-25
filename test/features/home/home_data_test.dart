@@ -1,6 +1,9 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/shared/character_stage.dart';
 import 'package:material_ui/material_ui.dart';
@@ -105,6 +108,46 @@ void main() {
     expect(find.text('Day -1'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(textWith('1/7'), findsOneWidget);
+  });
+
+  testWidgets('after flying west into last week, both weeks count', (
+    tester,
+  ) async {
+    // The device is on Sunday the 6th; the bench press is from Monday the 7th.
+    final monday = liftWorkout('bench_press', 100, daysAgo: -4);
+    final sunday = liftWorkout(
+      'squat',
+      100,
+      daysAgo: -3,
+    ).copyWith(createdAt: DateTime.utc(2026, 12, 7, 5));
+    await pumpScreen(
+      tester,
+      const HomeScreen(),
+      workouts: [monday, sunday],
+      now: DateTime(2026, 12, 6, 20),
+    );
+    expect(find.text('Day -3'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(textWith('1/7'), findsOneWidget);
+    // The three of the bench press and those of the squat.
+    final trained = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    ).read(trainedThisWeekProvider);
+    expect(trained, containsAll([MuscleGroup.chest, MuscleGroup.quads]));
+  });
+
+  testWidgets('a long name without spaces stays readable', (tester) async {
+    await pumpScreen(
+      tester,
+      const HomeScreen(),
+      lang: 'ko',
+      workouts: [liftWorkout('squat', 100).copyWith(name: '가슴어깨삼두집중루틴')],
+    );
+    final text = find.byWidgetPredicate(
+      (x) => x is Text && x.data?.replaceAll('\u2060', '') == '가슴어깨삼두집중루틴',
+    );
+    final box = tester.renderObject<RenderBox>(text);
+    expect(tester.getRect(text).height, box.size.height);
   });
 
   testWidgets('a word in the workout name stays whole', (tester) async {

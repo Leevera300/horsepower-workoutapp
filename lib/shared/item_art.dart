@@ -21,7 +21,7 @@ Widget inItemColor(CharacterItem? item, Widget child) {
     ItemColor.crimson => const Color(0xFFFF3C50),
     ItemColor.ocean => const Color(0xFF3C8CFF),
     ItemColor.emerald => const Color(0xFF32DC82),
-    ItemColor.violet => const Color(0xFFC85AFF),
+    ItemColor.rose => const Color(0xFFFF6EC8),
     ItemColor.gold => const Color(0xFFFFBE28),
   };
   if (color == null) return child;

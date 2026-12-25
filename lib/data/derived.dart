@@ -87,9 +87,9 @@ final suggestionProvider = Provider<Suggestion>((ref) {
 /// Muscle groups trained in this calendar week.
 final trainedThisWeekProvider = Provider<Set<MuscleGroup>>(
   (ref) => detectMuscles(
-    workoutsInWeek(
+    trainedInWeek(
       ref.watch(workoutsProvider).value ?? const [],
-      ref.watch(trainingDayProvider),
+      ref.watch(todayProvider),
     ).expand((w) => w.exercises),
   ),
 );

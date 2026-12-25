@@ -14,6 +14,19 @@ DateTime trainingDay(Iterable<Workout> workouts, DateTime today) {
   return workouts.any((w) => w.date == tomorrow) ? tomorrow : today;
 }
 
+/// The workouts of [day]'s week, and one dated the day after; see
+/// [trainingDay].
+Iterable<Workout> trainedInWeek(Iterable<Workout> workouts, DateTime day) => {
+  ...workoutsInWeek(workouts, day),
+  ...workouts.where((w) => w.date == addDays(day, 1)),
+};
+
+/// The same for [day]'s month.
+Iterable<Workout> trainedInMonth(Iterable<Workout> workouts, DateTime day) => {
+  ...workoutsInMonth(workouts, day),
+  ...workouts.where((w) => w.date == addDays(day, 1)),
+};
+
 /// The Monday of [date]'s week.
 DateTime weekStart(DateTime date) => addDays(date, 1 - date.weekday);
 
