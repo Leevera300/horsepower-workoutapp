@@ -181,7 +181,7 @@ dart run build_runner build
 flutter run
 ```
 
-Tests: `flutter analyze` and `flutter test`.
+Tests: `flutter analyze` and `flutter test`. What is checked in each section of the app: [docs/qa.md](docs/qa.md).
 
 ## Status
 
