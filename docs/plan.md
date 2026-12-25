@@ -120,7 +120,7 @@ Direction: dark futuristic interface, cyan and purple accents, gold for medals, 
 
 - No single level; multiple uncapped stats; fixed division thresholds
 - Leaderboards use raw records; filters change rank, never division
-- Medals are cosmetic only and cannot buy ranking power
+- Medals are cosmetic only and cannot buy ranking power, also when they come from an ad or with Pro
 - English and Korean from the first screen
 
 ## Branches

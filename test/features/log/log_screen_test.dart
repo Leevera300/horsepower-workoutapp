@@ -84,6 +84,13 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
 }
 
+/// Leaves the summary by its last button, which is built once in view.
+Future<void> _done(WidgetTester tester) async {
+  await tester.drag(_key('summary'), const Offset(0, -3000));
+  await tester.pumpAndSettle();
+  await _tap(tester, find.text('Done'));
+}
+
 Future<void> _type(WidgetTester tester, String key, String text) async {
   await tester.enterText(_key(key), text);
   await tester.pumpAndSettle();
@@ -218,11 +225,17 @@ void main() {
       of: _key('summary'),
       matching: find.byType(Scrollable),
     );
-    Future<void> see(String text) => tester.scrollUntilVisible(
-      find.textContaining(text).first,
-      150,
-      scrollable: scroll,
-    );
+    Future<void> see(String text) async {
+      final found = find.textContaining(text);
+      // `first` throws while nothing below is built yet.
+      for (var i = 0; i < 20 && found.evaluate().isEmpty; i++) {
+        await tester.drag(scroll, const Offset(0, -150));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(found.first);
+      await tester.pumpAndSettle();
+    }
+
     await see('3+ exercises bonus');
     await see('Personal record bonus');
     await see('— → 90 kg');
@@ -238,7 +251,7 @@ void main() {
     expect(await _db.select(_db.statSnapshots).get(), hasLength(1));
 
     // Done goes Home; the form is empty again.
-    await _tap(tester, find.text('Done'));
+    await _done(tester);
     expect(_key('home'), findsOneWidget);
     _router.go('/log');
     await tester.pumpAndSettle();
@@ -367,7 +380,7 @@ void main() {
     await _sets(tester, 0, [('80', '10')]);
     await _type(tester, 'logName', 'First');
     await _save(tester);
-    await _tap(tester, find.text('Done'));
+    await _done(tester);
     _router.go('/log');
     await tester.pumpAndSettle();
     final first = (await _stored()).single;
@@ -377,7 +390,7 @@ void main() {
     await _sets(tester, 0, [('100', '3')]);
     await _type(tester, 'logName', 'Heavy');
     await _save(tester);
-    await _tap(tester, find.text('Done'));
+    await _done(tester);
     _router.go('/log');
     await tester.pumpAndSettle();
     double? bench() =>
@@ -396,7 +409,7 @@ void main() {
     expect(find.text('Discard changes?'), findsOneWidget);
     await _tap(tester, find.text('Keep editing'));
     await _save(tester);
-    await _tap(tester, find.text('Done'));
+    await _done(tester);
     expect(find.textContaining('82.5 kg × 10'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -426,7 +439,7 @@ void main() {
     await _add(tester, 'bench_press', 'bench');
     await _sets(tester, 0, [('80', '10')]);
     await _save(tester);
-    await _tap(tester, find.text('Done'));
+    await _done(tester);
     final id = (await _stored()).single.id;
     _router.go('/history');
     await tester.pumpAndSettle();
@@ -548,7 +561,7 @@ void main() {
       expect(find.textContaining('Last time'), findsNothing);
       await _sets(tester, 0, [('80', '10'), ('82.5', '8')]);
       await _save(tester);
-      await _tap(tester, find.text('Done'));
+      await _done(tester);
       final first = (await _stored()).single;
       _router.go('/log');
       await tester.pumpAndSettle();

@@ -668,6 +668,64 @@
   "medalReasonAllMuscles": "All major muscles this week",
   "medalReasonFiveKm": "5 km run this week",
   "medalReasonCorrection": "Correction: {reason}",
+  "medalReasonDouble": "Workout medals x2",
+  "medalReasonAdBonus": "Daily bonus",
+  "adHideToday": "Hide for today",
+  "adDoubleTitle": "Double your medals",
+  "adDoubleBody": "Doubles this workout's own medals, not the weekly awards. Once a day.",
+  "adBonusTitle": "Daily bonus",
+  "adBonusBody": "Get {amount} medals, up to {total} times a day. {left} left today.",
+  "@adBonusBody": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardWatch": "Watch an ad for +{count}",
+  "@adRewardWatch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardGet": "Get +{count}",
+  "@adRewardGet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardAdded": "+{count} medals added.",
+  "@adRewardAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRewardNoneLeft": "Done for today",
+  "adLoading": "One moment…",
+  "adClosedEarly": "Watch the ad to the end to get the medals.",
+  "adUnavailable": "No ad available right now. Please try again later.",
+  "adSample": "Sample ad",
+  "adSampleLeft": "Reward in {seconds} s",
+  "@adSampleLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "adSampleDone": "Reward ready. Close the ad.",
   "medalHistoryEmpty": "No medals yet. Log a workout to earn your first.",
   "aiCoachNoWorkouts": "No workouts logged this week yet.",
   "aiCoachNothingMissed": "You trained every group this week.",

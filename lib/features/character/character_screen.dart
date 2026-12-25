@@ -4,13 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/ad_reward_service.dart';
 import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/shop_service.dart';
+import 'package:horsepower/domain/ad_rewards.dart';
 import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/character_catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medals.dart';
+import 'package:horsepower/features/ads/ad_reward_card.dart';
 import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/character_stage.dart';
@@ -126,7 +130,10 @@ class CharacterScreen extends ConsumerWidget {
                     ],
                   ),
                   CharacterTab.owned => _OwnedList(wardrobe),
-                  CharacterTab.shop => _ShopList(wardrobe),
+                  CharacterTab.shop => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [const _DailyBonus(), gap, _ShopList(wardrobe)],
+                  ),
                 },
                 gap,
                 NeonButton(
@@ -547,6 +554,26 @@ class _OwnedList extends StatelessWidget {
           if (wardrobe.owned.contains(item.id))
             _WearRow(item, worn: wardrobe.equipped[item.slot]?.id == item.id),
       ],
+    );
+  }
+}
+
+class _DailyBonus extends ConsumerWidget {
+  const _DailyBonus();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final left = adBonusesLeft(
+      ref.watch(ledgerProvider).value ?? const [],
+      ref.watch(todayProvider),
+    );
+    return AdRewardCard(
+      key: const Key('dailyBonus'),
+      title: l.adBonusTitle,
+      body: l.adBonusBody(adBonusAmount, left, adBonusesPerDay),
+      amount: left > 0 ? adBonusAmount : 0,
+      claim: ref.read(adRewardServiceProvider).claimBonus,
     );
   }
 }
