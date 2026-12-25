@@ -187,6 +187,9 @@ abstract class CoachPlan with _$CoachPlan {
     required TrainingExperience level,
     required List<PlanDay> days,
     @Default(false) bool adjusted,
+
+    /// Which of the exercises that suit the user it took. See [makePlan].
+    @Default(0) int variant,
   }) = _CoachPlan;
 
   factory CoachPlan.fromJson(Map<String, dynamic> json) =>
@@ -273,8 +276,14 @@ const Map<int, List<PlanDayKind>> _splits = {
   ],
 };
 
+/// How many of a slot's best exercises take turns between plans.
+const _rotated = 3;
+
 /// A week of training, or null when the injuries and equipment leave a day
 /// with fewer than two strength exercises. [workouts] are newest first.
+///
+/// Another [variant] brings other exercises for the same muscles. The first of
+/// each day stays, so that its weight can grow.
 CoachPlan? makePlan({
   required Profile profile,
   required CoachAnswers answers,
@@ -283,6 +292,7 @@ CoachPlan? makePlan({
   required DateTime today,
   required DateTime now,
   bool pounds = false,
+  int variant = 0,
 }) {
   final goal = profile.goal;
   final beginner = level == TrainingExperience.beginner;
@@ -301,10 +311,16 @@ CoachPlan? makePlan({
 
   final usedThisWeek = <String>{};
   String? pick(List<String> candidates, Set<String> today) {
-    final left = [
+    var left = [
       for (final id in candidates)
         if (!today.contains(id) && fits(id)) id,
     ];
+    if (today.isNotEmpty && left.isNotEmpty) {
+      // Only among the best: the last ones are for when little else is left.
+      final best = left.take(_rotated).toList();
+      final skip = variant % best.length;
+      left = [...best.skip(skip), ...best.take(skip), ...left.skip(_rotated)];
+    }
     final id =
         left.where((id) => !usedThisWeek.contains(id)).firstOrNull ??
         left.firstOrNull;
@@ -384,6 +400,7 @@ CoachPlan? makePlan({
     goal: goal,
     level: level,
     days: days,
+    variant: variant,
   );
 }
 
@@ -453,17 +470,22 @@ double? _suggestedKg(
 const freePlanEvery = 7;
 const proPlanEvery = 1;
 
-DateTime nextPlanOn(CoachPlan plan, {required bool pro}) =>
-    addDays(plan.createdOn, pro ? proPlanEvery : freePlanEvery);
+/// When a new plan is possible after one made on [last].
+DateTime nextPlanOn(DateTime last, {required bool pro}) =>
+    addDays(last, pro ? proPlanEvery : freePlanEvery);
 
-/// Changed injuries always allow a new plan: the old one may hurt.
+/// Whether a plan can be made now. [last] is when the last new one was made,
+/// also when [plan] was deleted since. Changed injuries always allow another
+/// one: the old one may hurt.
 bool canMakePlan(
   CoachPlan? plan,
   Set<BodyPart>? injuries,
   DateTime today, {
+  required DateTime? last,
   required bool pro,
 }) {
-  if (plan == null || !today.isBefore(nextPlanOn(plan, pro: pro))) return true;
+  if (last == null || !today.isBefore(nextPlanOn(last, pro: pro))) return true;
+  if (plan == null) return false;
   final old = plan.answers.injuries;
   return injuries != null &&
       (injuries.length != old.length || !injuries.containsAll(old));

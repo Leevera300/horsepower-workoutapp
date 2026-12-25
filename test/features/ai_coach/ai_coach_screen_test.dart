@@ -52,7 +52,7 @@ void main() {
       MuscleGroup.triceps,
     });
     for (final t in [
-      'AI Coach Preview',
+      'Coach Preview',
       'Test version: fixed rules, not AI yet',
       'Lower Body Day',
       'Squat',

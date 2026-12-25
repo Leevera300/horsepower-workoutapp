@@ -11,6 +11,7 @@ import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/coach.dart';
+import 'package:horsepower/domain/date_only.dart';
 import 'package:horsepower/shared/units.dart';
 
 part 'coach_controller.freezed.dart';
@@ -23,6 +24,11 @@ abstract class CoachState with _$CoachState {
     CoachAnswers? answers,
     @Default(false) bool consent,
     CoachPlan? plan,
+
+    /// The date and variant of the last new plan. Kept when the plan is
+    /// deleted, or deleting would get around the wait.
+    @DateOnlyConverter() DateTime? lastPlanOn,
+    @Default(0) int lastVariant,
   }) = _CoachState;
 
   factory CoachState.fromJson(Map<String, dynamic> json) =>
@@ -47,7 +53,16 @@ class CoachController extends Notifier<CoachState> {
       final known = (saved.plan?.days ?? const []).every(
         (d) => d.exercises.every((e) => exerciseById(e.exerciseId) != null),
       );
-      return known ? saved : const CoachState();
+      if (!known) {
+        return CoachState(
+          lastPlanOn: saved.lastPlanOn,
+          lastVariant: saved.lastVariant,
+        );
+      }
+      // Plans saved before the date was kept.
+      return saved.copyWith(
+        lastPlanOn: saved.lastPlanOn ?? saved.plan?.createdOn,
+      );
     } on Object {
       return const CoachState();
     }
@@ -60,7 +75,7 @@ class CoachController extends Notifier<CoachState> {
         .setString(_key, jsonEncode(next.toJson()));
   }
 
-  CoachPlan? _plan(CoachAnswers answers) {
+  CoachPlan? _plan(CoachAnswers answers, int variant) {
     final profile =
         ref.read(profileProvider).value ?? ref.read(initialProfileProvider)!;
     return makePlan(
@@ -71,15 +86,34 @@ class CoachController extends Notifier<CoachState> {
       today: ref.read(todayProvider),
       now: ref.read(clockProvider)().toUtc(),
       pounds: ref.read(unitsProvider) == Units.imperial,
+      variant: variant,
     );
   }
 
   /// A new plan for [answers], which the user consented to. False when no safe
   /// plan can be built; an earlier plan goes then, since it was made for other
   /// answers. The caller checks [canMakePlan].
-  Future<bool> make(CoachAnswers answers) async {
-    final plan = _plan(answers);
-    await _save(CoachState(answers: answers, consent: true, plan: plan));
+  ///
+  /// A plan made early, for changed injuries, takes the place of the last one:
+  /// the wait does not start again, and it brings no other exercises than the
+  /// injuries ask for.
+  Future<bool> make(CoachAnswers answers, {required bool pro}) async {
+    final today = ref.read(todayProvider);
+    final last = state.lastPlanOn;
+    final early = last != null && today.isBefore(nextPlanOn(last, pro: pro));
+    final variant = last == null || early
+        ? state.lastVariant
+        : state.lastVariant + 1;
+    final plan = _plan(answers, variant);
+    await _save(
+      CoachState(
+        answers: answers,
+        consent: true,
+        plan: plan,
+        lastPlanOn: early || plan == null ? last : today,
+        lastVariant: plan == null ? state.lastVariant : variant,
+      ),
+    );
     return plan != null;
   }
 
@@ -87,7 +121,7 @@ class CoachController extends Notifier<CoachState> {
   /// against the limit. False, keeping the plan, when none can be built.
   Future<bool> adjust() async {
     final old = state.plan!;
-    final plan = _plan(old.answers);
+    final plan = _plan(old.answers, old.variant);
     if (plan == null) return false;
     await _save(
       state.copyWith(
@@ -101,7 +135,14 @@ class CoachController extends Notifier<CoachState> {
     return true;
   }
 
-  Future<void> delete() async {
+  /// Deletes the plan and answers. Only the date and number of the last plan
+  /// stay.
+  Future<void> delete() => _save(
+    CoachState(lastPlanOn: state.lastPlanOn, lastVariant: state.lastVariant),
+  );
+
+  /// Deletes everything.
+  Future<void> reset() async {
     state = const CoachState();
     await ref.read(sharedPreferencesProvider).remove(_key);
   }

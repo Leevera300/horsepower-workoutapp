@@ -36,7 +36,7 @@
   "records": "Records",
   "muscleMap": "Muscle Map",
   "medalShop": "Medal Shop",
-  "aiCoach": "AI Coach Preview",
+  "aiCoach": "Coach Preview",
   "proTitle": "HorsePower Pro",
   "proActive": "You are Pro",
   "proFreePlan": "Free plan",
@@ -969,6 +969,8 @@
   "coachMakePlan": "Make my plan",
   "coachBackToPlan": "Back to my plan",
   "coachNextPlanOn": "A new plan works from {date}. Changing your injuries allows one now.",
+  "coachNextPlanAfterDelete": "You can make a new plan from {date}.",
+  "coachDeleteWait": "You can make a new plan from {date}, and not before.",
   "coachCannotBuild": "The coach cannot build a safe plan with these answers. Please see a doctor or physiotherapist first.",
   "coachDisclaimer": "This plan comes from fixed rules in the app, not from AI. The app sends nothing anywhere. It is not medical advice. Stop if something hurts, and see a doctor before training with an injury.",
   "coachEstimate": "Starting estimate",
@@ -1017,6 +1019,16 @@
       "needed": {
         "type": "int"
       }
+    }
+  },
+  "@coachNextPlanAfterDelete": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "@coachDeleteWait": {
+    "placeholders": {
+      "date": { "type": "String" }
     }
   },
   "@coachNextPlanOn": {

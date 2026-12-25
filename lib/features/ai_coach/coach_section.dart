@@ -178,7 +178,8 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
     final t = Theme.of(context).textTheme;
     final today = ref.watch(todayProvider);
     final pro = ref.watch(isProProvider);
-    final blocked = !canMakePlan(plan, _injuries, today, pro: pro);
+    final last = ref.watch(coachProvider).lastPlanOn;
+    final blocked = !canMakePlan(plan, _injuries, today, last: last, pro: pro);
     final injuries = _injuries;
     void answer(VoidCallback change) => setState(() {
       change();
@@ -275,7 +276,13 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
       if (blocked) ...[
         Text(
           _k(
-            l.coachNextPlanOn(formatDate(context, nextPlanOn(plan!, pro: pro))),
+            plan == null
+                ? l.coachNextPlanAfterDelete(
+                    formatDate(context, nextPlanOn(last!, pro: pro)),
+                  )
+                : l.coachNextPlanOn(
+                    formatDate(context, nextPlanOn(last!, pro: pro)),
+                  ),
           ),
         ),
         _small,
@@ -301,10 +308,14 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
 
   Future<void> _make(CoachAnswers answers) async {
     final today = refreshToday(ref);
-    final old = ref.read(coachProvider).plan;
+    final CoachState(:plan, lastPlanOn: last) = ref.read(coachProvider);
     final pro = ref.read(isProProvider);
-    if (!canMakePlan(old, answers.injuries, today, pro: pro)) return;
-    final built = await ref.read(coachProvider.notifier).make(answers);
+    if (!canMakePlan(plan, answers.injuries, today, last: last, pro: pro)) {
+      return;
+    }
+    final built = await ref
+        .read(coachProvider.notifier)
+        .make(answers, pro: pro);
     if (!mounted) return;
     setState(() {
       _failed = !built;
@@ -459,13 +470,25 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
 
   Future<void> _delete() async {
     final l = AppLocalizations.of(context);
+    final last = ref.read(coachProvider).lastPlanOn;
+    final next = last == null
+        ? null
+        : nextPlanOn(last, pro: ref.read(isProProvider));
+    final wait = next != null && refreshToday(ref).isBefore(next);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.panel,
         scrollable: true,
         title: Text(_k(l.coachDeleteTitle)),
-        content: Text(_k(l.coachDeleteBody)),
+        content: Text(
+          _k(
+            [
+              l.coachDeleteBody,
+              if (wait) l.coachDeleteWait(formatDate(context, next)),
+            ].join(' '),
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

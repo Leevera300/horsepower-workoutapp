@@ -318,7 +318,7 @@ void main() {
     await _visit(
       tester,
       () => _tapHome(tester, find.text('Leg Day')),
-      'AI Coach Preview',
+      'Coach Preview',
     );
     await _visit(
       tester,

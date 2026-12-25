@@ -230,18 +230,57 @@ void main() {
     expect(find.byKey(const Key('coachMake')), findsOneWidget);
   });
 
-  testWidgets('deletes the plan and answers', (tester) async {
+  testWidgets('deletes the plan and answers, but not the wait', (tester) async {
     await pumpScreen(
       tester,
       const AiCoachScreen(),
       workouts: [_full()],
       prefs: _saved(),
     );
+    final last = _container(tester).read(coachProvider).lastPlanOn;
+    expect(last, isNotNull);
     await _tap(tester, 'coachDelete');
+    expect(textWith('and not before'), findsOneWidget);
     await _tap(tester, 'coachDeleteConfirm');
-    expect(_container(tester).read(coachProvider), const CoachState());
-    expect((await SharedPreferences.getInstance()).getString('coach'), isNull);
+    expect(
+      _container(tester).read(coachProvider),
+      CoachState(lastPlanOn: last),
+    );
+    await _tap(tester, 'coachDays3');
+    await _tap(tester, 'coachNoInjury');
+    await _tap(tester, 'coachConsent');
     expect(_enabled(tester, 'coachMake'), isFalse);
+    expect(textWith('You can make a new plan from'), findsOneWidget);
+  });
+
+  testWidgets('a new plan varies; one for changed injuries keeps the wait', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(createdOn: DateTime.utc(2026, 12, 2)),
+      overrides: [isProProvider.overrideWithValue(true)],
+    );
+    final container = _container(tester);
+    final old = container.read(coachProvider).plan!;
+    await _tap(tester, 'coachChange');
+    await _tap(tester, 'coachMake');
+    final next = container.read(coachProvider);
+    expect(next.plan!.variant, old.variant + 1);
+    expect(next.plan!.days, isNot(old.days));
+    expect(next.lastPlanOn, next.plan!.createdOn);
+
+    // Switching an injury on and off brings the same plan back.
+    await _tap(tester, 'coachChange');
+    await _tap(tester, 'coachInjury-knee');
+    await _tap(tester, 'coachMake');
+    expect(container.read(coachProvider).lastPlanOn, next.lastPlanOn);
+    await _tap(tester, 'coachChange');
+    await _tap(tester, 'coachNoInjury');
+    await _tap(tester, 'coachMake');
+    expect(container.read(coachProvider).plan!.days, next.plan!.days);
   });
 
   testWidgets('is cleared by resetting all data', (tester) async {

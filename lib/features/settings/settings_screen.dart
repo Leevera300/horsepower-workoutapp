@@ -108,7 +108,7 @@ class SettingsScreen extends ConsumerWidget {
     if (!(confirmed ?? false)) return;
     try {
       await drafts.write(null);
-      await coach.delete();
+      await coach.reset();
       await db.reset();
     } on Object catch (e, stack) {
       reportFailure(e, stack, messenger, l.actionFailed);

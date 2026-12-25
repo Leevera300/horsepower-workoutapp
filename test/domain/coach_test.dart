@@ -44,6 +44,7 @@ CoachPlan? plan({
   TrainingExperience? level,
   List<Workout> workouts = const [],
   bool pounds = false,
+  int variant = 0,
 }) {
   final p =
       profile ?? sampleProfile.copyWith(equipment: const [Equipment.fullGym]);
@@ -55,6 +56,7 @@ CoachPlan? plan({
     today: today,
     now: now,
     pounds: pounds,
+    variant: variant,
   );
 }
 
@@ -132,6 +134,54 @@ void main() {
         PlanDayKind.upper,
         PlanDayKind.lower,
       ]);
+    });
+
+    test('the next plan has other exercises, but the same main ones', () {
+      List<List<String>> ids(int variant, int days, TrainingExperience level) =>
+          [
+            for (final d in plan(
+              answers: CoachAnswers(days: days),
+              level: level,
+              variant: variant,
+            )!.days)
+              [for (final e in d.exercises) e.exerciseId],
+          ];
+      for (final level in TrainingExperience.values) {
+        for (var days = 2; days <= 5; days++) {
+          for (var v = 0; v < 6; v++) {
+            final (a, b) = (ids(v, days, level), ids(v + 1, days, level));
+            expect(a, isNot(b), reason: '$level, $days days, $v');
+            expect(a.first.first, b.first.first);
+            for (final day in a) {
+              expect(day.toSet(), hasLength(day.length));
+            }
+            expect(ids(v, days, level), a);
+          }
+        }
+      }
+    });
+
+    test('every variant of a short beginner week covers all six areas', () {
+      for (final gear in [Equipment.fullGym, Equipment.bodyweight]) {
+        for (var v = 0; v < 6; v++) {
+          final made = plan(
+            profile: sampleProfile.copyWith(equipment: [gear]),
+            answers: const CoachAnswers(days: 2),
+            level: TrainingExperience.beginner,
+            variant: v,
+          )!;
+          expect(
+            {
+              for (final d in made.days)
+                ...coveredAreas(
+                  workout({for (final e in d.exercises) e.exerciseId: _set}),
+                ),
+            },
+            MajorArea.values.toSet(),
+            reason: '$gear $v',
+          );
+        }
+      }
     });
 
     test('covers all six areas in a beginner week of two days', () {
@@ -405,20 +455,42 @@ void main() {
     final made = plan()!;
 
     test('free is a week, Pro a day', () {
-      bool can(int days, {bool pro = false}) =>
-          canMakePlan(made, {}, today.add(Duration(days: days)), pro: pro);
+      bool can(int days, {bool pro = false}) => canMakePlan(
+        made,
+        {},
+        today.add(Duration(days: days)),
+        last: today,
+        pro: pro,
+      );
       expect(can(0), isFalse);
       expect(can(6), isFalse);
       expect(can(7), isTrue);
       expect(can(0, pro: true), isFalse);
       expect(can(1, pro: true), isTrue);
-      expect(canMakePlan(null, null, today, pro: false), isTrue);
+      expect(canMakePlan(null, null, today, last: null, pro: false), isTrue);
+    });
+
+    test('deleting the plan does not shorten the wait', () {
+      bool can(int days, {bool pro = false}) => canMakePlan(
+        null,
+        {BodyPart.knee},
+        today.add(Duration(days: days)),
+        last: today,
+        pro: pro,
+      );
+      expect(can(6), isFalse);
+      expect(can(7), isTrue);
+      expect(can(0, pro: true), isFalse);
+      expect(can(1, pro: true), isTrue);
     });
 
     test('changed injuries are always allowed', () {
-      expect(canMakePlan(made, {BodyPart.knee}, today, pro: false), isTrue);
+      expect(
+        canMakePlan(made, {BodyPart.knee}, today, last: today, pro: false),
+        isTrue,
+      );
       // Not answered is not changed.
-      expect(canMakePlan(made, null, today, pro: false), isFalse);
+      expect(canMakePlan(made, null, today, last: today, pro: false), isFalse);
     });
 
     test('adjusting takes three workouts saved after the plan', () {
