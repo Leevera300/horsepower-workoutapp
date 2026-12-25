@@ -53,6 +53,7 @@ Stats have no maximum. Each score maps to a division at fixed thresholds:
 
 - Every exercise has a chart with a point per workout: heaviest set and total weight lifted, repetitions for bodyweight exercises, distance and pace for runs
 - A star marks a new best. Open it from Stats, Progress, or from a saved workout
+- Your body weight has its own chart in Stats, Progress: log it on any day and see what you gained or lost since the first entry
 
 ### Medals and character
 

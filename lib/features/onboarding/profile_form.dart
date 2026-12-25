@@ -32,26 +32,26 @@ int? _age(String s) {
 }
 
 /// [value] in units of [unit], as it goes into a field.
-String _shown(double? value, double unit) => value == null
+String shownMeasure(double? value, double unit) => value == null
     ? ''
     : _number(unit == 1 ? value : (value / unit * 10).round() / 10);
 
 /// The metric value typed in [c]. Left as it was, it is [initial] itself, not
 /// what rounding made of it.
-double? _read(
+double? readMeasure(
   TextEditingController c,
   double unit,
   double? initial,
   int min,
   int max,
 ) {
-  if (initial != null && c.text == _shown(initial, unit)) return initial;
+  if (initial != null && c.text == shownMeasure(initial, unit)) return initial;
   final typed = _decimal(c.text);
   final v = typed == null ? null : typed * unit;
   return v != null && v >= min && v <= max ? v : null;
 }
 
-String _rangeError(AppLocalizations l, int min, int max, double unit) =>
+String measureRangeError(AppLocalizations l, int min, int max, double unit) =>
     l.profileRangeError((min / unit).ceil(), (max / unit).floor());
 
 /// '92' rather than '92.0'.
@@ -66,10 +66,10 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   );
   late final Units _units = ref.read(unitsProvider);
   late final _height = TextEditingController(
-    text: _shown(widget.initial?.heightCm, _units.cm),
+    text: shownMeasure(widget.initial?.heightCm, _units.cm),
   );
   late final _weight = TextEditingController(
-    text: _shown(widget.initial?.weightKg, _units.kg),
+    text: shownMeasure(widget.initial?.weightKg, _units.kg),
   );
   late Gender? _gender = widget.initial?.gender;
   late TrainingGoal? _goal = widget.initial?.goal;
@@ -79,9 +79,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   var _saving = false;
 
   double? get _heightCm =>
-      _read(_height, _units.cm, widget.initial?.heightCm, 100, 250);
+      readMeasure(_height, _units.cm, widget.initial?.heightCm, 100, 250);
   double? get _weightKg =>
-      _read(_weight, _units.kg, widget.initial?.weightKg, 30, 300);
+      readMeasure(_weight, _units.kg, widget.initial?.weightKg, 30, 300);
 
   @override
   void dispose() {
@@ -240,7 +240,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                 _height,
                 l.profileHeightCm,
                 (_) => _heightCm == null
-                    ? _rangeError(l, 100, 250, _units.cm)
+                    ? measureRangeError(l, 100, 250, _units.cm)
                     : null,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -249,7 +249,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                 _weight,
                 l.profileWeightKg,
                 (_) => _weightKg == null
-                    ? _rangeError(l, 30, 300, _units.kg)
+                    ? measureRangeError(l, 30, 300, _units.kg)
                     : null,
               ),
               const SizedBox(height: AppSpacing.md),
