@@ -62,6 +62,7 @@ Re-sequenced 2026-11-12, workout logger first (applied the same day):
 | D39 | P4 Accounts & sync | task | High | S | 03-27 → 03-29 | Developer accounts, bundle IDs and signing | D27 |
 | D40 | P6 Premium & release | task | Medium | M | 07-06 → 07-15 | Store release | D36, D29 |
 | D47 | P1 Workout logger | feature | High | M | – | Neon Pulse design system: theme and shared widgets | D2, D4 |
+| D68 | P6 Premium & release | feature | Medium | M | – | Ad rewards for free users | D22, D70 |
 | D70 | P6 Premium & release | feature | Medium | M | – | Pro membership: free and Pro levels with test purchases | D25 |
 
 ---
@@ -682,6 +683,33 @@ Depends on: D36, D29
 - [ ] Owner compares the gallery on the simulator with the mockups
 
 Depends on: D2, D4
+
+---
+
+## D68 · Ad rewards for free users
+`P6 Premium & release` · `type:feature` · Medium · M · dates not set
+
+Free users can choose to watch an ad for extra medals. Pro members get the same rewards at once, without ads. Asked for by Michael on 2026-12-23 ("coins" are the app's medals).
+
+- **x2 after a workout:** on the workout summary, watch an ad to double the medals of that workout. Once a day. Doubles the workout's own medals (workout, 3+ exercises, record: 50 at most), not the weekly awards
+- **Daily bonus:** in the medal shop, up to 3 a day, 5 medals each
+- **Banner:** above the tab bar, with an X that hides it for the rest of the day. Never on the Log screen, where a stray tap would hit it
+- **Pro:** no ads anywhere; both rewards are given on tap, with the same daily limits. Uses the shared Pro check (D70)
+- Medals stay cosmetic only: ad rewards never touch stats, records, divisions or rankings
+- Deleting a doubled workout takes the bonus back as well
+- An ad closed early, or none available (offline), gives nothing and says so
+- Google AdMob with Google's public test ads until there is an AdMob account
+- ⚠️ Before release: AdMob account, real app and ad unit IDs, consent form (UMP) and iOS tracking permission, store privacy forms
+
+## Done when
+- [ ] A free user doubles one workout a day and collects 3 bonuses a day; a fourth is refused until the next day
+- [ ] Closing the ad early gives no medals
+- [ ] The X hides the banner until the next day; the Log screen never shows one
+- [ ] A Pro member sees no ads and gets both rewards on tap
+- [ ] A test shows that ad medals change no stat, record or division
+- [ ] Test ads play on a real iPhone and a real Android phone
+
+Depends on: D22, D70
 
 ---
 
