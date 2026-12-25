@@ -12,7 +12,6 @@ import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/coach.dart';
 import 'package:horsepower/domain/date_only.dart';
-import 'package:horsepower/shared/units.dart';
 
 part 'coach_controller.freezed.dart';
 part 'coach_controller.g.dart';
@@ -107,7 +106,7 @@ class CoachController extends Notifier<CoachState> {
       workouts: ref.read(workoutsProvider).value ?? const [],
       today: ref.read(todayProvider),
       now: ref.read(clockProvider)().toUtc(),
-      pounds: ref.read(unitsProvider) == Units.imperial,
+      pounds: ref.read(unitsProvider).pounds,
       variant: variant,
     );
   }

@@ -907,6 +907,26 @@ void main() {
       await see('100 kg × 10');
     });
 
+    check('SE-2 weight and distance units are chosen apart', () async {
+      await signUp();
+      await settings();
+      await tap(find.text('mi'));
+      await open();
+      await settings();
+      await tap(find.text('Edit profile'));
+      await see('Weight (kg)');
+      await see('Height (cm)');
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(find.text('lb'));
+      await tap(find.text('km'));
+      await open();
+      await settings();
+      await tap(find.text('Edit profile'));
+      await see('Weight (lb)');
+      await see('Height (in)');
+    });
+
     check('SE-3 an edited profile shows everywhere', () async {
       await signUp();
       await settings();

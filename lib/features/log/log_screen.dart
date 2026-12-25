@@ -595,7 +595,7 @@ class _FormState extends ConsumerState<_Form> {
 
   List<Widget> _running(AppLocalizations l, DraftResult? read) {
     const gap = SizedBox(height: AppSpacing.md);
-    final distanceUnit = l.units == Units.imperial ? 'mi' : 'km';
+    final distanceUnit = l.units.miles ? 'mi' : 'km';
     final km = _draft.runKm;
     final seconds = _draft.runDuration;
     Widget number(
