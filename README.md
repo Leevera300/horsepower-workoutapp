@@ -35,11 +35,11 @@ flowchart LR
 
 | Stat | Built from |
 |---|---|
-| Strength | Best bench press, squat and deadlift (raw kg, not bodyweight-adjusted) |
-| Cardio | Fastest mile, fastest 5K, average pace |
+| Strength | Best estimated one-rep max in bench press, squat and deadlift (weight × (1 + reps / 30), up to 12 reps). Push-ups, pull-ups, dips and similar count until a lift beats them |
+| Cardio | Fastest mile, fastest 5K, average pace. Cycling, walking and other cardio count for part of a run |
 | Endurance | Distance in the last 7 days, longest run, total cardio time |
 | Consistency | Workout days in the last 7 days, streak, workouts in the last 30 days |
-| Volume | Sets, reps and weight lifted |
+| Volume | Sets, reps and weight lifted; or, while that is more, the share of your body the exercise moves |
 | Muscle balance | How evenly the 11 muscle groups were trained in the last 7 days |
 | Overall | Weighted average: 30 / 20 / 15 / 15 / 10 / 10 |
 
@@ -49,11 +49,19 @@ Stats have no maximum. Each score maps to a division at fixed thresholds:
 |---|---|---|---|---|---|---|---|
 | Rookie | Bronze | Silver | Gold | Platinum | Diamond | Elite | Legend |
 
+### Progress per exercise
+
+- Every exercise has a chart with a point per workout: heaviest set and total weight lifted, repetitions for bodyweight exercises, distance and pace for runs
+- A star marks a new best. Open it from Stats, Progress, or from a saved workout
+
 ### Medals and character
 
 - Medals are the app currency: earned for logging workouts, setting records and weekly goals
+- Workout medals count once a day; the weekly workout bonus needs three different days
+- A workout added to a past date earns the record bonus only if it beats everything logged before it
+- The balance never shows below zero: medals spent from a workout you later delete are made up by the next ones
 - Every medal change is a line in a history, so you can see why you earned or spent each one
-- Medals buy cosmetic items (shirt, shoes, belt, background, frame, badge) for your character
+- Medals buy cosmetic items (shirt, shoes, belt, background, frame, badge) for your character, who has a male and a female figure
 
 ### Rankings
 

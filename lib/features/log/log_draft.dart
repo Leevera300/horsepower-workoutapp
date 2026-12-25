@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:horsepower/domain/catalog.dart';
+import 'package:horsepower/domain/date_only.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/workout.dart';
 import 'package:horsepower/features/log/input_limits.dart';
+import 'package:horsepower/shared/units.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:uuid/uuid.dart';
 
@@ -21,33 +25,50 @@ enum InputError {
 const _uuid = Uuid();
 
 /// A plank is held, not repeated.
-bool isTimedHold(String exerciseId) => exerciseId == 'plank';
+bool isTimedHold(String exerciseId) =>
+    exerciseId == 'plank' || exerciseId == 'side_plank';
 
 class SetDraft {
-  SetDraft([WorkoutSet? s, String exerciseId = ''])
+  SetDraft([WorkoutSet? s, String exerciseId = '', Units units = Units.metric])
     : id = s?.id ?? _uuid.v4(),
       weight = TextEditingController(
-        text: s?.weightKg == null ? '' : inputNumber(s!.weightKg!),
+        text: s?.weightKg == null ? '' : inputNumber(s!.weightKg! / units.kg),
       ),
       reps = TextEditingController(
         text:
             '${(isTimedHold(exerciseId) ? s?.durationSeconds : s?.reps) ?? ''}',
       ),
       distance = TextEditingController(
-        text: s?.distanceKm == null ? '' : inputNumber(s!.distanceKm!),
+        text: s?.distanceKm == null
+            ? ''
+            : inputNumber(s!.distanceKm! / units.km),
       ),
       time = TextEditingController(
         text: s?.durationSeconds == null
             ? ''
             : formatDuration(s!.durationSeconds!),
-      );
+      ) {
+    // Converting to pounds and back would shift the value a little.
+    if (s?.weightKg case final kg?) _exactKg = (weight.text, kg);
+    if (s?.distanceKm case final km?) _exactKm = (distance.text, km);
+  }
 
   /// A new set with the same values as [other].
   factory SetDraft.copy(SetDraft other) => SetDraft()
     ..weight.text = other.weight.text
     ..reps.text = other.reps.text
     ..distance.text = other.distance.text
-    ..time.text = other.time.text;
+    ..time.text = other.time.text
+    .._exactKg = other._exactKg
+    .._exactKm = other._exactKm;
+
+  SetDraft._saved(Map<String, dynamic> json)
+    : id = json['id'] as String,
+      weight = TextEditingController(text: json['weight'] as String),
+      reps = TextEditingController(text: json['reps'] as String),
+      distance = TextEditingController(text: json['distance'] as String),
+      time = TextEditingController(text: json['time'] as String),
+      done = json['done'] as bool;
 
   final String id;
   final TextEditingController weight;
@@ -57,8 +78,33 @@ class SetDraft {
   final TextEditingController distance;
   final TextEditingController time;
 
+  (String, double)? _exactKg;
+  (String, double)? _exactKm;
+
+  static double? _exact(
+    TextEditingController c,
+    (String, double)? exact,
+    double unit,
+  ) {
+    if (exact != null && exact.$1 == c.text) return exact.$2;
+    final typed = parseDecimal(c.text);
+    return typed == null ? null : typed * unit;
+  }
+
+  double? _kg(Units units) => _exact(weight, _exactKg, units.kg);
+  double? _km(Units units) => _exact(distance, _exactKm, units.km);
+
   /// Unticked sets are not saved.
   bool done = true;
+
+  Map<String, dynamic> _toJson() => {
+    'id': id,
+    'weight': weight.text,
+    'reps': reps.text,
+    'distance': distance.text,
+    'time': time.text,
+    'done': done,
+  };
 
   List<TextEditingController> get _fields => [weight, reps, distance, time];
   bool get isEmpty => _fields.every((c) => c.text.trim().isEmpty);
@@ -92,36 +138,167 @@ typedef DraftResult = ({
 });
 
 class WorkoutDraft {
-  WorkoutDraft([Workout? w]) : date = w?.date {
+  WorkoutDraft([Workout? w, this.units = Units.metric]) : date = w?.date {
     if (w == null) return;
     name.text = w.name;
     notes.text = w.notes;
-    var km = 0.0;
-    var seconds = 0;
     for (final e in w.exercises) {
       if (e.exerciseId == 'running') {
         _runId ??= e.id;
         _runSetId ??= e.sets.firstOrNull?.id;
-        for (final s in e.sets) {
-          km += s.distanceKm ?? 0;
-          seconds += s.durationSeconds ?? 0;
-        }
       } else {
         exercises.add(
           ExerciseDraft(
             e.exerciseId,
             id: e.id,
-            sets: [for (final s in e.sets) SetDraft(s, e.exerciseId)],
+            sets: [for (final s in e.sets) SetDraft(s, e.exerciseId, units)],
           ),
         );
       }
     }
-    if (km > 0) runDistance.text = inputNumber(km);
+    _fillRun(w);
+  }
+
+  /// A new workout planned after [w]: its exercises, with nothing ticked yet.
+  /// A run without a distance is left out, since the form needs one.
+  factory WorkoutDraft.planned(Workout w, Units units) {
+    final draft = WorkoutDraft(null, units)..name.text = w.name;
+    for (final e in w.exercises) {
+      if (e.exerciseId == 'running') continue;
+      draft.exercises.add(
+        ExerciseDraft(
+          e.exerciseId,
+          sets: [
+            for (final s in e.sets)
+              SetDraft.copy(SetDraft(s, e.exerciseId, units))..done = false,
+          ],
+        ),
+      );
+    }
+    if (runTotals(w).km > 0) {
+      draft
+        .._fillRun(w)
+        ..runDone = false;
+    }
+    return draft;
+  }
+
+  /// A draft from [toJson]. One left over from an earlier day keeps that day.
+  /// Null when it cannot be read.
+  static WorkoutDraft? restore(String json, Units units, DateTime today) {
+    try {
+      final map = jsonDecode(json) as Map<String, dynamic>;
+      const date = DateOnlyConverter();
+      final saved = date.fromJson(map['savedOn'] as String);
+      final chosen = map['date'] as String?;
+      final draft =
+          WorkoutDraft(null, Units.values.byName(map['units'] as String))
+            ..name.text = map['name'] as String
+            ..notes.text = map['notes'] as String
+            ..date = chosen != null
+                ? date.fromJson(chosen)
+                : saved == today
+                ? null
+                : saved;
+      for (final (i, text) in (map['run'] as List).cast<String>().indexed) {
+        draft._runFields[i].text = text;
+      }
+      draft.runDone = map['runDone'] as bool?;
+      for (final e in (map['exercises'] as List).cast<Map<String, dynamic>>()) {
+        draft.exercises.add(
+          ExerciseDraft(
+            e['exerciseId'] as String,
+            id: e['id'] as String,
+            sets: [
+              for (final s in (e['sets'] as List).cast<Map<String, dynamic>>())
+                SetDraft._saved(s),
+            ],
+          ),
+        );
+      }
+      return draft..useUnits(units);
+    } on Object {
+      return null;
+    }
+  }
+
+  void _fillRun(Workout w) {
+    final (:km, :seconds) = runTotals(w);
+    if (km > 0) {
+      runDistance.text = inputNumber(km / units.km);
+      _exactRunKm = (runDistance.text, km);
+    }
     if (seconds >= 3600) runHours.text = '${seconds ~/ 3600}';
     if (seconds > 0) {
       runMinutes.text = '${seconds ~/ 60 % 60}';
       runSeconds.text = '${seconds % 60}';
     }
+  }
+
+  String toJson(DateTime today) {
+    const converter = DateOnlyConverter();
+    final chosen = date;
+    return jsonEncode({
+      'savedOn': converter.toJson(today),
+      'units': units.name,
+      'date': chosen == null ? null : converter.toJson(chosen),
+      'name': name.text,
+      'notes': notes.text,
+      'run': [for (final c in _runFields) c.text],
+      'runDone': runDone,
+      'exercises': [
+        for (final e in exercises)
+          {
+            'id': e.id,
+            'exerciseId': e.exerciseId,
+            'sets': [for (final s in e.sets) s._toJson()],
+          },
+      ],
+    });
+  }
+
+  /// What the weights and distances are typed in.
+  Units units;
+
+  /// Rewrites what is typed in [next].
+  void useUnits(Units next) {
+    if (next == units) return;
+    void show(TextEditingController c, double? value, double unit) {
+      if (value != null) c.text = inputNumber(value / unit);
+    }
+
+    for (final e in exercises) {
+      for (final s in e.sets) {
+        final (kg, km) = (s._kg(units), s._km(units));
+        show(s.weight, kg, next.kg);
+        show(s.distance, km, next.km);
+        if (kg != null) s._exactKg = (s.weight.text, kg);
+        if (km != null) s._exactKm = (s.distance.text, km);
+      }
+    }
+    final run = runKm;
+    show(runDistance, run, next.km);
+    if (run != null) _exactRunKm = (runDistance.text, run);
+    units = next;
+  }
+
+  /// Filled in but not ticked: these are not saved.
+  int get untickedSets => [
+    for (final e in exercises)
+      for (final s in e.sets)
+        if (!s.done && !s.isEmpty) s,
+  ].length;
+
+  bool get untickedRun => hasRunInput && runDone == false;
+
+  /// Puts [sets] in place of what [e] has.
+  void fill(ExerciseDraft e, List<WorkoutSet> sets) {
+    _removed.addAll(e.sets);
+    e.sets
+      ..clear()
+      ..addAll([
+        for (final s in sets) SetDraft.copy(SetDraft(s, e.exerciseId, units)),
+      ]);
   }
 
   final name = TextEditingController();
@@ -132,8 +309,13 @@ class WorkoutDraft {
   final runSeconds = TextEditingController();
   final exercises = <ExerciseDraft>[];
 
+  /// Whether a planned run is ticked; unticked, it is not saved. Null for a run
+  /// that was not planned, which needs no tick.
+  bool? runDone;
+
   /// Null means today.
   DateTime? date;
+  (String, double)? _exactRunKm;
   String? _runId;
   String? _runSetId;
   final _removed = <SetDraft>[];
@@ -154,6 +336,7 @@ class WorkoutDraft {
     notes.text,
     date,
     for (final c in _runFields) c.text,
+    runDone,
     for (final e in exercises) ...[
       e.exerciseId,
       for (final s in e.sets) s.signature,
@@ -173,7 +356,7 @@ class WorkoutDraft {
   }
 
   double? get runKm {
-    final km = parseDecimal(runDistance.text);
+    final km = SetDraft._exact(runDistance, _exactRunKm, units.km);
     return km != null && km > 0 ? km : null;
   }
 
@@ -214,7 +397,7 @@ class WorkoutDraft {
     }
     InputError? distanceError;
     InputError? timeError;
-    if (hasRunInput) {
+    if (hasRunInput && runDone != false) {
       var km = runKm;
       var seconds = runDuration;
       if (km != null && km > maxDistanceKm) km = null;
@@ -258,8 +441,15 @@ class WorkoutDraft {
 
     switch (e.tracking) {
       case ExerciseTracking.weightReps:
-        final kg = parseDecimal(s.weight.text);
-        if (kg == null || kg > maxWeightKg) return (null, InputError.weight);
+        final typed = s._kg(units);
+        // Without a weight, some exercises are done with the body alone.
+        final bodyweight =
+            exerciseById(e.exerciseId)?.bodyweightShare != null &&
+            (s.weight.text.trim().isEmpty || typed == 0);
+        final kg = bodyweight ? null : typed;
+        if (!bodyweight && (kg == null || kg > maxWeightKg + 1e-6)) {
+          return (null, InputError.weight);
+        }
         final reps = count(maxReps);
         if (reps == null) return (null, InputError.reps);
         return (WorkoutSet(id: s.id, weightKg: kg, reps: reps), null);
@@ -281,9 +471,7 @@ class WorkoutDraft {
             seconds > maxDurationHours * 3600) {
           return (null, InputError.time);
         }
-        final km = s.distance.text.trim().isEmpty
-            ? null
-            : parseDecimal(s.distance.text);
+        final km = s.distance.text.trim().isEmpty ? null : s._km(units);
         if (s.distance.text.trim().isNotEmpty &&
             (km == null || km == 0 || km > maxDistanceKm)) {
           return (null, InputError.distance);

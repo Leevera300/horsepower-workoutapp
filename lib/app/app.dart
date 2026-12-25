@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/app/locale.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/router.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HorsePowerApp extends ConsumerStatefulWidget {
@@ -58,8 +60,8 @@ class _HorsePowerAppState extends ConsumerState<HorsePowerApp> {
       locale: ref.watch(localeProvider),
       // Not AppLocalizations.localizationsDelegates: it uses the legacy
       // flutter/material delegate, not material_ui's.
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
+      localizationsDelegates: [
+        UnitsLocalizationsDelegate(ref.watch(unitsProvider)),
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,

@@ -1,11 +1,14 @@
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/workout.dart';
 import 'package:horsepower/features/log/form_fields.dart';
 import 'package:horsepower/features/log/log_draft.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _numberWidth = 26.0;
@@ -19,8 +22,15 @@ class ExercisePanel extends StatelessWidget {
     required this.index,
     required this.errors,
     required this.onChanged,
+    required this.thisYear,
+    this.last,
     super.key,
   });
+
+  /// What was done the last time.
+  final ({DateTime date, List<WorkoutSet> sets})? last;
+
+  final int thisYear;
 
   final WorkoutDraft draft;
   final ExerciseDraft exercise;
@@ -77,6 +87,33 @@ class ExercisePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (last case (:final date, :final sets)) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.logLastTime(
+                      formatShortDay(context, date, thisYear: thisYear),
+                      sets
+                          .map((s) => formatSet(l, exercise.exerciseId, s))
+                          .join(', '),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.textMuted),
+                  ),
+                ),
+                TextButton(
+                  key: Key('useLast_$index'),
+                  onPressed: () {
+                    draft.fill(exercise, sets);
+                    onChanged();
+                  },
+                  child: Text(l.logUseLast),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           Row(
             children: [
               SizedBox(
@@ -102,6 +139,9 @@ class ExercisePanel extends StatelessWidget {
             _SetRow(
               key: ObjectKey(set),
               tracking: tracking,
+              timed: isTimedHold(exercise.exerciseId),
+              bodyweight:
+                  exerciseById(exercise.exerciseId)?.bodyweightShare != null,
               set: set,
               exerciseIndex: index,
               setIndex: i,
@@ -135,6 +175,8 @@ class ExercisePanel extends StatelessWidget {
 class _SetRow extends StatelessWidget {
   const _SetRow({
     required this.tracking,
+    required this.timed,
+    required this.bodyweight,
     required this.set,
     required this.exerciseIndex,
     required this.setIndex,
@@ -145,6 +187,12 @@ class _SetRow extends StatelessWidget {
   });
 
   final ExerciseTracking tracking;
+
+  /// Seconds instead of reps.
+  final bool timed;
+
+  /// The weight may stay empty.
+  final bool bodyweight;
   final SetDraft set;
   final int exerciseIndex;
   final int setIndex;
@@ -163,24 +211,38 @@ class _SetRow extends StatelessWidget {
       TextInputType keyboard = const TextInputType.numberWithOptions(
         decimal: true,
       ),
+      String? hint,
+      ValueChanged<bool>? onFocus,
     }) => Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
         child: Semantics(
           label: '$label ${setIndex + 1}',
-          child: TextField(
-            key: Key('${name}_${exerciseIndex}_$setIndex'),
-            controller: c,
-            enabled: set.done,
-            textAlign: TextAlign.center,
-            keyboardType: keyboard,
-            onChanged: (_) => onChanged(),
-            style: set.done
-                ? null
-                : const TextStyle(color: AppColors.textMuted),
-            decoration: formDecoration(
-              error: bad,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: onFocus,
+            child: TextField(
+              key: Key('${name}_${exerciseIndex}_$setIndex'),
+              controller: c,
+              textAlign: TextAlign.center,
+              keyboardType: keyboard,
+              onChanged: (_) {
+                // Whoever writes down what they did has done it.
+                set.done = true;
+                onChanged();
+              },
+              style: set.done
+                  ? null
+                  : const TextStyle(color: AppColors.textMuted),
+              decoration: formDecoration(
+                error: bad,
+                hint: hint,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 4,
+                ),
+              ),
             ),
           ),
         ),
@@ -199,7 +261,13 @@ class _SetRow extends StatelessWidget {
                 child: Text('${setIndex + 1}', textAlign: TextAlign.center),
               ),
               if (tracking == ExerciseTracking.weightReps) ...[
-                field('weight', l.weightKg, set.weight, e == InputError.weight),
+                field(
+                  'weight',
+                  l.weightKg,
+                  set.weight,
+                  e == InputError.weight,
+                  hint: bodyweight ? l.logBodyweightHint : null,
+                ),
                 field(
                   'reps',
                   l.reps,
@@ -210,7 +278,7 @@ class _SetRow extends StatelessWidget {
               ] else if (tracking == ExerciseTracking.bodyweight)
                 field(
                   'reps',
-                  e == InputError.seconds ? l.logSeconds : l.reps,
+                  timed ? l.logSeconds : l.reps,
                   set.reps,
                   e != null,
                   keyboard: TextInputType.number,
@@ -228,6 +296,14 @@ class _SetRow extends StatelessWidget {
                   set.time,
                   e == InputError.time,
                   keyboard: TextInputType.datetime,
+                  hint: l.logTimeHint,
+                  onFocus: (focused) {
+                    // Shows how it was read: "2530" becomes 25:30.
+                    final seconds = parseDuration(set.time.text);
+                    if (focused || seconds == null) return;
+                    set.time.text = formatDuration(seconds);
+                    onChanged();
+                  },
                 ),
               ],
               MergeSemantics(

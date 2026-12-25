@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/data/profile_repository.dart';
@@ -43,6 +44,13 @@ class CharacterTabNotifier extends Notifier<CharacterTab> {
 }
 
 const _gap = 10.0;
+
+/// Without an item the character wears plain clothes here.
+const Set<CharacterSlot> _plainSlots = {
+  CharacterSlot.shirt,
+  CharacterSlot.shorts,
+  CharacterSlot.shoes,
+};
 
 String _keep(BuildContext context, String s) =>
     Localizations.localeOf(context).languageCode == 'ko' ? keepAll(s) : s;
@@ -92,7 +100,6 @@ class CharacterScreen extends ConsumerWidget {
                       // Puts the feet on the platform in the background art.
                       feet: 27,
                       badgeSize: 56,
-                      clothes: true,
                     ),
                   ),
                 ),
@@ -100,7 +107,24 @@ class CharacterScreen extends ConsumerWidget {
                 const _NameCard(),
                 gap,
                 switch (tab) {
-                  CharacterTab.appearance => _SlotGrid(wardrobe),
+                  CharacterTab.appearance => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (availableFigures.length > 1) ...[
+                        SegmentedTabs<Figure>(
+                          key: const Key('figureChoice'),
+                          options: [
+                            (Figure.male, l.characterFigureMale),
+                            (Figure.female, l.characterFigureFemale),
+                          ],
+                          selected: ref.watch(figureProvider),
+                          onChanged: ref.read(figureProvider.notifier).set,
+                        ),
+                        gap,
+                      ],
+                      _SlotGrid(wardrobe),
+                    ],
+                  ),
                   CharacterTab.owned => _OwnedList(wardrobe),
                   CharacterTab.shop => _ShopList(wardrobe),
                 },
@@ -304,7 +328,7 @@ class _SlotTile extends StatelessWidget {
                     // Dimmed while empty, so it does not look owned.
                     Opacity(
                       opacity: worn == null ? 0.3 : 1,
-                      child: ItemArt(slot),
+                      child: ItemArt(slot, item: worn),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     // A single long word shrinks a little instead of
@@ -322,7 +346,9 @@ class _SlotTile extends StatelessWidget {
                       ),
                     Text(
                       worn == null
-                          ? l.characterEmpty
+                          ? _plainSlots.contains(slot)
+                                ? l.characterPlain
+                                : l.characterEmpty
                           : _keep(context, itemName(l, worn.id)),
                       textAlign: TextAlign.center,
                       style: t.labelMedium?.copyWith(
@@ -426,7 +452,7 @@ class _ItemRow extends StatelessWidget {
             builder: (context, box) {
               final text = Row(
                 children: [
-                  ItemArt(item.slot),
+                  ItemArt(item.slot, item: item),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
@@ -490,6 +516,8 @@ class _WearRow extends ConsumerWidget {
       ),
       action: NeonOutlinedButton(
         label: worn ? l.characterUnequip : l.equip,
+        semanticLabel:
+            '${worn ? l.characterUnequip : l.equip}: ${itemName(l, item.id)}',
         onPressed: () async {
           final shop = ref.read(shopServiceProvider);
           final messenger = ScaffoldMessenger.of(context);
@@ -561,6 +589,32 @@ class _ShopList extends ConsumerWidget {
     if (!(confirmed ?? false)) return;
     try {
       await shop.buy(item);
+      if (!context.mounted) return;
+      final wear = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: AppColors.panel,
+          scrollable: true,
+          icon: ItemArt(item.slot, item: item, size: 72),
+          title: Text(l.characterBoughtTitle),
+          content: Text(
+            _keep(context, '$name\n${l.characterBoughtBody}'),
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l.characterLater),
+            ),
+            FilledButton(
+              key: const Key('characterWearNow'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.characterWearNow),
+            ),
+          ],
+        ),
+      );
+      if (wear ?? false) await shop.equip(item);
     } on InsufficientMedals catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text(l.characterNeedMore(e.price - e.balance))),
@@ -576,10 +630,13 @@ class _ShopList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final balance = ref.watch(medalBalanceProvider);
+    // With medals still to repay, an item needs those too.
+    final balance = ref.watch(ledgerSumProvider);
     final forSale = [
       for (final item in characterCatalog)
-        if (!wardrobe.owned.contains(item.id)) item,
+        if (!wardrobe.owned.contains(item.id) &&
+            (item.colorOf == null || wardrobe.owned.contains(item.colorOf)))
+          item,
     ];
     if (forSale.isEmpty) {
       return Padding(
@@ -591,8 +648,19 @@ class _ShopList extends ConsumerWidget {
         ),
       );
     }
+    final moreColors = characterCatalog.any(
+      (i) => i.colorOf != null && !wardrobe.owned.contains(i.colorOf),
+    );
     return Column(
       children: [
+        if (moreColors)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text(
+              _keep(context, l.characterColorsHint),
+              style: t.bodySmall?.copyWith(color: AppColors.textMuted),
+            ),
+          ),
         for (final item in forSale)
           _ItemRow(
             item,
@@ -623,9 +691,14 @@ class _ShopList extends ConsumerWidget {
               ],
             ),
             action: balance < item.price
-                ? NeonOutlinedButton(icon: Icons.lock_outline, label: l.locked)
+                ? NeonOutlinedButton(
+                    icon: Icons.lock_outline,
+                    label: l.locked,
+                    semanticLabel: '${l.locked}: ${itemName(l, item.id)}',
+                  )
                 : NeonOutlinedButton(
                     label: l.characterBuy,
+                    semanticLabel: '${l.characterBuy}: ${itemName(l, item.id)}',
                     onPressed: () => _buy(context, ref, item),
                   ),
           ),

@@ -128,7 +128,7 @@ class _WorkoutCard extends StatelessWidget {
                     spacing: AppSpacing.lg,
                     children: [
                       for (final value in [
-                        if (volume > 0) l.kgValue(volume),
+                        if (volume > 0) formatVolume(l, volume),
                         if (run.km > 0) formatKm(l, run.km),
                       ])
                         Text(

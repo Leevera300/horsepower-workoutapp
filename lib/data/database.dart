@@ -5,6 +5,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/exercise.dart';
 
 part 'database.g.dart';
 
@@ -50,6 +51,14 @@ class Exercises extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// The user's own exercises. Each also has a row in [Exercises], which the
+/// logged workouts refer to; a deleted one keeps both, so that old workouts
+/// still show its name.
+@DataClassName('CustomExerciseRow')
+class CustomExercises extends Table with UserTable {
+  TextColumn get name => text()();
 }
 
 @DataClassName('WorkoutRow')
@@ -152,6 +161,7 @@ class StatSnapshots extends Table with UserTable {
   tables: [
     Profiles,
     Exercises,
+    CustomExercises,
     Workouts,
     WorkoutExercises,
     WorkoutSets,
@@ -174,30 +184,66 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(customExercises);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       // Seeds a new database and adds catalog entries from app updates.
       await batch(
         (b) => b.insertAllOnConflictUpdate(exercises, [
-          for (final e in exerciseCatalog)
-            ExerciseRow(
-              id: e.id,
-              tracking: e.tracking,
-              category: e.category,
-              lift: e.lift,
-              muscles: jsonEncode([for (final m in e.muscles) m.name]),
-              secondaryMuscles: jsonEncode([
-                for (final m in e.secondaryMuscles) m.name,
-              ]),
-            ),
+          for (final e in exerciseCatalog) exerciseRow(e),
         ]),
       );
+      await loadCustomExercises();
     },
   );
+
+  static ExerciseRow exerciseRow(Exercise e) => ExerciseRow(
+    id: e.id,
+    tracking: e.tracking,
+    category: e.category,
+    lift: e.lift,
+    muscles: jsonEncode([for (final m in e.muscles) m.name]),
+    secondaryMuscles: jsonEncode([for (final m in e.secondaryMuscles) m.name]),
+  );
+
+  /// Hands the user's own exercises to the catalog.
+  Future<void> loadCustomExercises() async {
+    final rows =
+        await (select(
+          customExercises,
+        )..orderBy([(t) => OrderingTerm(expression: t.name)])).join([
+          innerJoin(exercises, exercises.id.equalsExp(customExercises.id)),
+        ]).get();
+    List<MuscleGroup> muscles(String json) => [
+      for (final name in (jsonDecode(json) as List).cast<String>())
+        ?MuscleGroup.values.asNameMap()[name],
+    ];
+    setCustomExercises([
+      for (final row in rows)
+        if ((row.readTable(customExercises), row.readTable(exercises)) case (
+          final own,
+          final e,
+        ))
+          Exercise(
+            id: own.id,
+            tracking: e.tracking,
+            category: e.category,
+            muscles: muscles(e.muscles),
+            secondaryMuscles: muscles(e.secondaryMuscles),
+            bodyweightShare: e.tracking == ExerciseTracking.bodyweight
+                ? customBodyweightShare
+                : null,
+            customName: own.name,
+            hidden: own.deletedAt != null,
+          ),
+    ]);
+  }
 
   /// Hard-deletes all user data; only the catalog stays.
   Future<void> reset() => transaction(() async {
@@ -215,6 +261,10 @@ class AppDatabase extends _$AppDatabase {
     ]) {
       await delete(table).go();
     }
+    final own = selectOnly(customExercises)..addColumns([customExercises.id]);
+    await (delete(exercises)..where((t) => t.id.isInQuery(own))).go();
+    await delete(customExercises).go();
+    setCustomExercises(const []);
   });
 }
 

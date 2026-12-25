@@ -2,11 +2,17 @@ import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:material_ui/material_ui.dart';
 
-Widget _content(String label, IconData? icon) => Row(
+Widget _content(String label, IconData? icon, {String? semanticLabel}) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
     if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
-    Flexible(child: Text(label, textAlign: TextAlign.center)),
+    Flexible(
+      child: Text(
+        label,
+        semanticsLabel: semanticLabel,
+        textAlign: TextAlign.center,
+      ),
+    ),
   ],
 );
 
@@ -35,6 +41,7 @@ class NeonButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 48),
           backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
           disabledBackgroundColor: Colors.transparent,
@@ -52,12 +59,16 @@ class NeonButton extends StatelessWidget {
 class NeonOutlinedButton extends StatelessWidget {
   const NeonOutlinedButton({
     required this.label,
+    this.semanticLabel,
     this.icon,
     this.onPressed,
     super.key,
   });
 
   final String label;
+
+  /// Read aloud instead of [label], when that alone does not say enough.
+  final String? semanticLabel;
   final IconData? icon;
   final VoidCallback? onPressed;
 
@@ -75,12 +86,13 @@ class NeonOutlinedButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 44),
           foregroundColor: AppColors.text,
           disabledForegroundColor: AppColors.textMuted.withValues(alpha: 0.5),
           side: BorderSide.none,
           shape: _flat,
         ),
-        child: _content(label, icon),
+        child: _content(label, icon, semanticLabel: semanticLabel),
       ),
     );
   }

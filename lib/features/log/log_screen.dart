@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
 import 'package:horsepower/data/workout_service.dart';
 import 'package:horsepower/domain/catalog.dart';
@@ -14,6 +16,7 @@ import 'package:horsepower/features/log/exercise_panel.dart';
 import 'package:horsepower/features/log/exercise_sheet.dart';
 import 'package:horsepower/features/log/form_fields.dart';
 import 'package:horsepower/features/log/log_draft.dart';
+import 'package:horsepower/features/log/planned_workout.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_button.dart';
@@ -21,6 +24,8 @@ import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/segmented_tabs.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/units.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -69,7 +74,7 @@ class _Form extends ConsumerStatefulWidget {
 }
 
 class _FormState extends ConsumerState<_Form> {
-  late WorkoutDraft _draft = WorkoutDraft(widget.workout);
+  late WorkoutDraft _draft = _firstDraft();
   late final String _initial;
   late LogTab _tab;
 
@@ -82,10 +87,34 @@ class _FormState extends ConsumerState<_Form> {
   bool get _editing => widget.workout != null;
   bool get _dirty => !_saved && _draft.signature != _initial;
 
+  /// The saved workout, or what was typed before the app closed.
+  WorkoutDraft _firstDraft() {
+    final units = ref.read(unitsProvider);
+    if (_editing) return WorkoutDraft(widget.workout, units);
+    final json = ref.read(draftStoreProvider).read();
+    return (json == null
+            ? null
+            : WorkoutDraft.restore(json, units, ref.read(todayProvider))) ??
+        WorkoutDraft(null, units);
+  }
+
   @override
   void initState() {
     super.initState();
-    _initial = _draft.signature;
+    _initial = _editing
+        ? _draft.signature
+        : WorkoutDraft(null, _draft.units).signature;
+    if (!_editing) {
+      ref.listenManual(plannedWorkoutProvider, (_, planned) {
+        if (planned == null) return;
+        // Not while other widgets are building.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _start(planned));
+      }, fireImmediately: true);
+    }
+    ref.listenManual(unitsProvider, (_, units) {
+      setState(() => _draft.useUnits(units));
+      _store();
+    });
     // A run alone opens on its own tab.
     _tab = _draft.hasRunInput && !_draft.hasStrengthInput
         ? LogTab.running
@@ -99,7 +128,78 @@ class _FormState extends ConsumerState<_Form> {
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    setState(() {});
+    _store();
+  }
+
+  void _store() {
+    if (_editing) return;
+    final today = ref.read(todayProvider);
+    unawaited(
+      ref.read(draftStoreProvider).write(_dirty ? _draft.toJson(today) : null),
+    );
+  }
+
+  /// Swaps the whole form.
+  void _replace(WorkoutDraft next) {
+    final old = _draft;
+    setState(() {
+      _draft = next;
+      _tab = LogTab.workout;
+      _tried = false;
+      _saving = false;
+    });
+    _store();
+    // After the fields have moved to the new controllers.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// Fills the form with a workout chosen on another screen.
+  Future<void> _start(Workout planned) async {
+    if (!mounted) return;
+    ref.read(plannedWorkoutProvider.notifier).plan(null);
+    final l = AppLocalizations.of(context);
+    if (_dirty &&
+        !await _confirm(l.logReplaceTitle, l.logReplaceBody, l.logReplace)) {
+      return;
+    }
+    if (!mounted) return;
+    _replace(WorkoutDraft.planned(planned, ref.read(unitsProvider)));
+    if (_draft.exercises.isEmpty) setState(() => _tab = LogTab.running);
+  }
+
+  Future<void> _clear() async {
+    final l = AppLocalizations.of(context);
+    if (await _confirm(l.logClearTitle, l.logClearBody, l.logClear) &&
+        mounted) {
+      _replace(WorkoutDraft(null, ref.read(unitsProvider)));
+    }
+  }
+
+  Future<bool> _confirm(String title, String body, String yes) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: AppColors.panelRaised,
+          scrollable: true,
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(AppLocalizations.of(context).logKeepEditing),
+            ),
+            TextButton(
+              key: const Key('logConfirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(yes),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   /// Named after what was trained.
   String _defaultName(AppLocalizations l, List<WorkoutExercise> exercises) {
@@ -138,15 +238,48 @@ class _FormState extends ConsumerState<_Form> {
       currentDate: local(today),
     );
     if (picked == null || !mounted) return;
-    setState(
-      () => _draft.date = DateTime.utc(picked.year, picked.month, picked.day),
-    );
+    _draft.date = DateTime.utc(picked.year, picked.month, picked.day);
+    _changed();
   }
 
   Future<void> _addExercise() async {
     final id = await pickExercise(context);
     if (id == null || !mounted) return;
-    setState(() => _draft.exercises.add(ExerciseDraft(id)));
+    _draft.exercises.add(ExerciseDraft(id));
+    _changed();
+  }
+
+  /// In a long workout the message can be far from the save button.
+  void _showFirstError() {
+    if (!mounted) return;
+    Element? first;
+    void visit(Element e) {
+      if (first != null) return;
+      if (e.widget is FormError) {
+        first = e;
+      } else {
+        e.visitChildren(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    if (first case final e?) {
+      Scrollable.ensureVisible(
+        e,
+        alignment: 0.4,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+  }
+
+  /// What is filled in but would not be saved, or null.
+  String? _unticked(AppLocalizations l) {
+    final sets = _draft.untickedSets;
+    final parts = [
+      if (sets > 0) l.logUnticked(sets),
+      if (_draft.untickedRun) l.logRunNotTicked,
+    ];
+    return parts.isEmpty ? null : parts.join(' ');
   }
 
   Future<void> _save() async {
@@ -165,8 +298,21 @@ class _FormState extends ConsumerState<_Form> {
           _tab = LogTab.running;
         }
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstError());
       return;
     }
+    final unticked = _unticked(l);
+    if (unticked != null &&
+        !await _confirm(
+          _draft.untickedSets > 0
+              ? l.logSaveTickedTitle
+              : l.logSaveWithoutRunTitle,
+          unticked,
+          l.logSaveTicked,
+        )) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _saving = true);
     final typed = _draft.name.text.trim();
     final workout = Workout(
@@ -195,40 +341,14 @@ class _FormState extends ConsumerState<_Form> {
       context.pushReplacement('/workout-summary');
       return;
     }
-    final old = _draft;
-    setState(() {
-      _draft = WorkoutDraft();
-      _tab = LogTab.workout;
-      _tried = false;
-      _saving = false;
-    });
-    // After the fields have moved to the new controllers.
-    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _replace(WorkoutDraft(null, _draft.units));
     await context.push('/workout-summary');
   }
 
   Future<void> _confirmDiscard() async {
     final l = AppLocalizations.of(context);
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.panelRaised,
-        title: Text(l.logDiscardTitle),
-        content: Text(l.logDiscardBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.logKeepEditing),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.logDiscard),
-          ),
-        ],
-      ),
-    );
-    if ((discard ?? false) && mounted) {
+    if (await _confirm(l.logDiscardTitle, l.logDiscardBody, l.logDiscard) &&
+        mounted) {
       setState(() => _saved = true);
       context.pop();
     }
@@ -240,6 +360,12 @@ class _FormState extends ConsumerState<_Form> {
     final today = ref.watch(todayProvider);
     final date = _draft.date ?? today;
     final read = _draft.read();
+    final nothing =
+        _tried &&
+        read.exercises.isEmpty &&
+        read.errors.isEmpty &&
+        read.runDistance == null &&
+        read.runTime == null;
     final errors = _tried ? read.errors : const <Object, InputError>{};
     const gap = SizedBox(height: AppSpacing.md);
     return PopScope(
@@ -353,19 +479,39 @@ class _FormState extends ConsumerState<_Form> {
               else
                 ..._running(l, _tried ? read : null),
               gap,
-              if (_tried &&
-                  read.exercises.isEmpty &&
-                  read.errors.isEmpty &&
-                  read.runDistance == null &&
-                  read.runTime == null) ...[
-                FormError(l.logNothingToSave),
+              if (nothing) ...[
+                FormError(
+                  _draft.untickedSets > 0
+                      ? l.logNothingTicked
+                      : _draft.untickedRun
+                      ? l.logRunNotTicked
+                      : l.logNothingToSave,
+                ),
                 gap,
+              ],
+              // Without sets, the error above already says it.
+              if (_unticked(l) case final text?
+                  when !nothing || _draft.untickedSets > 0) ...[
+                Text(
+                  l.localeName == 'ko' ? keepAll(text) : text,
+                  key: const Key('logUnticked'),
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+                const SizedBox(height: AppSpacing.sm),
               ],
               NeonButton(
                 icon: Icons.check,
                 label: l.saveWorkout,
                 onPressed: _saving ? null : _save,
               ),
+              if (!_editing && _dirty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                TextButton(
+                  key: const Key('logClear'),
+                  onPressed: _saving ? null : _clear,
+                  child: Text(l.logClear),
+                ),
+              ],
             ],
           ),
         ),
@@ -386,8 +532,13 @@ class _FormState extends ConsumerState<_Form> {
         date: DateTime.utc(2000),
         createdAt: DateTime.utc(2000),
         exercises: _draft.read().exercises,
+        bodyweightKg: widget.workout?.bodyweightKg,
       ),
+      fallbackBodyweightKg: ref.watch(profileProvider).value?.weightKg ?? 0,
     );
+    final history = _editing
+        ? const <Workout>[]
+        : ref.watch(workoutsProvider).value ?? const <Workout>[];
     return [
       Text(l.muscles),
       const SizedBox(height: AppSpacing.sm),
@@ -410,6 +561,8 @@ class _FormState extends ConsumerState<_Form> {
           exercise: e,
           index: i,
           errors: errors,
+          last: lastTime(history, e.exerciseId),
+          thisYear: ref.watch(todayProvider).year,
           onChanged: _changed,
         ),
         gap,
@@ -427,7 +580,7 @@ class _FormState extends ConsumerState<_Form> {
           children: [
             Text(l.totalVolume),
             Text(
-              l.kgValue(volume),
+              formatVolume(l, volume),
               key: const Key('logVolume'),
               style: const TextStyle(
                 color: AppColors.primary,
@@ -442,6 +595,7 @@ class _FormState extends ConsumerState<_Form> {
 
   List<Widget> _running(AppLocalizations l, DraftResult? read) {
     const gap = SizedBox(height: AppSpacing.md);
+    final distanceUnit = l.units == Units.imperial ? 'mi' : 'km';
     final km = _draft.runKm;
     final seconds = _draft.runDuration;
     Widget number(
@@ -456,7 +610,10 @@ class _FormState extends ConsumerState<_Form> {
       child: TextField(
         key: Key(key),
         controller: c,
-        onChanged: (_) => _changed(),
+        onChanged: (_) {
+          if (_draft.runDone != null) _draft.runDone = true;
+          _changed();
+        },
         textAlign: TextAlign.center,
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
         decoration: formDecoration(error: error, hint: '0', suffix: suffix),
@@ -474,9 +631,27 @@ class _FormState extends ConsumerState<_Form> {
     final distanceError = read?.runDistance;
     final timeError = read?.runTime;
     return [
+      if (_draft.runDone case final done?) ...[
+        Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            key: const Key('runDone'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: done,
+            onChanged: (v) {
+              _draft.runDone = v;
+              _changed();
+            },
+            title: Text(l.logRunDone),
+          ),
+        ),
+        gap,
+      ],
       PanelCard(
         icon: Icons.route,
-        title: l.distance,
+        // The field shows its unit only once something is typed.
+        title: '${l.distance} ($distanceUnit)',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -485,7 +660,7 @@ class _FormState extends ConsumerState<_Form> {
               l.distance,
               _draft.runDistance,
               error: distanceError != null,
-              suffix: 'km',
+              suffix: distanceUnit,
               decimal: true,
             ),
             if (distanceError != null)
@@ -613,10 +788,15 @@ class _LabeledRow extends StatelessWidget {
               Expanded(
                 child: ExcludeSemantics(
                   excluding: excludeLabel,
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: WholeWords(
+                    Text(
+                      Localizations.localeOf(context).languageCode == 'ko'
+                          ? keepAll(label)
+                          : label,
+                      semanticsLabel: label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ),

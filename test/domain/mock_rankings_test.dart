@@ -28,7 +28,10 @@ void main() {
       for (final p in mockPopulation) (p.gender, p.weightClass, p.ageGroup),
     }, hasLength(2 * WeightClass.values.length * AgeGroup.values.length));
     for (final p in mockPopulation) {
-      expect(p.values.keys.toSet(), RecordType.values.toSet());
+      expect(
+        p.values.keys.toSet(),
+        RecordType.values.where((t) => !t.isOneRepMax).toSet(),
+      );
       expect(p.values.values.every((v) => v > 0), isTrue);
       expect(
         p.values[RecordType.powerliftingTotal],
@@ -53,6 +56,35 @@ void main() {
       RecordType.fastestMile,
       RecordType.fastest5k,
     ]);
+  });
+
+  test('times that read the same share a rank', () {
+    final r = rank(
+      RecordType.fastest5k,
+      me: _person('me', values: {RecordType.fastest5k: 1739.45}),
+      people: [
+        _person('a', values: {RecordType.fastest5k: 1739}),
+        _person('b', values: {RecordType.fastest5k: 1740}),
+      ],
+    );
+    expect([for (final row in r.rows) row.rank], [1, 1, 3]);
+  });
+
+  test('what reads the same in miles shares a rank', () {
+    List<int> ranks({double km = 1}) => [
+      for (final row in rank(
+        RecordType.longestRun,
+        me: _person('me', values: {RecordType.longestRun: 5}),
+        people: [
+          _person('a', values: {RecordType.longestRun: 5.01}),
+        ],
+        km: km,
+      ).rows)
+        row.rank,
+    ];
+    expect(ranks(), [1, 2]);
+    // Both are 3.11 mi.
+    expect(ranks(km: 1.609344), [1, 1]);
   });
 
   test('ties share a rank and people without a value are left out', () {

@@ -33,6 +33,22 @@ class Ranking {
   int get total => rows.length;
 }
 
+/// [value] in steps of what is shown, so that equal texts share a rank.
+/// See formatRecordValue.
+int _shown(
+  RecordType type,
+  double value, {
+  required double kg,
+  required double km,
+}) => switch (type) {
+  RecordType.fastestMile ||
+  RecordType.fastest5k ||
+  RecordType.longestStreak => value.round(),
+  RecordType.longestRun ||
+  RecordType.mostWeeklyDistance => (value / km * 100).round(),
+  _ => (value / kg * 10).round(),
+};
+
 bool lowerIsBetter(RecordType type) =>
     type == RecordType.fastestMile || type == RecordType.fastest5k;
 
@@ -41,7 +57,10 @@ int statScore(RecordType category, UserStats s) => switch (category) {
   RecordType.benchPress ||
   RecordType.squat ||
   RecordType.deadlift ||
-  RecordType.powerliftingTotal => s.strength,
+  RecordType.powerliftingTotal ||
+  RecordType.benchE1rm ||
+  RecordType.squatE1rm ||
+  RecordType.deadliftE1rm => s.strength,
   RecordType.fastestMile || RecordType.fastest5k => s.cardio,
   RecordType.longestRun || RecordType.mostWeeklyDistance => s.endurance,
   RecordType.longestStreak => s.consistency,
@@ -49,7 +68,8 @@ int statScore(RecordType category, UserStats s) => switch (category) {
 };
 
 /// [category] among [people] and [me]; a null filter means all. People without
-/// a value for the category are left out.
+/// a value for the category are left out. [kg] and [km] are the size of the
+/// units the values are shown in.
 Ranking rank(
   RecordType category, {
   required RankingPerson me,
@@ -57,17 +77,25 @@ Ranking rank(
   WeightClass? weightClass,
   AgeGroup? ageGroup,
   List<RankingPerson>? people,
+  double kg = 1,
+  double km = 1,
 }) {
   bool matches(RankingPerson p) =>
       (gender == null || p.gender == gender) &&
       (weightClass == null || p.weightClass == weightClass) &&
       (ageGroup == null || p.ageGroup == ageGroup);
 
-  final entries = <({RankingPerson person, double value, int order})>[];
+  final entries =
+      <({RankingPerson person, double value, int shown, int order})>[];
   void add(RankingPerson p, int order) {
     final value = p.values[category];
     if (value != null && matches(p)) {
-      entries.add((person: p, value: value, order: order));
+      entries.add((
+        person: p,
+        value: value,
+        shown: _shown(category, value, kg: kg, km: km),
+        order: order,
+      ));
     }
   }
 
@@ -79,7 +107,7 @@ Ranking rank(
   }
   final sign = lowerIsBetter(category) ? 1 : -1;
   entries.sort((a, b) {
-    final c = sign * a.value.compareTo(b.value);
+    final c = sign * a.shown.compareTo(b.shown);
     return c != 0 ? c : a.order.compareTo(b.order);
   });
 
@@ -87,7 +115,7 @@ Ranking rank(
   RankRow? mine;
   for (var i = 0; i < entries.length; i++) {
     final e = entries[i];
-    final tied = i > 0 && e.value == entries[i - 1].value;
+    final tied = i > 0 && e.shown == entries[i - 1].shown;
     final row = (
       rank: tied ? rows.last.rank : i + 1,
       person: e.person,

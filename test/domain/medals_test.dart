@@ -11,7 +11,12 @@ import 'helpers.dart';
 
 Set<Award> awards(List<Workout> history) => desiredAwards(
   history,
-  replayRecords(history, fallbackBodyweightKg: 80, fallbackAge: 30),
+  replayRecords(
+    history,
+    fallbackBodyweightKg: 80,
+    fallbackAge: 30,
+    asLogged: true,
+  ),
 );
 
 List<int> amounts(List<Workout> history, MedalReason reason) => [
@@ -58,6 +63,42 @@ void main() {
       ], MedalReason.multiExerciseBonus),
       [10],
     );
+  });
+
+  test('workout medals count once a day, for the first workout', () {
+    final sameDay = [
+      for (final id in ['a', 'b', 'c'])
+        workout(id, day(12, 1), [
+          ex('squat', [lift(100)]),
+          ex('plank', []),
+          ex('pull_up', []),
+        ]),
+    ];
+    for (final (reason, amount) in [
+      (MedalReason.workoutLogged, 20),
+      (MedalReason.multiExerciseBonus, 10),
+      (MedalReason.personalRecordBonus, 20),
+    ]) {
+      expect(amounts(sameDay, reason), [amount], reason: reason.name);
+    }
+    // Three workouts on one day are not three training days.
+    expect(amounts(sameDay, MedalReason.weeklyThreeWorkouts), isEmpty);
+    expect(
+      awards(sameDay.sublist(1))
+          .where((a) => a.reason == MedalReason.workoutLogged)
+          .single
+          .workoutId,
+      'b',
+    );
+  });
+
+  test('a workout added to the past has to beat what was there', () {
+    Workout later(Workout w, int d) => w.copyWith(createdAt: day(12, d));
+    final standing = runs('a', day(12, 22), 5);
+    List<int> bonus(Workout added) =>
+        amounts([standing, added], MedalReason.personalRecordBonus);
+    expect(bonus(later(runs('b', day(12, 8), 2), 23)), [20]);
+    expect(bonus(later(runs('b', day(12, 8), 6), 23)), [20, 20]);
   });
 
   test('+20 for performance records only', () {

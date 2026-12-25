@@ -15,6 +15,7 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/test_database.dart';
+import '../prefs.dart';
 
 /// Thursday 3 December 2026.
 final testToday = DateTime.utc(2026, 12, 3);
@@ -48,6 +49,7 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
   String lang = 'en',
   double scale = 1,
   double width = 390,
+  DateTime? now,
   List<Workout> workouts = const [],
   List<UserStats> snapshots = const [],
   List<Override> overrides = const [],
@@ -87,9 +89,10 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        await prefsOverride(),
         databaseProvider.overrideWithValue(db),
         initialProfileProvider.overrideWithValue(sampleProfile),
-        clockProvider.overrideWithValue(() => DateTime(2026, 12, 3, 12)),
+        clockProvider.overrideWithValue(() => now ?? DateTime(2026, 12, 3, 12)),
         ...overrides,
       ],
       child: MaterialApp.router(

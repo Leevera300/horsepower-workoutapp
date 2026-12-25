@@ -9,6 +9,18 @@ import 'package:horsepower/domain/stats/formulas.dart';
 import 'package:horsepower/domain/user_stats.dart';
 import 'package:horsepower/domain/workout.dart';
 
+/// Bodyweight exercises that also show strength in one of the three lifts, and
+/// how much of the estimated one-repetition load carries over to it.
+const Map<String, (StrengthLift, double)> _carryOver = {
+  'push_up': (StrengthLift.bench, 1),
+  'dip': (StrengthLift.bench, 0.8),
+  'squat': (StrengthLift.squat, 0.6),
+  'lunge': (StrengthLift.squat, 0.6),
+  'bulgarian_split_squat': (StrengthLift.squat, 0.8),
+  'pull_up': (StrengthLift.deadlift, 0.8),
+  'chin_up': (StrengthLift.deadlift, 0.75),
+};
+
 /// All seven scores as of [today]. [records] are the events from
 /// [replayRecords] over the same history.
 UserStats recalculateStats(
@@ -29,7 +41,32 @@ UserStats recalculateStats(
     return record == null ? null : record.value / 60 / km;
   }
 
+  // Bodyweight training counts for strength until a lift beats it.
+  final equivalent = <StrengthLift, double>{};
+  for (final workout in past) {
+    for (final e in workout.exercises) {
+      final carry = _carryOver[e.exerciseId];
+      if (carry == null) continue;
+      final (lift, factor) = carry;
+      for (final s in e.sets) {
+        if ((s.weightKg ?? 0) > 0) continue;
+        final load = loadKg(
+          exerciseById(e.exerciseId),
+          s,
+          workout.bodyweightKg,
+        );
+        equivalent[lift] = math.max(
+          equivalent[lift] ?? 0,
+          factor * estimateOneRepMax(load, s.reps ?? 0),
+        );
+      }
+    }
+  }
+  double strengthOf(StrengthLift lift, RecordType type) =>
+      math.max(best[type]?.value ?? 0, equivalent[lift] ?? 0);
+
   var weeklyKm = 0.0;
+  var longestKm = 0.0;
   var cardioSeconds = 0;
   double? bestPace;
   var totalSets = 0;
@@ -46,9 +83,10 @@ UserStats recalculateStats(
           continue;
         }
         cardioSeconds += math.max(0, s.durationSeconds ?? 0);
-        final km = s.distanceKm ?? 0;
-        if (e.exerciseId != 'running' || !km.isFinite || km <= 0) continue;
+        final km = runningEquivalentKm(e.exerciseId, s);
+        if (km <= 0) continue;
         if (inWeek) weeklyKm += km;
+        longestKm = math.max(longestKm, km);
         final p = calculateRunningPace(km, s.durationSeconds);
         if (km >= 1 && p > 0 && p < (bestPace ?? double.infinity)) bestPace = p;
       }
@@ -74,9 +112,9 @@ UserStats recalculateStats(
       list.fold(0, (sum, w) => sum + calculateWorkoutVolume(w));
 
   final strength = calculateStrengthStat(
-    benchKg: best[RecordType.benchPress]?.value,
-    squatKg: best[RecordType.squat]?.value,
-    deadliftKg: best[RecordType.deadlift]?.value,
+    benchKg: strengthOf(StrengthLift.bench, RecordType.benchE1rm),
+    squatKg: strengthOf(StrengthLift.squat, RecordType.squatE1rm),
+    deadliftKg: strengthOf(StrengthLift.deadlift, RecordType.deadliftE1rm),
   );
   final cardio = calculateCardioStat(
     milePace: pace(RecordType.fastestMile, mileKm),
@@ -85,7 +123,7 @@ UserStats recalculateStats(
   );
   final endurance = calculateEnduranceStat(
     weeklyKm: weeklyKm,
-    longestRunKm: best[RecordType.longestRun]?.value ?? 0,
+    longestRunKm: math.max(longestKm, best[RecordType.longestRun]?.value ?? 0),
     totalCardioHours: cardioSeconds / 3600,
   );
   final consistency = calculateConsistencyStat(

@@ -516,12 +516,22 @@ void main() {
     expect(medalReasonText(l, reversal(-20)), startsWith('Correction'));
   });
 
+  test('a time typed without colons', () {
+    expect(parseDuration('30'), 30 * 60);
+    expect(parseDuration('130'), 130 * 60);
+    expect(parseDuration('2530'), 25 * 60 + 30);
+    expect(parseDuration('10530'), 3600 + 5 * 60 + 30);
+    expect(parseDuration('010530'), 3600 + 5 * 60 + 30);
+    expect(parseDuration('2575'), isNull);
+    expect(parseDuration('25:30'), 25 * 60 + 30);
+  });
+
   test('one distance format', () {
     final l = AppLocalizationsEn();
     expect(formatKm(l, 5), '5 km');
     expect(formatKm(l, 6.2), '6.2 km');
-    expect(formatKm(l, 6.25, decimals: 2), '6.25 km');
-    expect(formatKm(l, 5, decimals: 2), '5 km');
+    expect(formatKm(l, 6.25), '6.25 km');
+    expect(formatKm(l, 5.4500000000000002), '5.45 km');
   });
 
   testWidgets("Home's hero wears the equipped items", (tester) async {

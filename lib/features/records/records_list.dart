@@ -10,9 +10,26 @@ import 'package:horsepower/shared/record_format.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Each estimate right under the lift it belongs to.
+const List<RecordType> _all = [
+  RecordType.benchPress,
+  RecordType.benchE1rm,
+  RecordType.squat,
+  RecordType.squatE1rm,
+  RecordType.deadlift,
+  RecordType.deadliftE1rm,
+  RecordType.powerliftingTotal,
+  RecordType.fastestMile,
+  RecordType.fastest5k,
+  RecordType.longestRun,
+  RecordType.mostWeeklyDistance,
+  RecordType.longestStreak,
+  RecordType.mostWeeklyVolume,
+];
+
 /// One card per record type with its standing value, or "No record yet".
 class RecordsList extends ConsumerWidget {
-  const RecordsList({this.types = RecordType.values, super.key});
+  const RecordsList({this.types = _all, super.key});
 
   final List<RecordType> types;
 

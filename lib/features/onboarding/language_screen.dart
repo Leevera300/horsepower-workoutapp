@@ -5,6 +5,8 @@ import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/neon_frame.dart';
+import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/units_toggle.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LanguageScreen extends ConsumerWidget {
@@ -33,7 +35,12 @@ class LanguageScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
             ],
-            const SizedBox(height: AppSpacing.lg),
+            PanelCard(
+              icon: Icons.straighten,
+              title: l.settingsUnits,
+              child: const UnitsToggle(),
+            ),
+            const SizedBox(height: AppSpacing.xl),
             NeonButton(
               label: l.next,
               onPressed: () => context.go('/welcome/language/profile'),

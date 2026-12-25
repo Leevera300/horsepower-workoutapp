@@ -6,6 +6,7 @@ import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/record_repository.dart';
 import 'package:horsepower/data/snapshot_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/domain/calendar.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medal_transaction.dart';
@@ -27,6 +28,7 @@ class WorkoutSummary {
     required this.records,
     required this.before,
     required this.after,
+    this.edited = false,
   });
 
   final Workout workout;
@@ -39,6 +41,9 @@ class WorkoutSummary {
   final List<PersonalRecord> records;
   final UserStats before;
   final UserStats after;
+
+  /// True when the workout existed before.
+  final bool edited;
 
   Set<MuscleGroup> get muscles => detectMuscles(workout.exercises);
 
@@ -90,6 +95,7 @@ class WorkoutService {
       records: _newRecords(oldEvents, events, saved.id),
       before: before,
       after: after,
+      edited: existing != null,
     );
   });
 
@@ -108,18 +114,50 @@ class WorkoutService {
   ) {
     final old = {for (final r in before) r.id: r.value};
     final standing = currentRecords(before);
+    final now = currentRecords(after);
     return [
       for (final r in after)
         if (!_runningTotals.contains(r.type) &&
             r.workoutId == workoutId &&
+            // Not when a later workout already did better.
+            r.id == now[r.type]?.id &&
             (old[r.id] == null || (old[r.id]! - r.value).abs() > 1e-9))
-          r,
-      for (final r in currentRecords(after).values)
+          // Added to the past, it still replaces the record of a later date.
+          if (standing[r.type] case final s? when s.workoutId != workoutId)
+            r.copyWith(previousValue: s.value)
+          else
+            r,
+      for (final r in now.values)
         if (_runningTotals.contains(r.type) &&
+            // The first week has nothing to beat.
+            (r.type == RecordType.longestStreak || r.previousValue != null) &&
             r.value > (standing[r.type]?.value ?? 0) + 1e-9)
           r,
     ];
   }
+
+  /// How many medals [delete] would take back.
+  Future<int> medalsLostByDelete(String id) async {
+    final profile = await _profiles.load();
+    final history = [
+      for (final w in await _workouts.load())
+        if (w.id != id) w,
+    ];
+    return -medalBalance(
+      _missingMedals(history, profile, await _ledger.load()),
+    );
+  }
+
+  List<MedalTransaction> _missingMedals(
+    List<Workout> history,
+    Profile? profile,
+    List<MedalTransaction> ledger,
+  ) => reconcileLedger(
+    desiredAwards(history, _replay(history, profile, asLogged: true)),
+    ledger,
+    const Uuid().v4,
+    _clock().toUtc(),
+  );
 
   Future<void> delete(String id) => _db.transaction(() async {
     final profile = await _profiles.load();
@@ -134,30 +172,29 @@ class WorkoutService {
     final history = await _workouts.load();
     final events = _replay(history, profile);
     await _records.replaceAll(events);
-    final medals = reconcileLedger(
-      desiredAwards(history, events),
-      await _ledger.load(),
-      const Uuid().v4,
-      _clock().toUtc(),
-    );
+    final medals = _missingMedals(history, profile, await _ledger.load());
     await _ledger.append(medals);
     final stats = _stats(history, events);
     await _snapshots.add(stats, workoutId: workoutId);
     return (events, medals, stats);
   }
 
-  List<PersonalRecord> _replay(List<Workout> history, Profile? profile) =>
-      replayRecords(
-        history,
-        fallbackBodyweightKg: profile?.weightKg ?? 0,
-        fallbackAge: profile?.age ?? 0,
-      );
+  List<PersonalRecord> _replay(
+    List<Workout> history,
+    Profile? profile, {
+    bool asLogged = false,
+  }) => replayRecords(
+    history,
+    asLogged: asLogged,
+    fallbackBodyweightKg: profile?.weightKg ?? 0,
+    fallbackAge: profile?.age ?? 0,
+  );
 
   UserStats _stats(List<Workout> history, List<PersonalRecord> events) =>
       recalculateStats(
         history,
         events,
-        todayOf(_clock),
+        trainingDay(history, todayOf(_clock)),
         const Uuid().v4(),
         _clock(),
       );

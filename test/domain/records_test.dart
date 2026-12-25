@@ -47,8 +47,10 @@ void main() {
     expect(fiveK(5).isEstimate, isFalse);
     expect(fiveK(5.05).isEstimate, isFalse);
     expect(fiveK(5.06).isEstimate, isTrue);
+    // 3.1 miles.
+    expect(fiveK(4.989).isEstimate, isFalse);
     expect(
-      best([runs('a', day(12, 1), 4.99, 1500)], RecordType.fastest5k),
+      best([runs('a', day(12, 1), 4.97, 1500)], RecordType.fastest5k),
       isNull,
     );
   });

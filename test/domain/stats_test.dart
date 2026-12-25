@@ -151,11 +151,12 @@ void main() {
       ]),
     ];
     final s = stats(history, day(12, 2));
-    expect(s.strength, 89);
+    // Estimated from 5 reps: 120, 160 and 190 kg times 7/6.
+    expect(s.strength, 104);
     // Mile, 5K and best pace are all 6 min/km.
     expect(s.cardio, 60);
-    // 1.5*10 + 2.5*10 + 0.2*2
-    expect(s.endurance, 40);
+    // The ride is worth 9 km of running: 1.5*19 + 2.5*10 + 0.2*2
+    expect(s.endurance, 54);
     // 8*1 day + streak 1 + 1.5*1
     expect(s.consistency, 11);
     // 0 this week, 2350 kg, 3 sets, 15 reps
@@ -190,6 +191,85 @@ void main() {
     final sunday = stats(history, day(12, 6));
     final monday = stats(history, day(12, 7));
     expect(monday.copyWith(computedAt: sunday.computedAt), sunday);
+  });
+
+  test('more reps at the same weight raise strength, up to 12', () {
+    int strength(int reps) => stats([
+      workout('a', day(12, 1), [
+        ex('bench_press', [lift(120, reps)]),
+      ]),
+    ], day(12, 1)).strength;
+    expect(strength(1), 28);
+    expect(strength(8), greaterThan(strength(5)));
+    expect(strength(30), strength(12));
+  });
+
+  test('bodyweight exercises count for volume and strength', () {
+    Workout of(String id, WorkoutSet set) => workout('a', day(12, 1), [
+      ex(id, [set]),
+    ]).copyWith(bodyweightKg: 80);
+    const reps = WorkoutSet(id: 's', reps: 10);
+    expect(calculateWorkoutVolume(of('push_up', reps)), closeTo(512, 1e-6));
+    expect(calculateWorkoutVolume(of('squat', reps)), closeTo(560, 1e-6));
+    // An added weight counts instead; without a share nothing does.
+    expect(calculateWorkoutVolume(of('squat', lift(100, 10))), 1000);
+    expect(calculateWorkoutVolume(of('bench_press', reps)), 0);
+    expect(
+      calculateWorkoutVolume(
+        workout('a', day(12, 1), [
+          ex('pull_up', [reps]),
+        ]),
+        fallbackBodyweightKg: 70,
+      ),
+      700,
+    );
+    final s = stats([of('push_up', reps)], day(12, 1));
+    // 80 * 0.64 * (1 + 10/30) * 0.28 / 1.2
+    expect(s.strength, 16);
+    // It is no lift, so there is no record.
+    expect(
+      replayRecords(
+        [of('squat', reps)],
+        fallbackBodyweightKg: 80,
+        fallbackAge: 30,
+      ).map((r) => r.type),
+      isNot(contains(RecordType.squat)),
+    );
+  });
+
+  test('cardio other than running counts for part of a run', () {
+    for (final (id, set) in [
+      ('cycling', run(20, 3600)),
+      ('walking', run(4, 2400)),
+      ('jump_rope', const WorkoutSet(id: 's', durationSeconds: 1200)),
+    ]) {
+      final history = [
+        workout('a', day(12, 1), [
+          ex(id, [set]),
+        ]),
+      ];
+      final s = stats(history, day(12, 1));
+      expect(s.cardio, greaterThan(0), reason: id);
+      expect(s.endurance, greaterThan(0), reason: id);
+      expect(
+        replayRecords(
+          history,
+          fallbackBodyweightKg: 80,
+          fallbackAge: 30,
+        ).map((r) => r.type),
+        isNot(contains(RecordType.longestRun)),
+      );
+    }
+  });
+
+  test('a light weight never counts for less than none', () {
+    Workout squat(double? kg) => workout('a', day(12, 1), [
+      ex('squat', [WorkoutSet(id: 's', weightKg: kg, reps: 5)]),
+    ]).copyWith(bodyweightKg: 80);
+    expect(
+      calculateWorkoutVolume(squat(5)),
+      calculateWorkoutVolume(squat(null)),
+    );
   });
 
   test('spec-named wrappers', () {

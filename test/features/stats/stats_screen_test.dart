@@ -15,6 +15,7 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/test_database.dart';
+import '../../prefs.dart';
 import '../home/home_fixture.dart';
 import '../screen_harness.dart' show liftWorkout;
 
@@ -56,6 +57,7 @@ Future<GoRouter> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        await prefsOverride(),
         databaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 3, 12)),
         // The mockup's scores, unless a test brings its own.

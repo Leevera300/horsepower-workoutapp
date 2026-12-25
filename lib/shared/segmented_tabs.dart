@@ -55,14 +55,15 @@ class SegmentedTabs<T> extends StatelessWidget {
   }) {
     final on = value == selected;
     final radius = BorderRadius.circular(AppRadius.control);
-    final text = Text(
-      label,
-      textAlign: TextAlign.center,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: on ? AppColors.text : AppColors.textMuted,
-        fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: on ? AppColors.text : AppColors.textMuted,
+          fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+        ),
       ),
     );
     return Semantics(

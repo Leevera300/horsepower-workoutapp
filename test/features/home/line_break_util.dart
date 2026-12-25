@@ -9,6 +9,7 @@ import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../prefs.dart';
 import 'home_fixture.dart';
 
 /// Loads a macOS system font as 'Roboto' (the family Home asks for) so the
@@ -31,7 +32,7 @@ Future<void> pumpHome17e(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: homeFixture,
+      overrides: [...homeFixture, await prefsOverride()],
       child: MaterialApp(
         theme: appTheme,
         locale: Locale(lang),

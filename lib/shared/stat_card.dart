@@ -3,6 +3,7 @@ import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/neon_frame.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StatCard extends StatelessWidget {
@@ -31,7 +32,10 @@ class StatCard extends StatelessWidget {
         final narrow = box.maxWidth < 140;
         Widget nameText(double size) {
           final text = Text(
-            name,
+            Localizations.localeOf(context).languageCode == 'ko'
+                ? keepAll(name)
+                : name,
+            semanticsLabel: name,
             style: theme.labelMedium?.copyWith(
               color: AppColors.text,
               fontSize: size,
@@ -45,7 +49,7 @@ class StatCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: text,
                 )
-              : text;
+              : WholeWords(text);
         }
 
         Widget scoreText(double size) => FittedBox(

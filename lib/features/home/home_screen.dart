@@ -8,8 +8,8 @@ import 'package:horsepower/data/shop_service.dart';
 import 'package:horsepower/domain/calendar.dart';
 import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
-import 'package:horsepower/domain/suggestion.dart';
 import 'package:horsepower/features/home/home_data.dart';
+import 'package:horsepower/features/log/planned_workout.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
 import 'package:horsepower/shared/character_stage.dart';
@@ -18,13 +18,17 @@ import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/focus_text.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:horsepower/shared/muscle_name.dart';
+import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:horsepower/shared/whole_words.dart' show keepAll;
 
 /// Large text or narrow screens rearrange the denser sections.
 bool _bigText(BuildContext context) =>
@@ -33,13 +37,6 @@ bool _bigText(BuildContext context) =>
 /// The English mockup uses a roomier arrangement than the Korean one.
 bool _roomy(BuildContext c) =>
     _bigText(c) || Localizations.localeOf(c).languageCode != 'ko';
-
-/// Hangul wraps between syllables; joiners inside each word keep words whole.
-String keepAll(String s) => s.splitMapJoin(
-  RegExp(r'\s+'),
-  onMatch: (m) => m[0]!,
-  onNonMatch: (w) => w.characters.join('\u2060'),
-);
 
 const _hPad = 12.0;
 const _gap = 10.0;
@@ -76,6 +73,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 _Header(medals: data.medals),
                 const SizedBox(height: _gap),
+                if (data.recentWorkoutId == null) ...[
+                  const _WelcomePanel(),
+                  const SizedBox(height: _gap),
+                ],
                 _Hero(
                   data: data,
                   equipped: ref.watch(wardrobeProvider).equipped,
@@ -123,7 +124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     },
                   ),
                 const SizedBox(height: _gap),
-                _FocusPanel(focus: suggestFocus(data.trained.toSet()).focus),
+                _FocusPanel(first: data.recentWorkoutId == null),
                 const SizedBox(height: _gap),
                 KeyedSubtree(
                   key: _divisionKey,
@@ -224,6 +225,8 @@ class _Hero extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final width = MediaQuery.sizeOf(context).width * 0.36;
+    // Taller on a tablet, where the head would not fit.
+    final height = (width * 1.2 + 24).clamp(210.0, 320.0);
     final div = data.division;
     final color = AppColors.division(div);
     final next = data.nextDivision;
@@ -234,8 +237,8 @@ class _Hero extends StatelessWidget {
           equipped,
           key: const Key('homeStage'),
           width: width,
-          height: 210,
-          characterHeight: width * 0.8 * 1.5,
+          height: height,
+          characterHeight: math.min(width * 1.2, height - 24),
           feet: 8,
           badgeSize: 32,
           // The mockup's hero has no outline of its own.
@@ -493,7 +496,10 @@ class _StatsPanel extends StatelessWidget {
       (Icons.bar_chart, l.volume, s.volume, 'volume'),
       (Icons.balance, l.muscleBalance, s.muscleBalance, 'muscleBalance'),
     ];
-    final cols = _roomy(context) ? 2 : 3;
+    // Three across need room for the longest Korean name.
+    final cols = _roomy(context) || MediaQuery.sizeOf(context).width < 375
+        ? 2
+        : 3;
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.5);
     final cardHeight = (cols == 3 ? 82 : 92) * scale.toDouble();
     const gap = 6.0;
@@ -588,7 +594,7 @@ class _RecentPanel extends ConsumerWidget {
       final date = data.recentWorkoutDate;
       final today = ref.watch(todayProvider);
       final amount = data.recentVolumeKg > 0
-          ? l.kgValue((data.recentVolumeKg * 10).round() / 10)
+          ? formatVolume(l, data.recentVolumeKg)
           : data.recentDistanceKm > 0
           ? formatKm(l, data.recentDistanceKm)
           : null;
@@ -606,11 +612,14 @@ class _RecentPanel extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  k(name),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                WholeWords(
+                  minScale: 0.6,
+                  Text(
+                    k(name),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  ),
                 ),
                 Text(
                   data.recentWorkoutMuscles
@@ -621,12 +630,12 @@ class _RecentPanel extends ConsumerWidget {
                 ),
                 if (date != null)
                   Text(
-                    date == today
+                    // Tomorrow's is today's too, after flying west.
+                    !date.isBefore(today)
                         ? l.today
                         : date == addDays(today, -1)
                         ? l.homeYesterday
-                        : MaterialLocalizations.of(context)
-                              .formatShortMonthDay(date),
+                        : formatShortDay(context, date, thisYear: today.year),
                     style: muted,
                   ),
                 if (amount != null) Text(amount, style: muted),
@@ -718,12 +727,14 @@ class _MusclePanel extends StatelessWidget {
       data.trained,
       ChipStatus.trained,
     );
+    // Nobody misses anything before their first workout.
+    final first = data.recentWorkoutId == null;
     final missed = group(
-      Icons.cancel_outlined,
-      AppColors.warning,
-      l.missedCount(data.missed.length),
+      first ? Icons.radio_button_unchecked : Icons.cancel_outlined,
+      first ? AppColors.textMuted : AppColors.warning,
+      first ? l.notTrainedYet : l.missedCount(data.missed.length),
       data.missed,
-      ChipStatus.missed,
+      first ? ChipStatus.neutral : ChipStatus.missed,
     );
     return Semantics(
       button: true,
@@ -757,19 +768,49 @@ class _MusclePanel extends StatelessWidget {
   }
 }
 
-class _FocusPanel extends StatelessWidget {
-  const _FocusPanel({required this.focus});
-
-  final WorkoutFocus focus;
+/// What a new user should do first.
+class _WelcomePanel extends ConsumerWidget {
+  const _WelcomePanel();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    return PanelCard(
+      key: const Key('homeWelcome'),
+      icon: Icons.waving_hand_outlined,
+      title: l.homeWelcomeTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(ko ? keepAll(l.homeWelcomeBody) : l.homeWelcomeBody),
+          const SizedBox(height: AppSpacing.md),
+          NeonButton(
+            icon: Icons.add,
+            label: l.logWorkout,
+            onPressed: () => context.go('/log'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FocusPanel extends ConsumerWidget {
+  const _FocusPanel({required this.first});
+
+  /// True before the first workout.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final suggestion = ref.watch(suggestionProvider);
     final l = AppLocalizations.of(context);
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     String k(String s) => ko ? keepAll(s) : s;
     final t = Theme.of(context).textTheme;
-    final headline = focusTitle(l, focus);
-    final body = focusBody(l, focus);
+    final headline = focusTitle(l, suggestion.focus);
+    final body = focusBody(l, suggestion, first: first);
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -778,26 +819,45 @@ class _FocusPanel extends StatelessWidget {
         child: PanelCard(
           icon: Icons.track_changes,
           title: l.suggestedFocus,
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      k(headline),
-                      style: t.headlineMedium?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w900,
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          k(headline),
+                          style: t.headlineMedium?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(k(body), style: t.bodySmall),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(k(body), style: t.bodySmall),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  const AssetSlot(AssetSlotName.focusIllustration),
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
-              const AssetSlot(AssetSlotName.focusIllustration),
+              if (suggestion.exerciseIds.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                NeonOutlinedButton(
+                  key: const Key('homeStartSuggested'),
+                  icon: Icons.play_arrow,
+                  label: l.startSuggested,
+                  onPressed: () {
+                    ref
+                        .read(plannedWorkoutProvider.notifier)
+                        .plan(suggestedWorkout(ref, l));
+                    context.go('/log');
+                  },
+                ),
+              ],
             ],
           ),
         ),

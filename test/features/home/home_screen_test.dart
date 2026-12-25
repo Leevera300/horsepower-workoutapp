@@ -10,6 +10,7 @@ import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../prefs.dart';
 import 'home_fixture.dart';
 
 Future<GoRouter> _pump(
@@ -36,7 +37,7 @@ Future<GoRouter> _pump(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: homeFixture,
+      overrides: [...homeFixture, await prefsOverride()],
       child: MaterialApp.router(
         theme: appTheme,
         locale: Locale(lang),

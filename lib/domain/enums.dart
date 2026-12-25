@@ -114,6 +114,22 @@ enum RecordType {
   mostWeeklyDistance, // km
   longestStreak, // days
   mostWeeklyVolume, // kg volume
+  // The weight one repetition would allow, from any number of reps. They drive
+  // the strength stat; rankings compare the lifted weights above.
+  benchE1rm, // kg
+  squatE1rm, // kg
+  deadliftE1rm; // kg
+
+  bool get isOneRepMax =>
+      this == benchE1rm || this == squatE1rm || this == deadliftE1rm;
+
+  /// The lifted weight that belongs to an estimate.
+  RecordType? get lifted => switch (this) {
+    benchE1rm => benchPress,
+    squatE1rm => squat,
+    deadliftE1rm => deadlift,
+    _ => null,
+  };
 }
 
 enum MedalReason {
@@ -127,6 +143,9 @@ enum MedalReason {
   shopPurchase,
   reversal,
 }
+
+/// The colours some clothes also come in.
+enum ItemColor { crimson, ocean, emerald, rose, gold }
 
 enum CharacterSlot {
   shirt,

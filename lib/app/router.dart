@@ -19,6 +19,7 @@ import 'package:horsepower/features/rankings/rankings_screen.dart';
 import 'package:horsepower/features/records/records_screen.dart';
 import 'package:horsepower/features/settings/edit_profile_screen.dart';
 import 'package:horsepower/features/settings/settings_screen.dart';
+import 'package:horsepower/features/stats/exercise_progress_screen.dart';
 import 'package:horsepower/features/stats/stat_detail_screen.dart';
 import 'package:horsepower/features/stats/stats_screen.dart';
 import 'package:horsepower/features/summary/summary_screen.dart';
@@ -30,6 +31,8 @@ import 'package:material_ui/material_ui.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/dashboard',
+    // An address the app does not know; /welcome still catches new users.
+    onException: (_, _, router) => router.go('/dashboard'),
     redirect: (context, state) {
       final hasProfile = ref.read(hasProfileProvider);
       final inOnboarding = state.matchedLocation.startsWith('/welcome');
@@ -84,6 +87,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/stat/:statKey',
         builder: (_, state) =>
             StatDetailScreen(statKey: state.pathParameters['statKey']!),
+      ),
+      GoRoute(
+        path: '/exercise/:id',
+        builder: (_, state) =>
+            ExerciseProgressScreen(state.pathParameters['id']!),
       ),
       GoRoute(path: '/records', builder: (_, _) => const RecordsScreen()),
       GoRoute(path: '/muscle-map', builder: (_, _) => const MuscleMapScreen()),

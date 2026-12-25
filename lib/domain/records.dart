@@ -7,20 +7,29 @@ import 'package:horsepower/domain/workout.dart';
 
 const mileKm = 1.609344;
 
+/// How much of a distance has to be there to count as it.
+const distanceTolerance = 0.995;
+
 /// Absorbs floating-point noise in sums and unit conversions.
 const _epsilon = 1e-9;
 
 /// Replays the whole history and returns every improvement, oldest first.
 /// The fallbacks are used for workouts saved without bodyweight or age.
+///
+/// With [asLogged] the workouts count in the order they were saved, whatever
+/// their dates: what was a record at the moment of saving.
 List<PersonalRecord> replayRecords(
   List<Workout> history, {
   required double fallbackBodyweightKg,
   required int fallbackAge,
+  bool asLogged = false,
 }) {
   final workouts = [...history]
     ..sort((a, b) {
-      var c = a.date.compareTo(b.date);
-      if (c == 0) c = a.createdAt.compareTo(b.createdAt);
+      final byDate = a.date.compareTo(b.date);
+      final bySaving = a.createdAt.compareTo(b.createdAt);
+      var c = asLogged ? bySaving : byDate;
+      if (c == 0) c = asLogged ? byDate : bySaving;
       return c != 0 ? c : a.id.compareTo(b.id);
     });
 
@@ -93,6 +102,7 @@ List<PersonalRecord> replayRecords(
     ({double value, String setId, bool isEstimate})? mile;
     ({double value, String setId, bool isEstimate})? fiveK;
     WorkoutSet? longest;
+    final strongest = <StrengthLift, ({double kg, WorkoutSet set})>{};
 
     ({double value, String setId, bool isEstimate})? faster(
       ({double value, String setId, bool isEstimate})? best,
@@ -101,7 +111,8 @@ List<PersonalRecord> replayRecords(
     ) {
       final km = set.distanceKm!;
       final seconds = set.durationSeconds ?? 0;
-      if (km < targetKm || seconds <= 0) return best;
+      // 3.1 miles is a 5K, although it is 11 m short.
+      if (km < targetKm * distanceTolerance || seconds <= 0) return best;
       final value = seconds * targetKm / km;
       if (best != null && value >= best.value) return best;
       return (value: value, setId: set.id, isEstimate: km > targetKm * 1.01);
@@ -113,6 +124,10 @@ List<PersonalRecord> replayRecords(
         if (lift != null && (set.reps ?? 0) >= 1) {
           final kg = set.weightKg ?? 0;
           if (kg > (lifts[lift]?.weightKg ?? 0)) lifts[lift] = set;
+          final max = estimateOneRepMax(kg, set.reps!);
+          if (max > (strongest[lift]?.kg ?? 0)) {
+            strongest[lift] = (kg: max, set: set);
+          }
         }
         final km = set.distanceKm ?? 0;
         if (exercise.exerciseId == 'running' && km > 0 && km.isFinite) {
@@ -123,7 +138,10 @@ List<PersonalRecord> replayRecords(
         }
       }
     }
-    weekVolume += calculateWorkoutVolume(workout);
+    weekVolume += calculateWorkoutVolume(
+      workout,
+      fallbackBodyweightKg: fallbackBodyweightKg,
+    );
 
     for (final (lift, type) in const [
       (StrengthLift.bench, RecordType.benchPress),
@@ -132,6 +150,21 @@ List<PersonalRecord> replayRecords(
     ]) {
       final set = lifts[lift];
       if (set != null) offer(type, set.weightKg!, setId: set.id);
+    }
+    for (final (lift, type) in const [
+      (StrengthLift.bench, RecordType.benchE1rm),
+      (StrengthLift.squat, RecordType.squatE1rm),
+      (StrengthLift.deadlift, RecordType.deadliftE1rm),
+    ]) {
+      final best = strongest[lift];
+      if (best != null) {
+        offer(
+          type,
+          best.kg,
+          setId: best.set.id,
+          isEstimate: best.set.reps! > 1,
+        );
+      }
     }
     final bench = current[RecordType.benchPress];
     final squat = current[RecordType.squat];

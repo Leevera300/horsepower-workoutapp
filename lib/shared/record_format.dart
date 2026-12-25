@@ -13,6 +13,9 @@ String recordName(AppLocalizations l, RecordType t) => switch (t) {
   RecordType.mostWeeklyDistance => l.weeklyDistance,
   RecordType.longestStreak => l.workoutStreak,
   RecordType.mostWeeklyVolume => l.weeklyVolume,
+  RecordType.benchE1rm => l.recordBenchE1rm,
+  RecordType.squatE1rm => l.recordSquatE1rm,
+  RecordType.deadliftE1rm => l.recordDeadliftE1rm,
 };
 
 /// A record's value with its unit: kg, km, days, or a time from seconds.
@@ -22,9 +25,11 @@ String formatRecordValue(AppLocalizations l, RecordType type, double v) {
         RecordType.squat ||
         RecordType.deadlift ||
         RecordType.powerliftingTotal ||
+        RecordType.benchE1rm ||
+        RecordType.squatE1rm ||
+        RecordType.deadliftE1rm ||
         RecordType.mostWeeklyVolume:
-      // Sums carry floating-point noise.
-      return l.kgValue((v * 10).round() / 10);
+      return formatVolume(l, v);
     case RecordType.longestRun || RecordType.mostWeeklyDistance:
       return formatKm(l, v);
     case RecordType.longestStreak:

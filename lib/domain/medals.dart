@@ -4,6 +4,7 @@ import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medal_transaction.dart';
 import 'package:horsepower/domain/personal_record.dart';
+import 'package:horsepower/domain/records.dart' show distanceTolerance;
 import 'package:horsepower/domain/workout.dart';
 
 /// A medal award the history deserves. `periodKey` is the workout id for
@@ -32,6 +33,8 @@ const Set<RecordType> _noBonusRecords = {
   RecordType.mostWeeklyVolume,
 };
 
+/// [recordEvents] are the ones as logged: a workout added to the past earns a
+/// bonus only if it also beats everything saved before it.
 Set<Award> desiredAwards(
   List<Workout> workouts,
   List<PersonalRecord> recordEvents,
@@ -41,14 +44,27 @@ Set<Award> desiredAwards(
     for (final r in recordEvents)
       if (!_noBonusRecords.contains(r.type)) r.workoutId,
   };
+  final ordered = [...workouts]
+    ..sort((a, b) {
+      var c = a.date.compareTo(b.date);
+      if (c == 0) c = a.createdAt.compareTo(b.createdAt);
+      return c != 0 ? c : a.id.compareTo(b.id);
+    });
   final weeks = <String, List<Workout>>{};
-  for (final w in workouts) {
-    void award(MedalReason reason, int amount) => awards.add((
-      reason: reason,
-      periodKey: w.id,
-      workoutId: w.id,
-      amount: amount,
-    ));
+  final given = <(MedalReason, DateTime)>{};
+  for (final w in ordered) {
+    // Once a day each, for the first workout that earns it: splitting a
+    // session into many pays nothing extra.
+    void award(MedalReason reason, int amount) {
+      if (!given.add((reason, w.date))) return;
+      awards.add((
+        reason: reason,
+        periodKey: w.id,
+        workoutId: w.id,
+        amount: amount,
+      ));
+    }
+
     award(MedalReason.workoutLogged, 20);
     if ({for (final e in w.exercises) e.exerciseId}.length >= 3) {
       award(MedalReason.multiExerciseBonus, 10);
@@ -64,7 +80,9 @@ Set<Award> desiredAwards(
     amount: amount,
   ));
   for (final MapEntry(key: week, value: list) in weeks.entries) {
-    if (list.length >= 3) weekly(MedalReason.weeklyThreeWorkouts, week, 75);
+    if ({for (final w in list) w.date}.length >= 3) {
+      weekly(MedalReason.weeklyThreeWorkouts, week, 75);
+    }
     if (_allMajorGroups(detectMuscles(list.expand((w) => w.exercises)))) {
       weekly(MedalReason.weeklyAllMuscles, week, 100);
     }
@@ -78,8 +96,7 @@ Set<Award> desiredAwards(
         }
       }
     }
-    // Tolerance for sums like 1.1 + 2.2 + 1.7.
-    if (km >= 5 - 1e-9) weekly(MedalReason.weeklyFiveKm, week, 50);
+    if (km >= 5 * distanceTolerance) weekly(MedalReason.weeklyFiveKm, week, 50);
   }
 
   final days = {for (final w in workouts) w.date}.toList()..sort();
@@ -171,6 +188,8 @@ List<MedalTransaction> reconcileLedger(
   return entries;
 }
 
+/// Can be negative, after deleting a workout whose medals were spent. The
+/// screens show zero then, and the next medals repay it.
 int medalBalance(Iterable<MedalTransaction> ledger) =>
     ledger.fold(0, (sum, t) => sum + t.amount);
 

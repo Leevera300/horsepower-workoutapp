@@ -14,6 +14,19 @@ abstract class Exercise with _$Exercise {
     @Default(<MuscleGroup>[]) List<MuscleGroup> secondaryMuscles,
     @Default(ExerciseCategory.push) ExerciseCategory category,
     StrengthLift? lift,
+
+    /// How much of the body a repetition without added weight moves. Null when
+    /// the exercise needs a weight.
+    double? bodyweightShare,
+
+    /// Any one of these is enough; empty when none is needed.
+    @Default(<Equipment>[]) List<Equipment> equipment,
+
+    /// Set for the user's own exercises; the catalog's are translated.
+    String? customName,
+
+    /// Deleted by the user: old workouts show it, the picker does not.
+    @Default(false) bool hidden,
   }) = _Exercise;
 
   factory Exercise.fromJson(Map<String, dynamic> json) =>

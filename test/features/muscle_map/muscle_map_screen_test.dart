@@ -193,6 +193,21 @@ void main() {
     expect(secondary(MuscleGroup.chest), findsNothing);
   });
 
+  testWidgets('main and assisted sets count together', (tester) async {
+    await _pump(
+      tester,
+      overrides: [
+        muscleMapDataProvider.overrideWithValue(
+          const MuscleMapData(
+            week: {MuscleGroup.core: (primary: 1, assisted: 3)},
+            month: {},
+          ),
+        ),
+      ],
+    );
+    expect(find.text('4 sets'), findsOneWidget);
+  });
+
   testWidgets('trained groups are coloured on the figure like the legend', (
     tester,
   ) async {
@@ -241,7 +256,7 @@ void main() {
     addTearDown(db.close);
     await _pump(tester, overrides: [databaseProvider.overrideWithValue(db)]);
     expect(find.text('0 / 11'), findsOneWidget);
-    expect(find.text('Missed (11)'), findsOneWidget);
+    expect(find.text('Not trained yet'), findsOneWidget);
   });
 
   testWidgets('empty period from the provider', (tester) async {
