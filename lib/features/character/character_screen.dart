@@ -523,6 +523,8 @@ class _WearRow extends ConsumerWidget {
       ),
       action: NeonOutlinedButton(
         label: worn ? l.characterUnequip : l.equip,
+        semanticLabel:
+            '${worn ? l.characterUnequip : l.equip}: ${itemName(l, item.id)}',
         onPressed: () async {
           final shop = ref.read(shopServiceProvider);
           final messenger = ScaffoldMessenger.of(context);
@@ -659,7 +661,9 @@ class _ShopList extends ConsumerWidget {
     final balance = ref.watch(ledgerSumProvider);
     final forSale = [
       for (final item in characterCatalog)
-        if (!wardrobe.owned.contains(item.id)) item,
+        if (!wardrobe.owned.contains(item.id) &&
+            (item.colorOf == null || wardrobe.owned.contains(item.colorOf)))
+          item,
     ];
     if (forSale.isEmpty) {
       return Padding(
@@ -671,8 +675,19 @@ class _ShopList extends ConsumerWidget {
         ),
       );
     }
+    final moreColors = characterCatalog.any(
+      (i) => i.colorOf != null && !wardrobe.owned.contains(i.colorOf),
+    );
     return Column(
       children: [
+        if (moreColors)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text(
+              _keep(context, l.characterColorsHint),
+              style: t.bodySmall?.copyWith(color: AppColors.textMuted),
+            ),
+          ),
         for (final item in forSale)
           _ItemRow(
             item,
@@ -703,9 +718,14 @@ class _ShopList extends ConsumerWidget {
               ],
             ),
             action: balance < item.price
-                ? NeonOutlinedButton(icon: Icons.lock_outline, label: l.locked)
+                ? NeonOutlinedButton(
+                    icon: Icons.lock_outline,
+                    label: l.locked,
+                    semanticLabel: '${l.locked}: ${itemName(l, item.id)}',
+                  )
                 : NeonOutlinedButton(
                     label: l.characterBuy,
+                    semanticLabel: '${l.characterBuy}: ${itemName(l, item.id)}',
                     onPressed: () => _buy(context, ref, item),
                   ),
           ),

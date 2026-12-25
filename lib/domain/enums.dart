@@ -146,6 +146,9 @@ enum MedalReason {
   reversal,
 }
 
+/// The colours some clothes also come in.
+enum ItemColor { crimson, ocean, emerald, rose, gold }
+
 enum CharacterSlot {
   shirt,
   shorts,

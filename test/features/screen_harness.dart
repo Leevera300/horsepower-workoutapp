@@ -49,6 +49,7 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
   String lang = 'en',
   double scale = 1,
   double width = 390,
+  DateTime? now,
   List<Workout> workouts = const [],
   List<UserStats> snapshots = const [],
   Map<String, Object> prefs = const {},
@@ -92,7 +93,7 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
         await prefsOverride(prefs),
         databaseProvider.overrideWithValue(db),
         initialProfileProvider.overrideWithValue(sampleProfile),
-        clockProvider.overrideWithValue(() => DateTime(2026, 12, 3, 12)),
+        clockProvider.overrideWithValue(() => now ?? DateTime(2026, 12, 3, 12)),
         ...overrides,
       ],
       child: MaterialApp.router(

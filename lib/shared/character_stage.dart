@@ -66,7 +66,13 @@ class CharacterFigure extends ConsumerWidget {
             children: [
               layer('base'),
               for (final item in worn)
-                layer(item.id, key: ValueKey('characterWorn_${item.id}')),
+                inItemColor(
+                  item,
+                  layer(
+                    item.colorOf ?? item.id,
+                    key: ValueKey('characterWorn_${item.id}'),
+                  ),
+                ),
             ],
           ),
         ),

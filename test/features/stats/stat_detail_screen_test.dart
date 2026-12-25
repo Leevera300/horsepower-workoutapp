@@ -111,4 +111,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('chart dates carry the year across years', (tester) async {
+    await pumpScreen(
+      tester,
+      const StatDetailScreen(statKey: 'strength'),
+      snapshots: [
+        _stats(40, DateTime(2025, 12, 2, 18)),
+        _stats(86, DateTime(2026, 12, 1, 18)),
+      ],
+      overrides: [_home(86)],
+    );
+    expect(find.text('Dec 2, 2025'), findsOneWidget);
+    expect(find.text('Dec 1, 2026'), findsOneWidget);
+  });
 }

@@ -12,7 +12,6 @@ import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/stats/formulas.dart';
 import 'package:horsepower/domain/workout.dart';
-import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/features/log/exercise_panel.dart';
 import 'package:horsepower/features/log/exercise_sheet.dart';
 import 'package:horsepower/features/log/form_fields.dart';
@@ -26,6 +25,7 @@ import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/segmented_tabs.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:horsepower/shared/units.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -249,6 +249,39 @@ class _FormState extends ConsumerState<_Form> {
     _changed();
   }
 
+  /// In a long workout the message can be far from the save button.
+  void _showFirstError() {
+    if (!mounted) return;
+    Element? first;
+    void visit(Element e) {
+      if (first != null) return;
+      if (e.widget is FormError) {
+        first = e;
+      } else {
+        e.visitChildren(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    if (first case final e?) {
+      Scrollable.ensureVisible(
+        e,
+        alignment: 0.4,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+  }
+
+  /// What is filled in but would not be saved, or null.
+  String? _unticked(AppLocalizations l) {
+    final sets = _draft.untickedSets;
+    final parts = [
+      if (sets > 0) l.logUnticked(sets),
+      if (_draft.untickedRun) l.logRunNotTicked,
+    ];
+    return parts.isEmpty ? null : parts.join(' ');
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -265,12 +298,16 @@ class _FormState extends ConsumerState<_Form> {
           _tab = LogTab.running;
         }
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstError());
       return;
     }
-    if (_draft.unticked > 0 &&
+    final unticked = _unticked(l);
+    if (unticked != null &&
         !await _confirm(
-          l.logSaveTickedTitle,
-          l.logUnticked(_draft.unticked),
+          _draft.untickedSets > 0
+              ? l.logSaveTickedTitle
+              : l.logSaveWithoutRunTitle,
+          unticked,
           l.logSaveTicked,
         )) {
       return;
@@ -323,6 +360,12 @@ class _FormState extends ConsumerState<_Form> {
     final today = ref.watch(todayProvider);
     final date = _draft.date ?? today;
     final read = _draft.read();
+    final nothing =
+        _tried &&
+        read.exercises.isEmpty &&
+        read.errors.isEmpty &&
+        read.runDistance == null &&
+        read.runTime == null;
     final errors = _tried ? read.errors : const <Object, InputError>{};
     const gap = SizedBox(height: AppSpacing.md);
     return PopScope(
@@ -436,21 +479,21 @@ class _FormState extends ConsumerState<_Form> {
               else
                 ..._running(l, _tried ? read : null),
               gap,
-              if (_tried &&
-                  read.exercises.isEmpty &&
-                  read.errors.isEmpty &&
-                  read.runDistance == null &&
-                  read.runTime == null) ...[
+              if (nothing) ...[
                 FormError(
-                  _draft.unticked > 0 ? l.logNothingTicked : l.logNothingToSave,
+                  _draft.untickedSets > 0
+                      ? l.logNothingTicked
+                      : _draft.untickedRun
+                      ? l.logRunNotTicked
+                      : l.logNothingToSave,
                 ),
                 gap,
               ],
-              if (_draft.unticked > 0) ...[
+              // Without sets, the error above already says it.
+              if (_unticked(l) case final text?
+                  when !nothing || _draft.untickedSets > 0) ...[
                 Text(
-                  l.localeName == 'ko'
-                      ? keepAll(l.logUnticked(_draft.unticked))
-                      : l.logUnticked(_draft.unticked),
+                  l.localeName == 'ko' ? keepAll(text) : text,
                   key: const Key('logUnticked'),
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
@@ -519,6 +562,7 @@ class _FormState extends ConsumerState<_Form> {
           index: i,
           errors: errors,
           last: lastTime(history, e.exerciseId),
+          thisYear: ref.watch(todayProvider).year,
           onChanged: _changed,
         ),
         gap,
@@ -566,7 +610,10 @@ class _FormState extends ConsumerState<_Form> {
       child: TextField(
         key: Key(key),
         controller: c,
-        onChanged: (_) => _changed(),
+        onChanged: (_) {
+          if (_draft.runDone != null) _draft.runDone = true;
+          _changed();
+        },
         textAlign: TextAlign.center,
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
         decoration: formDecoration(error: error, hint: '0', suffix: suffix),
@@ -584,6 +631,23 @@ class _FormState extends ConsumerState<_Form> {
     final distanceError = read?.runDistance;
     final timeError = read?.runTime;
     return [
+      if (_draft.runDone case final done?) ...[
+        Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            key: const Key('runDone'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: done,
+            onChanged: (v) {
+              _draft.runDone = v;
+              _changed();
+            },
+            title: Text(l.logRunDone),
+          ),
+        ),
+        gap,
+      ],
       PanelCard(
         icon: Icons.route,
         // The field shows its unit only once something is typed.
@@ -724,10 +788,15 @@ class _LabeledRow extends StatelessWidget {
               Expanded(
                 child: ExcludeSemantics(
                   excluding: excludeLabel,
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: WholeWords(
+                    Text(
+                      Localizations.localeOf(context).languageCode == 'ko'
+                          ? keepAll(label)
+                          : label,
+                      semanticsLabel: label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ),

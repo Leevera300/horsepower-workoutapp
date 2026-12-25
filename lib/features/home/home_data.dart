@@ -67,8 +67,15 @@ final homeDataProvider = Provider<HomeData>((ref) {
   final workouts = ref.watch(workoutsProvider).value ?? const <Workout>[];
   final today = ref.watch(todayProvider);
   final trained = ref.watch(trainedThisWeekProvider);
-  // Newest first; a workout dated ahead is not "recent" yet.
-  final recent = workouts.where((w) => !w.date.isAfter(today)).firstOrNull;
+  // Newest first; a workout dated ahead is not "recent" yet, except tomorrow's
+  // after flying west. Then the one saved last is.
+  final past = workouts.where((w) => !w.date.isAfter(addDays(today, 1)));
+  final newest = past.firstOrNull;
+  final recent = newest == null || !newest.date.isAfter(today)
+      ? newest
+      : past
+            .where((w) => !w.date.isBefore(today))
+            .reduce((a, b) => b.createdAt.isAfter(a.createdAt) ? b : a);
   final name = recent?.name ?? '';
   var distance = 0.0;
   for (final e in recent?.exercises ?? const <WorkoutExercise>[]) {

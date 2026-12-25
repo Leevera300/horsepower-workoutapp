@@ -203,9 +203,19 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
               TextFormField(
                 key: const Key('profileName'),
                 controller: _name,
-                maxLength: 30,
+                maxLength: 40,
+                // Says why typing stops, once it is close.
+                buildCounter:
+                    (
+                      _, {
+                      required currentLength,
+                      required isFocused,
+                      required maxLength,
+                    }) => currentLength < maxLength! - 5
+                    ? null
+                    : Text('$currentLength/$maxLength'),
                 textInputAction: TextInputAction.next,
-                decoration: InputDecoration(labelText: l.name, counterText: ''),
+                decoration: InputDecoration(labelText: l.name),
                 validator: (s) => s!.trim().isEmpty ? l.profileNameError : null,
               ),
               const SizedBox(height: AppSpacing.md),

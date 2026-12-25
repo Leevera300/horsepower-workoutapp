@@ -19,6 +19,7 @@ import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/domain/workout.dart';
+import 'package:horsepower/features/log/form_fields.dart';
 import 'package:horsepower/shared/units.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -165,6 +166,23 @@ String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(_key(key)).data!;
 
 void main() {
+  testWidgets('saving scrolls to the first mistake', (tester) async {
+    await _pump(tester);
+    await _add(tester, 'bench_press', 'bench');
+    await _type(tester, 'reps_0_0', '8');
+    await _add(tester, 'incline_db_press', 'incline');
+    await _sets(tester, 1, [('30', '10'), ('32.5', '8')]);
+    await _add(tester, 'triceps_pushdown', 'pushdown');
+    await _sets(tester, 2, [('25', '12'), ('27.5', '10')]);
+    await tester.ensureVisible(find.text('Save Workout'));
+    await tester.pumpAndSettle();
+    expect(_key('weight_0_0').hitTestable(), findsNothing);
+    await _save(tester);
+    expect(await _stored(), isEmpty);
+    expect(find.byType(FormError).hitTestable(), findsOneWidget);
+    expect(_key('weight_0_0').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a new form is empty', (tester) async {
     await _pump(tester);
     expect(find.text('Add an exercise to see muscles'), findsOneWidget);
@@ -571,6 +589,46 @@ void main() {
       expect(all, hasLength(2));
       final ids = {for (final w in all) w.exercises.single.sets.first.id};
       expect(ids, hasLength(2));
+    });
+
+    testWidgets('repeating a workout brings the run, unticked', (tester) async {
+      await _pump(tester);
+      await _tap(tester, find.text('Running'));
+      await _type(tester, 'runDistance', '5.45');
+      await _type(tester, 'runM', '31');
+      await _type(tester, 'runS', '36');
+      expect(_key('runDone'), findsNothing);
+      await _save(tester);
+      final first = (await _stored()).single;
+      _router.go('/workout/${first.id}');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Repeat this workout'));
+      expect(_field(tester, 'runDistance'), '5.45');
+      expect(_field(tester, 'runM'), '31');
+
+      // Not ticked, so not saved; the tick survives a restart.
+      expect(find.textContaining('The run is not ticked'), findsOneWidget);
+      expect(find.textContaining('set is not ticked'), findsNothing);
+      await _save(tester);
+      expect(find.textContaining('The run is not ticked'), findsOneWidget);
+      expect(await _stored(), hasLength(1));
+      await _restart(tester);
+      expect(tester.widget<CheckboxListTile>(_key('runDone')).value, isFalse);
+      await _tap(tester, _key('runDone'));
+      await _save(tester);
+      final all = await _stored();
+      expect(all, hasLength(2));
+      expect({for (final w in all) w.exercises.single.id}, hasLength(2));
+    });
+
+    testWidgets('a cardio time shows how it was read', (tester) async {
+      await _pump(tester);
+      await _add(tester, 'cycling', 'cycling');
+      await _type(tester, 'distance_0_0', '10');
+      await _type(tester, 'time_0_0', '2530');
+      await tester.tap(_key('distance_0_0'));
+      await tester.pumpAndSettle();
+      expect(_field(tester, 'time_0_0'), '25:30');
     });
 
     testWidgets('the suggestion fills the form', (tester) async {
