@@ -19,8 +19,14 @@ enum ProPlan {
   final int price;
 }
 
-/// A running membership. On `until` it renews or, when `cancelled`, ends.
-typedef ProMembership = ({ProPlan plan, DateTime until, bool cancelled});
+/// A running membership. On `until` it renews, as `next` when the user
+/// switched plans, or ends when `cancelled`.
+typedef ProMembership = ({
+  ProPlan plan,
+  DateTime until,
+  bool cancelled,
+  ProPlan? next,
+});
 
 /// The running membership, or null on the free plan.
 ///
@@ -32,25 +38,29 @@ final proMembershipProvider =
     );
 
 class ProMembershipNotifier extends Notifier<ProMembership?> {
-  /// The plan, its first day and, once cancelled, the day it ends.
+  /// The plan, its first day, the day it ends once cancelled or switched, and
+  /// the plan it switches to.
   static const _key = 'proMembership';
 
   @override
   ProMembership? build() {
     final today = ref.watch(todayProvider);
-    final saved = ref.watch(sharedPreferencesProvider).getStringList(_key);
+    ref.watch(sharedPreferencesProvider);
+    final saved = _current(today);
     if (saved == null) return null;
     final plan = ProPlan.values.byName(saved[0]);
-    if (saved.length == 3) {
+    if (saved.length > 2) {
       final end = DateTime.parse(saved[2]);
+      final next = saved.length == 4 ? ProPlan.values.byName(saved[3]) : null;
       return today.isBefore(end)
-          ? (plan: plan, until: end, cancelled: true)
+          ? (plan: plan, until: end, cancelled: next == null, next: next)
           : null;
     }
     return (
       plan: plan,
       until: nextRenewal(plan, DateTime.parse(saved[1]), today),
       cancelled: false,
+      next: null,
     );
   }
 
@@ -61,19 +71,37 @@ class ProMembershipNotifier extends Notifier<ProMembership?> {
   Future<void> cancel() async {
     final until = state?.until;
     if (until == null) return;
-    await _save([..._saved!.take(2), until.toIso8601String()]);
+    await _save([..._running, until.toIso8601String()]);
   }
 
-  /// Takes a [cancel] back.
+  /// Goes on as [next] once the time already paid is over.
+  Future<void> switchTo(ProPlan next) async {
+    final until = state?.until;
+    if (until == null) return;
+    await _save([..._running, until.toIso8601String(), next.name]);
+  }
+
+  /// Takes a [cancel] or [switchTo] back.
   Future<void> resume() async {
-    if (state != null) await _save(_saved!.take(2).toList());
+    if (state != null) await _save(_running);
   }
 
   /// Back to the free plan at once. Only test purchases can do this.
   Future<void> endNow() => _save(null);
 
-  List<String>? get _saved =>
-      ref.read(sharedPreferencesProvider).getStringList(_key);
+  /// What is saved, with a switch that is due already made.
+  List<String>? _current(DateTime today) {
+    final saved = ref.read(sharedPreferencesProvider).getStringList(_key);
+    return saved != null &&
+            saved.length == 4 &&
+            !today.isBefore(DateTime.parse(saved[2]))
+        ? [saved[3], saved[2]]
+        : saved;
+  }
+
+  /// The plan and its first day.
+  List<String> get _running =>
+      _current(ref.read(todayProvider))!.take(2).toList();
 
   Future<void> _save(List<String>? value) async {
     final prefs = ref.read(sharedPreferencesProvider);

@@ -28,6 +28,11 @@ String _price(AppLocalizations l, ProPlan plan) {
   };
 }
 
+String _switchLabel(AppLocalizations l, ProPlan to) => switch (to) {
+  ProPlan.monthly => l.proSwitchMonthly,
+  ProPlan.yearly => l.proSwitchYearly,
+};
+
 /// What a year costs less than twelve months.
 final int _yearlySaving =
     100 - (ProPlan.yearly.price * 100 / (ProPlan.monthly.price * 12)).round();
@@ -59,30 +64,64 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     }
   }
 
-  Future<void> _cancel(ProMembership pro) async {
-    final l = AppLocalizations.of(context);
+  /// Asks with a dialog; closing it means no.
+  Future<bool> _ask({
+    required String title,
+    required String body,
+    required String no,
+    required String yes,
+    required Key yesKey,
+    Color? yesColor,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.panel,
         scrollable: true,
-        title: Text(_k(l.proCancelTitle)),
-        content: Text(_k(l.proCancelBody(formatDate(context, pro.until)))),
+        title: Text(_k(title)),
+        content: Text(_k(body)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(l.proKeep),
+            child: Text(no),
           ),
           TextButton(
-            key: const Key('proCancelConfirm'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.warning),
+            key: yesKey,
+            style: TextButton.styleFrom(foregroundColor: yesColor),
             onPressed: () => Navigator.pop(context, true),
-            child: Text(l.proCancel),
+            child: Text(yes),
           ),
         ],
       ),
     );
-    if (mounted && (confirmed ?? false)) await _run((p) => p.cancel());
+    return mounted && (confirmed ?? false);
+  }
+
+  Future<void> _cancel(ProMembership pro) async {
+    final l = AppLocalizations.of(context);
+    if (await _ask(
+      title: l.proCancelTitle,
+      body: l.proCancelBody(formatDate(context, pro.until)),
+      no: l.proKeep,
+      yes: l.proCancel,
+      yesKey: const Key('proCancelConfirm'),
+      yesColor: AppColors.warning,
+    )) {
+      await _run((p) => p.cancel());
+    }
+  }
+
+  Future<void> _switch(ProMembership pro, ProPlan next) async {
+    final l = AppLocalizations.of(context);
+    if (await _ask(
+      title: _switchLabel(l, next),
+      body: l.proSwitchBody(formatDate(context, pro.until), _price(l, next)),
+      no: MaterialLocalizations.of(context).cancelButtonLabel,
+      yes: l.proSwitchConfirm,
+      yesKey: const Key('proSwitchConfirm'),
+    )) {
+      await _run((p) => p.switchTo(next));
+    }
   }
 
   @override
@@ -90,6 +129,9 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final pro = ref.watch(proMembershipProvider);
+    final other = pro?.plan == ProPlan.monthly
+        ? ProPlan.yearly
+        : ProPlan.monthly;
     final muted = t.bodySmall?.copyWith(color: AppColors.textMuted);
     const gap = SizedBox(height: AppSpacing.md);
 
@@ -183,6 +225,11 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                       _k(
                         pro.cancelled
                             ? l.proEndsOn(formatDate(context, pro.until))
+                            : pro.next != null
+                            ? l.proSwitchesOn(
+                                formatDate(context, pro.until),
+                                _price(l, pro.next!),
+                              )
                             : l.proRenewsOn(formatDate(context, pro.until)),
                       ),
                     ),
@@ -195,12 +242,26 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                         label: l.proKeep,
                         onPressed: () => _run((p) => p.resume()),
                       )
-                    else
+                    else ...[
+                      if (pro.next != null)
+                        NeonButton(
+                          key: const Key('proSwitchUndo'),
+                          label: l.proSwitchUndo,
+                          onPressed: () => _run((p) => p.resume()),
+                        )
+                      else
+                        NeonButton(
+                          key: const Key('proSwitch'),
+                          label: _switchLabel(l, other),
+                          onPressed: () => _switch(pro, other),
+                        ),
+                      const SizedBox(height: AppSpacing.sm),
                       NeonOutlinedButton(
                         key: const Key('proCancel'),
                         label: l.proCancel,
                         onPressed: () => _cancel(pro),
                       ),
+                    ],
                     const SizedBox(height: AppSpacing.sm),
                     // Goes away with the test purchases (#36).
                     TextButton(
