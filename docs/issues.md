@@ -538,7 +538,7 @@ Depends on: D29
 ## D32 · Real leaderboards
 `P5 Leaderboards` · `type:feature` · High · L · 2027-04-25 → 2027-05-08
 
-- Replaces mock rankings with server data; same 10 categories (D9 records) and filter combinations
+- Replaces mock rankings with server data; same 10 categories (D9 records; the three lifts and their total by estimated one-rep max) and filter combinations
 - Records computed on the server in SQL from synced workouts, never taken from the client; this is the only domain rule ported to the server
 - Shared JSON test cases run against both the Dart rules (D9) and the SQL, so they can't drift
 - Materialized views refreshed on a schedule; weight class / age group at record time (stored since D5)

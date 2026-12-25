@@ -33,7 +33,7 @@ Each step ends with something you can use on your own phone.
 - Spec: dashboard on mock data (4) before workout logging (5). Here: logging first, dashboard on real data
 - Spec: React Native + AsyncStorage. Here: Flutter + drift (already decided)
 - Spec: stats on "this week". Here: last 7 days for scores, calendar week for medals and lists
-- Spec: strength from the heaviest lift. Here: from the estimated one-rep max, so more reps at the same weight count (customer beta test, 2026-12-23). Rankings still compare lifted weights
+- Spec: strength from the heaviest lift. Here: from the estimated one-rep max, so more reps at the same weight count (customer beta test, 2026-12-23). Rankings compare estimated one-rep maxes too, also in the total (Michael, 2026-12-25)
 - Spec: medals for every workout. Here: workout medals once a day (customer beta test, 2026-12-23)
 
 ## Issue changes made for this order (applied 2026-11-12)

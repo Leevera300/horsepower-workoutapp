@@ -34,16 +34,25 @@ const List<CharacterSlot> _layers = [
 /// per worn item on top, `assets/images/character/<figure>/<item id>.png`
 /// (made by tool/make_character_layers.py).
 class CharacterFigure extends ConsumerWidget {
-  const CharacterFigure(this.equipped, {required this.height, super.key});
+  const CharacterFigure(
+    this.equipped, {
+    required this.height,
+    this.figure,
+    super.key,
+  });
 
   final Map<CharacterSlot, CharacterItem> equipped;
   final double height;
+
+  /// Whose body; null is the user's own.
+  final Figure? figure;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final worn = [for (final slot in _layers) ?equipped[slot]];
-    final folder = 'assets/images/character/${ref.watch(figureProvider).name}';
+    final body = figure ?? ref.watch<Figure>(figureProvider);
+    final folder = 'assets/images/character/${body.name}';
     Widget layer(String name, {Key? key}) => Image.asset(
       '$folder/$name.png',
       key: key,
@@ -93,6 +102,7 @@ class CharacterStage extends StatelessWidget {
     required this.feet,
     required this.badgeSize,
     this.alwaysFramed = true,
+    this.figure,
     super.key,
   });
 
@@ -107,6 +117,9 @@ class CharacterStage extends StatelessWidget {
 
   /// Draws a plain outline when no frame is equipped.
   final bool alwaysFramed;
+
+  /// See [CharacterFigure.figure].
+  final Figure? figure;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +156,11 @@ class CharacterStage extends StatelessWidget {
               ),
             Positioned(
               bottom: feet,
-              child: CharacterFigure(equipped, height: characterHeight),
+              child: CharacterFigure(
+                equipped,
+                height: characterHeight,
+                figure: figure,
+              ),
             ),
             if (badge != null)
               Positioned(

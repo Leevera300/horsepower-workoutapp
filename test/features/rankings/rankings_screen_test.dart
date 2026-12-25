@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/domain/enums.dart';
@@ -8,11 +9,13 @@ import 'package:horsepower/domain/user_stats.dart';
 import 'package:horsepower/features/rankings/my_ranking.dart';
 import 'package:horsepower/features/rankings/rankings_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/character_stage.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../prefs.dart';
+import '../screen_harness.dart' show layouts;
 
 const RankingPerson _me = (
   name: (en: 'Horsepower', ko: '마력'),
@@ -20,10 +23,11 @@ const RankingPerson _me = (
   weightClass: WeightClass.from90to100,
   ageGroup: AgeGroup.from30to34,
   tint: 0,
+  outfit: {},
   values: {
-    RecordType.benchPress: 120,
-    RecordType.squat: 160,
-    RecordType.deadlift: 190,
+    RecordType.benchE1rm: 120,
+    RecordType.squatE1rm: 160,
+    RecordType.deadliftE1rm: 190,
     RecordType.powerliftingTotal: 470,
   },
 );
@@ -92,10 +96,10 @@ Future<void> _category(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
-/// The "#rank / total" line the screen should show for my bench.
+/// The "#rank / total" line the screen should show for my total.
 String _mine({Gender? gender, WeightClass? weight, AgeGroup? age}) {
   final r = rank(
-    RecordType.benchPress,
+    RecordType.powerliftingTotal,
     me: _me,
     gender: gender,
     weightClass: weight,
@@ -133,6 +137,9 @@ void main() {
 
   testWidgets('each category formats its own values', (tester) async {
     await _pump(tester);
+    expect(find.text('470 kg'), findsWidgets);
+    expect(find.text('Total est. 1RM'), findsNWidgets(2));
+    await _category(tester, 'Bench Press');
     expect(find.text('120 kg'), findsWidgets);
     for (final (chip, format) in [
       ('Mile', RegExp(r'^\d+:\d\d$')),
@@ -193,6 +200,52 @@ void main() {
     );
     expect(find.text('Horsepower'), findsOneWidget);
   });
+
+  for (final (lang, scale, width) in layouts) {
+    testWidgets('a person opens with outfit and ranks $lang x$scale w$width', (
+      tester,
+    ) async {
+      await _pump(tester, lang: lang, scale: scale, width: width);
+      final first = rank(
+        RecordType.powerliftingTotal,
+        me: _me,
+        gender: Gender.male,
+        weightClass: WeightClass.from90to100,
+        ageGroup: AgeGroup.from30to34,
+      ).rows.firstWhere((r) => !r.isMe);
+      final name = lang == 'ko' ? first.person.name.ko : first.person.name.en;
+      await tester.ensureVisible(find.text(name));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      final sheet = find.byKey(const Key('rankingsPerson'));
+      Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+      final stage = tester.widget<CharacterStage>(
+        inSheet(find.byType(CharacterStage)),
+      );
+      expect(stage.equipped, first.person.outfit);
+      expect(stage.figure, Figure.male);
+      for (final type in first.person.values.keys) {
+        final r = rank(
+          type,
+          me: _me,
+          gender: Gender.male,
+          weightClass: WeightClass.from90to100,
+          ageGroup: AgeGroup.from30to34,
+        );
+        final place = r.rows.firstWhere((x) => x.person == first.person).rank;
+        expect(
+          find.descendant(
+            of: inSheet(find.byKey(ValueKey(type))),
+            matching: find.text('#$place / ${r.total}'),
+          ),
+          findsOneWidget,
+          reason: type.name,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('says the athletes are samples', (tester) async {
     await _pump(tester);

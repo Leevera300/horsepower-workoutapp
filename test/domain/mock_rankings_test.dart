@@ -15,10 +15,11 @@ RankingPerson _person(
   weightClass: weight,
   ageGroup: age,
   tint: 0,
+  outfit: const {},
   values: values,
 );
 
-final RankingPerson _me = _person('me', values: {RecordType.benchPress: 120});
+final RankingPerson _me = _person('me', values: {RecordType.benchE1rm: 120});
 
 void main() {
   test('500 people, all values, every group, unique names', () {
@@ -30,14 +31,17 @@ void main() {
     for (final p in mockPopulation) {
       expect(
         p.values.keys.toSet(),
-        RecordType.values.where((t) => !t.isOneRepMax).toSet(),
+        RecordType.values.toSet().difference({
+          for (final t in RecordType.values) ?t.lifted,
+        }),
       );
       expect(p.values.values.every((v) => v > 0), isTrue);
+      expect(p.outfit.entries.every((e) => e.value.slot == e.key), isTrue);
       expect(
         p.values[RecordType.powerliftingTotal],
-        p.values[RecordType.benchPress]! +
-            p.values[RecordType.squat]! +
-            p.values[RecordType.deadlift]!,
+        p.values[RecordType.benchE1rm]! +
+            p.values[RecordType.squatE1rm]! +
+            p.values[RecordType.deadliftE1rm]!,
       );
     }
   });
@@ -89,12 +93,12 @@ void main() {
 
   test('ties share a rank and people without a value are left out', () {
     final r = rank(
-      RecordType.benchPress,
+      RecordType.benchE1rm,
       me: _me,
       people: [
-        _person('a', values: {RecordType.benchPress: 100}),
-        _person('b', values: {RecordType.benchPress: 130}),
-        _person('c', values: {RecordType.benchPress: 120}),
+        _person('a', values: {RecordType.benchE1rm: 100}),
+        _person('b', values: {RecordType.benchE1rm: 130}),
+        _person('c', values: {RecordType.benchE1rm: 120}),
         _person('none'),
       ],
     );
@@ -106,11 +110,11 @@ void main() {
   });
 
   test('no record or outside the filter leaves me out', () {
-    final none = rank(RecordType.squat, me: _me);
+    final none = rank(RecordType.squatE1rm, me: _me);
     expect(none.status, MyRankStatus.noRecord);
     expect(none.mine, isNull);
     expect(none.total, 500);
-    final outside = rank(RecordType.benchPress, me: _me, gender: Gender.female);
+    final outside = rank(RecordType.benchE1rm, me: _me, gender: Gender.female);
     expect(outside.status, MyRankStatus.outsideFilter);
     expect(outside.rows.any((r) => r.isMe), isFalse);
   });
@@ -126,7 +130,7 @@ void main() {
                 (a == null || p.ageGroup == a),
           );
           final r = rank(
-            RecordType.benchPress,
+            RecordType.benchE1rm,
             me: _me,
             gender: g,
             weightClass: w,
@@ -135,7 +139,7 @@ void main() {
           expect(r.total, matching.length, reason: '$g $w $a');
           if (r.mine != null) {
             final better = matching.where(
-              (p) => p.values[RecordType.benchPress]! > 120,
+              (p) => p.values[RecordType.benchE1rm]! > 120,
             );
             expect(r.mine!.rank, better.length + 1, reason: '$g $w $a');
           }
@@ -165,13 +169,13 @@ void main() {
       ])
         (
           rank(
-            RecordType.benchPress,
+            RecordType.benchE1rm,
             me: _me,
             gender: g,
             weightClass: w,
             ageGroup: a,
           ),
-          Division.fromScore(statScore(RecordType.benchPress, stats)),
+          Division.fromScore(statScore(RecordType.benchE1rm, stats)),
         ),
     ];
     expect({for (final (r, _) in results) r.total}, hasLength(4));

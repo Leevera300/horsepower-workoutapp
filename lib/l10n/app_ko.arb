@@ -306,6 +306,16 @@
     }
   },
   "rankingsTotal": "합계",
+  "rankingsTotalE1rm": "합계 예상 1RM",
+  "rankingsNeedsAllLifts": "3대 운동 기록 필요",
+  "rankingsAmong": "비교 대상: {group}",
+  "@rankingsAmong": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
   "rankingsMile": "1마일",
   "rankings5k": "5km",
   "rankingsStreak": "연속 기록",

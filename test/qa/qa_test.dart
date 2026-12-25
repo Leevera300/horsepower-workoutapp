@@ -13,6 +13,7 @@ import 'package:horsepower/app/locale.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/data/profile_repository.dart';
+import 'package:horsepower/shared/character_stage.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -598,8 +599,10 @@ void main() {
       await tab('Home');
       await oneLift('80');
       await tab('Rankings');
+      await see('Needs all 3 lifts');
+      await tap(find.text('Bench Press'));
       expect(textWith('#'), findsWidgets);
-      await see('80 kg');
+      await see('106.7 kg'); // 80 kg for 10 reps
       await _scrollTo(key('rankingsMyRow')); // the lightest of the group
       expect(key('rankingsMyRow'), findsOneWidget);
     });
@@ -608,6 +611,7 @@ void main() {
       await signUp();
       await oneLift('80');
       await tab('Rankings');
+      await tap(find.text('Bench Press'));
       String rank() => t
           .widget<RichText>(
             find
@@ -632,6 +636,23 @@ void main() {
         await tap(find.text(c));
         expect(t.takeException(), isNull, reason: c);
       }
+    });
+
+    check('RA-3 a person shows their character and every rank', () async {
+      await signUp();
+      await tab('Rankings');
+      await tap(key('medal1'));
+      final person = key('rankingsPerson');
+      expect(
+        find.descendant(of: person, matching: find.byType(CharacterStage)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: person, matching: textWith('#')),
+        findsNWidgets(10),
+      );
+      await tap(find.byType(CloseButton));
+      expect(person, findsNothing);
     });
   });
 

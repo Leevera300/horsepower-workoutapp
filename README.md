@@ -65,8 +65,9 @@ Stats have no maximum. Each score maps to a division at fixed thresholds:
 
 ### Rankings
 
-- Ranked by raw records: lifts, powerlifting total, pace, distance, streak, weekly volume
+- Ranked by raw records: estimated one-rep max for bench, squat, deadlift and their total (the first tab), pace, distance, streak, weekly volume
 - Filters by gender, weight class and age group, in any combination
+- Tap a person to see their dressed character and their rank in every category
 - A filter changes your rank position. It never changes your stat or division
 
 ### AI coach
