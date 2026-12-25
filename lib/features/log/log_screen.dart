@@ -590,7 +590,10 @@ class _FormState extends ConsumerState<_Form> {
       child: TextField(
         key: Key(key),
         controller: c,
-        onChanged: (_) => _changed(),
+        onChanged: (_) {
+          if (_draft.runDone != null) _draft.runDone = true;
+          _changed();
+        },
         textAlign: TextAlign.center,
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
         decoration: formDecoration(error: error, hint: '0', suffix: suffix),
@@ -608,6 +611,23 @@ class _FormState extends ConsumerState<_Form> {
     final distanceError = read?.runDistance;
     final timeError = read?.runTime;
     return [
+      if (_draft.runDone case final done?) ...[
+        Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            key: const Key('runDone'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: done,
+            onChanged: (v) {
+              _draft.runDone = v;
+              _changed();
+            },
+            title: Text(l.logRunDone),
+          ),
+        ),
+        gap,
+      ],
       PanelCard(
         icon: Icons.route,
         // The field shows its unit only once something is typed.

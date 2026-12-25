@@ -482,6 +482,8 @@
   "logCategoryLegs": "Legs",
   "logSeconds": "Seconds",
   "logTime": "Time",
+  "logTimeHint": "mm:ss",
+  "logRunDone": "I did this run",
   "logHours": "h",
   "logMinutes": "min",
   "logSecondsShort": "s",

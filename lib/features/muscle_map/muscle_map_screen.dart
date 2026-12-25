@@ -12,6 +12,7 @@ import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/segmented_tabs.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum MusclePeriod { week, month }
@@ -118,11 +119,13 @@ class _Legend extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(k(name), style: t.labelMedium),
-                        Text(
-                          k(note),
-                          style: t.bodySmall?.copyWith(
-                            color: AppColors.textMuted,
+                        WholeWords(Text(k(name), style: t.labelMedium)),
+                        WholeWords(
+                          Text(
+                            k(note),
+                            style: t.bodySmall?.copyWith(
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ),
                       ],
@@ -148,9 +151,8 @@ class _Coverage extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     SetCount of(MuscleGroup m) => counts[m] ?? (primary: 0, assisted: 0);
-    // A group with no main sets shows its assisted ones.
-    int shown(MuscleGroup m) =>
-        of(m).primary > 0 ? of(m).primary : of(m).assisted;
+    // All sets that worked the group: one more never lowers the count.
+    int shown(MuscleGroup m) => of(m).primary + of(m).assisted;
     final trained = [
       for (final m in MuscleGroup.values)
         if (shown(m) > 0) m,

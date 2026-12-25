@@ -58,6 +58,18 @@ void main() {
     ]);
   });
 
+  test('times that read the same share a rank', () {
+    final r = rank(
+      RecordType.fastest5k,
+      me: _person('me', values: {RecordType.fastest5k: 1739.45}),
+      people: [
+        _person('a', values: {RecordType.fastest5k: 1739}),
+        _person('b', values: {RecordType.fastest5k: 1740}),
+      ],
+    );
+    expect([for (final row in r.rows) row.rank], [1, 1, 3]);
+  });
+
   test('ties share a rank and people without a value are left out', () {
     final r = rank(
       RecordType.benchPress,

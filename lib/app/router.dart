@@ -31,6 +31,8 @@ import 'package:material_ui/material_ui.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/dashboard',
+    // An address the app does not know; /welcome still catches new users.
+    onException: (_, _, router) => router.go('/dashboard'),
     redirect: (context, state) {
       final hasProfile = ref.read(hasProfileProvider);
       final inOnboarding = state.matchedLocation.startsWith('/welcome');

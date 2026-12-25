@@ -427,6 +427,8 @@
   "logCategoryLegs": "하체",
   "logSeconds": "초",
   "logTime": "시간",
+  "logTimeHint": "분:초",
+  "logRunDone": "이 러닝을 했어요",
   "logHours": "시",
   "logMinutes": "분",
   "logSecondsShort": "초",

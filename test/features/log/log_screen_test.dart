@@ -578,6 +578,43 @@ void main() {
       expect(ids, hasLength(2));
     });
 
+    testWidgets('repeating a workout brings the run, unticked', (tester) async {
+      await _pump(tester);
+      await _tap(tester, find.text('Running'));
+      await _type(tester, 'runDistance', '5.45');
+      await _type(tester, 'runM', '31');
+      await _type(tester, 'runS', '36');
+      expect(_key('runDone'), findsNothing);
+      await _save(tester);
+      final first = (await _stored()).single;
+      _router.go('/workout/${first.id}');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Repeat this workout'));
+      expect(_field(tester, 'runDistance'), '5.45');
+      expect(_field(tester, 'runM'), '31');
+
+      // Not ticked, so not saved; the tick survives a restart.
+      await _save(tester);
+      expect(await _stored(), hasLength(1));
+      await _restart(tester);
+      expect(tester.widget<CheckboxListTile>(_key('runDone')).value, isFalse);
+      await _tap(tester, _key('runDone'));
+      await _save(tester);
+      final all = await _stored();
+      expect(all, hasLength(2));
+      expect({for (final w in all) w.exercises.single.id}, hasLength(2));
+    });
+
+    testWidgets('a cardio time shows how it was read', (tester) async {
+      await _pump(tester);
+      await _add(tester, 'cycling', 'cycling');
+      await _type(tester, 'distance_0_0', '10');
+      await _type(tester, 'time_0_0', '2530');
+      await tester.tap(_key('distance_0_0'));
+      await tester.pumpAndSettle();
+      expect(_field(tester, 'time_0_0'), '25:30');
+    });
+
     testWidgets('the suggestion fills the form', (tester) async {
       await _pump(tester);
       _router.go('/dashboard');

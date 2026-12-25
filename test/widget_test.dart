@@ -452,6 +452,16 @@ void main() {
     }
   });
 
+  testWidgets('an unknown address opens Home', (tester) async {
+    phone(tester);
+    await _pump(tester);
+    ProviderScope.containerOf(tester.element(_home))
+        .read(routerProvider)
+        .go('/nope');
+    await tester.pumpAndSettle();
+    expect(_home, findsOneWidget);
+  });
+
   testWidgets('tab state is kept across tab switches', (tester) async {
     phone(tester);
     await _pump(tester);

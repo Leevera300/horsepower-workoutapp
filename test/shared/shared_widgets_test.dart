@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -167,6 +168,34 @@ void main() {
       expect(find.text('Strength'), findsOneWidget);
       expect(find.text('86'), findsOneWidget);
       expect(find.text('Platinum'), findsOneWidget);
+    });
+
+    testWidgets('large text shrinks a long word instead of splitting it', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const StatCard(
+          icon: Icons.bolt,
+          name: 'Consistency',
+          score: 39,
+          division: Division.platinum,
+        ),
+        width: 170,
+        textScale: 1.75,
+      );
+      final name = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text('Consistency'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(
+        name.getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 11),
+        ),
+        hasLength(1),
+      );
     });
 
     testWidgets('Korean at 170px and 1.3 scale does not overflow', (

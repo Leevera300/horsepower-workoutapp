@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/neon_frame.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StatCard extends StatelessWidget {
@@ -22,23 +21,6 @@ class StatCard extends StatelessWidget {
   final int score;
   final Division division;
   final VoidCallback? onTap;
-
-  /// How much the longest word of [name] has to shrink to fit [width].
-  double _wordFit(BuildContext context, TextStyle style, double width) {
-    final painter = TextPainter(
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    );
-    var widest = 0.0;
-    for (final word in name.split(' ')) {
-      painter
-        ..text = TextSpan(text: word, style: style)
-        ..layout();
-      widest = math.max(widest, painter.width);
-    }
-    painter.dispose();
-    return widest <= width ? 1 : (width - 1) / widest;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,17 +46,7 @@ class StatCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: text,
                 )
-              // Shrinks rather than break a word in two.
-              : LayoutBuilder(
-                  builder: (context, room) => Text(
-                    name,
-                    style: text.style?.copyWith(
-                      fontSize:
-                          size * _wordFit(context, text.style!, room.maxWidth),
-                    ),
-                    maxLines: 2,
-                  ),
-                );
+              : WholeWords(text);
         }
 
         Widget scoreText(double size) => FittedBox(

@@ -137,6 +137,7 @@ class ExercisePanel extends StatelessWidget {
             _SetRow(
               key: ObjectKey(set),
               tracking: tracking,
+              timed: isTimedHold(exercise.exerciseId),
               bodyweight:
                   exerciseById(exercise.exerciseId)?.bodyweightShare != null,
               set: set,
@@ -172,6 +173,7 @@ class ExercisePanel extends StatelessWidget {
 class _SetRow extends StatelessWidget {
   const _SetRow({
     required this.tracking,
+    required this.timed,
     required this.bodyweight,
     required this.set,
     required this.exerciseIndex,
@@ -183,6 +185,9 @@ class _SetRow extends StatelessWidget {
   });
 
   final ExerciseTracking tracking;
+
+  /// Seconds instead of reps.
+  final bool timed;
 
   /// The weight may stay empty.
   final bool bodyweight;
@@ -205,28 +210,37 @@ class _SetRow extends StatelessWidget {
         decimal: true,
       ),
       String? hint,
+      ValueChanged<bool>? onFocus,
     }) => Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
         child: Semantics(
           label: '$label ${setIndex + 1}',
-          child: TextField(
-            key: Key('${name}_${exerciseIndex}_$setIndex'),
-            controller: c,
-            textAlign: TextAlign.center,
-            keyboardType: keyboard,
-            onChanged: (_) {
-              // Whoever writes down what they did has done it.
-              set.done = true;
-              onChanged();
-            },
-            style: set.done
-                ? null
-                : const TextStyle(color: AppColors.textMuted),
-            decoration: formDecoration(
-              error: bad,
-              hint: hint,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: onFocus,
+            child: TextField(
+              key: Key('${name}_${exerciseIndex}_$setIndex'),
+              controller: c,
+              textAlign: TextAlign.center,
+              keyboardType: keyboard,
+              onChanged: (_) {
+                // Whoever writes down what they did has done it.
+                set.done = true;
+                onChanged();
+              },
+              style: set.done
+                  ? null
+                  : const TextStyle(color: AppColors.textMuted),
+              decoration: formDecoration(
+                error: bad,
+                hint: hint,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 4,
+                ),
+              ),
             ),
           ),
         ),
@@ -262,7 +276,7 @@ class _SetRow extends StatelessWidget {
               ] else if (tracking == ExerciseTracking.bodyweight)
                 field(
                   'reps',
-                  e == InputError.seconds ? l.logSeconds : l.reps,
+                  timed ? l.logSeconds : l.reps,
                   set.reps,
                   e != null,
                   keyboard: TextInputType.number,
@@ -280,6 +294,14 @@ class _SetRow extends StatelessWidget {
                   set.time,
                   e == InputError.time,
                   keyboard: TextInputType.datetime,
+                  hint: l.logTimeHint,
+                  onFocus: (focused) {
+                    // Shows how it was read: "2530" becomes 25:30.
+                    final seconds = parseDuration(set.time.text);
+                    if (focused || seconds == null) return;
+                    set.time.text = formatDuration(seconds);
+                    onChanged();
+                  },
                 ),
               ],
               MergeSemantics(

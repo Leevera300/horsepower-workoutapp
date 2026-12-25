@@ -33,6 +33,10 @@ class Ranking {
   int get total => rows.length;
 }
 
+/// [value] as precise as it is shown, so that equal texts share a rank.
+double _shown(RecordType type, double value) =>
+    lowerIsBetter(type) ? value.roundToDouble() : (value * 100).round() / 100;
+
 bool lowerIsBetter(RecordType type) =>
     type == RecordType.fastestMile || type == RecordType.fastest5k;
 
@@ -70,7 +74,7 @@ Ranking rank(
   void add(RankingPerson p, int order) {
     final value = p.values[category];
     if (value != null && matches(p)) {
-      entries.add((person: p, value: value, order: order));
+      entries.add((person: p, value: _shown(category, value), order: order));
     }
   }
 
