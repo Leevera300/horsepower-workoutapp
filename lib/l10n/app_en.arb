@@ -124,8 +124,8 @@
   "calves": "Calves",
   "core": "Core",
   "continueLabel": "Continue",
-  "next": "Next",
   "finish": "Finish",
+  "next": "Next",
   "statTitle": "{stat, select, overall{Overall} strength{Strength} endurance{Endurance} cardio{Cardio} consistency{Consistency} volume{Volume} muscleBalance{Muscle Balance} other{Stat}}",
   "noRecordYet": "No record yet",
   "noWorkoutsYet": "No workouts yet",
@@ -143,11 +143,6 @@
   "itemEliteBelt": "Elite Belt",
   "itemArenaBackground": "Arena Background",
   "itemFounderBadge": "Founder Badge",
-  "focusLegDay": "Leg day: Squat, Leg Press, Deadlift, Calf Raises",
-  "focusPullDay": "Pull day: Pull-up, Deadlift, Row, Bicep Curl",
-  "focusPushDay": "Push day: Bench Press, Shoulder Press, Triceps Pushdown",
-  "focusCardioDay": "Cardio day: 20-30 minute easy run",
-  "focusBalanced": "Balanced week. Keep building volume.",
   "@statTitle": {
     "placeholders": {
       "stat": {
@@ -195,8 +190,6 @@
   "missedCount": "Missed ({count})",
   "muscleActivity": "Muscles this week",
   "today": "Today",
-  "focusHeadline": "Lower Body & Core",
-  "focusBody": "Your lower body and core are behind this week.\nTry squats, lunges, leg raises and planks.",
   "divisionSystem": "Division system",
   "divisionSystemNote": "(by stat score · uncapped)",
   "muscleCardio": "Cardio",
@@ -249,15 +242,6 @@
       }
     }
   },
-  "kmValue": "{value} km",
-  "@kmValue": {
-    "placeholders": {
-      "value": {
-        "type": "num",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "kgValue": "{value} kg",
   "@kgValue": {
     "placeholders": {
@@ -269,5 +253,440 @@
   },
   "saveWorkout": "Save Workout",
   "calendar": "Calendar",
-  "exerciseMenu": "Exercise menu"
+  "exerciseMenu": "Exercise menu",
+  "statsComingSoon": "Coming soon",
+  "statsDivisions": "Divisions",
+  "statsUncapped": "(Uncapped)",
+  "statsPointsTo": "{points, plural, =1{1 point to {division}} other{{points} points to {division}}}",
+  "statsTopDivision": "Top division",
+  "statsPrsTitle": "Your PRs",
+  "statsPrsSuffix": "(Personal Records)",
+  "statsViewAll": "View All",
+  "@statsPointsTo": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "muscleMapThisWeek": "This Week",
+  "muscleMapThisMonth": "This Month",
+  "muscleMapCoverage": "Muscle Coverage",
+  "muscleMapPrimary": "Primary",
+  "muscleMapPrimaryNote": "(main muscle)",
+  "muscleMapSecondary": "Secondary",
+  "muscleMapSecondaryNote": "(assisted)",
+  "muscleMapUntrained": "Not trained",
+  "muscleMapUntrainedNote": "(no sets)",
+  "muscleMapScale": "Full bar = the highest count in this period.",
+  "muscleMapSets": "{count, plural, =1{1 set} other{{count} sets}}",
+  "@muscleMapSets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "muscleMapSessions": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@muscleMapSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsTotal": "Total",
+  "rankingsMile": "Mile",
+  "rankings5k": "5K",
+  "rankingsStreak": "Streak",
+  "rankingsVolume": "Weekly volume",
+  "rankingsWeight": "Weight",
+  "rankingsAll": "All",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderOther": "Other",
+  "weightUnder": "Under {kg} kg",
+  "@weightUnder": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "weightRange": "{low} – {high} kg",
+  "@weightRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "weightFrom": "{kg} kg+",
+  "@weightFrom": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "ageUnder": "Under {age}",
+  "@ageUnder": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "ageRange": "{low} – {high}",
+  "@ageRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "ageFrom": "{age}+",
+  "@ageFrom": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsYourRank": "Your Rank",
+  "rankingsUser": "User",
+  "characterAppearance": "Appearance",
+  "characterShop": "Shop",
+  "characterComingSoon": "Coming soon",
+  "characterEditName": "Edit name",
+  "characterDivision": "{division} Division",
+  "characterSlotShirt": "Shirt",
+  "characterSlotShorts": "Shorts",
+  "characterSlotShoes": "Shoes",
+  "characterSlotGloves": "Gloves",
+  "characterSlotBelt": "Belt",
+  "characterSlotBackground": "Background",
+  "characterSlotBadge": "Badge",
+  "characterSlotFrame": "Profile Frame",
+  "@characterDivision": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "exercise_bench_press": "Bench Press",
+  "exercise_incline_db_press": "Incline Dumbbell Press",
+  "exercise_overhead_press": "Overhead Press",
+  "exercise_shoulder_press": "Shoulder Press",
+  "exercise_triceps_pushdown": "Triceps Pushdown",
+  "exercise_pull_up": "Pull-up",
+  "exercise_lat_pulldown": "Lat Pulldown",
+  "exercise_barbell_row": "Barbell Row",
+  "exercise_deadlift": "Deadlift",
+  "exercise_bicep_curl": "Bicep Curl",
+  "exercise_squat": "Squat",
+  "exercise_leg_press": "Leg Press",
+  "exercise_romanian_deadlift": "Romanian Deadlift",
+  "exercise_calf_raise": "Calf Raise",
+  "exercise_plank": "Plank",
+  "exercise_running": "Running",
+  "exercise_cycling": "Cycling",
+  "goalMuscle": "Build muscle",
+  "goalWeightLoss": "Lose weight",
+  "goalHealth": "Stay healthy",
+  "experienceBeginner": "Beginner",
+  "experienceIntermediate": "Intermediate",
+  "experienceAdvanced": "Advanced",
+  "equipmentFullGym": "Full gym",
+  "equipmentBarbell": "Barbell",
+  "equipmentDumbbells": "Dumbbells",
+  "equipmentMachines": "Machines",
+  "equipmentPullUpBar": "Pull-up bar",
+  "equipmentKettlebells": "Kettlebells",
+  "equipmentBands": "Bands",
+  "equipmentBodyweight": "Bodyweight",
+  "equipmentTreadmill": "Treadmill",
+  "profileHeightCm": "Height (cm)",
+  "profileWeightKg": "Weight (kg)",
+  "profileNameError": "Enter your name",
+  "profilePickError": "Choose one",
+  "profileRangeError": "Enter a number from {min} to {max}",
+  "profileWholeRangeError": "Enter a whole number from {min} to {max}",
+  "profileOptional": "Optional, choose any",
+  "profileSaveError": "Could not save your profile. Try again.",
+  "welcomeEnglish": "English",
+  "welcomeKorean": "한국어",
+  "@profileRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@profileWholeRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsOutside": "Not in this filter",
+  "rankingsEmpty": "No records for these filters",
+  "rankingsKm": "{value} km",
+  "@rankingsKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingsDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@rankingsDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "logEditTitle": "Edit Workout",
+  "logDefaultName": "Workout",
+  "logPushDay": "Push Day",
+  "logPullDay": "Pull Day",
+  "logLegDay": "Leg Day",
+  "logCardioDay": "Cardio Day",
+  "logNoMuscles": "Add an exercise to see muscles",
+  "logRemoveSet": "Remove set",
+  "logMoveUp": "Move up",
+  "logMoveDown": "Move down",
+  "logRemoveExercise": "Remove exercise",
+  "logSearch": "Search exercises",
+  "logNoMatches": "No matching exercises",
+  "logCategoryPush": "Push",
+  "logCategoryPull": "Pull",
+  "logCategoryLegs": "Legs",
+  "logSeconds": "Seconds",
+  "logTime": "Time",
+  "logHours": "h",
+  "logMinutes": "min",
+  "logSecondsShort": "s",
+  "logHasInput": "Has input",
+  "logErrorWeight": "Enter a weight from 0 to {max} kg",
+  "logErrorReps": "Enter whole reps from 1 to {max}",
+  "logErrorSeconds": "Enter whole seconds from 1 to {max} ({hours} hours)",
+  "logErrorDistance": "Enter a distance above 0, up to {max} km",
+  "logErrorTime": "Enter a time (mm:ss), up to {hours} hours",
+  "logErrorDuration": "Enter a time above 0, up to {hours} hours (minutes and seconds up to 59)",
+  "logErrorEmptyExercise": "Fill in a set or remove this exercise",
+  "logNothingToSave": "Nothing to save yet. Add an exercise or a run.",
+  "logSaveFailed": "Could not save the workout. Try again.",
+  "logDiscardTitle": "Discard changes?",
+  "logDiscardBody": "Your edits will not be saved.",
+  "logKeepEditing": "Keep editing",
+  "logDiscard": "Discard",
+  "historyTitle": "Workout History",
+  "historyWeekOf": "Week of {date}",
+  "historyEmpty": "Workouts you save show up here.",
+  "historyNotFound": "This workout no longer exists.",
+  "historyEdit": "Edit",
+  "historyDelete": "Delete",
+  "historyDeleteTitle": "Delete this workout?",
+  "historyDeleteBody": "Records, medals and stats are recalculated.",
+  "historyCancel": "Cancel",
+  "summaryDone": "Done",
+  "summaryEmpty": "Nothing was just saved.",
+  "summaryNoMedals": "No medal changes",
+  "summaryNoPrs": "No new records",
+  "summaryEstimate": "estimate",
+  "summaryNewDivision": "New division: {division}",
+  "summaryDivisionChange": "Division: {division}",
+  "medalReasonStreak": "7-day streak",
+  "@historyWeekOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@summaryNewDivision": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "@summaryDivisionChange": {
+    "placeholders": {
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "characterItemNeonShirt": "Neon Shirt",
+  "characterItemVioletShorts": "Violet Shorts",
+  "characterItemNeonShoes": "Neon Runners",
+  "characterItemSunsetBackground": "Sunset Background",
+  "characterItemNeonFrame": "Neon Frame",
+  "characterItemGoldFrame": "Gold Frame",
+  "characterEmpty": "Empty",
+  "characterUnequip": "Unequip",
+  "characterSlotNothing": "You own nothing for this slot yet.",
+  "characterGoShop": "Go to Shop",
+  "characterBuy": "Buy",
+  "characterBuyTitle": "Buy this item?",
+  "characterBuyBody": "{item} costs {price} medals.",
+  "characterNeedMore": "Need {count} more",
+  "characterShopSoldOut": "You own every item.",
+  "medalReasonThreeWorkouts": "3 workouts this week",
+  "medalReasonAllMuscles": "All major muscles this week",
+  "medalReasonFiveKm": "5 km run this week",
+  "medalReasonCorrection": "Correction: {reason}",
+  "medalHistoryEmpty": "No medals yet. Log a workout to earn your first.",
+  "aiCoachNoWorkouts": "No workouts logged this week yet.",
+  "aiCoachNothingMissed": "You trained every group this week.",
+  "focusTitleLeg": "Leg Day",
+  "focusTitlePull": "Pull Day",
+  "focusTitlePush": "Push Day",
+  "focusTitleCardio": "Cardio Day",
+  "focusTitleLowerBody": "Lower Body Day",
+  "focusTitleBalanced": "Balanced Week",
+  "focusBodyLeg": "Your legs are behind this week.\nTry squats, leg press, deadlifts and calf raises.",
+  "focusBodyPull": "Your back is behind this week.\nTry pull-ups, deadlifts, rows and curls.",
+  "focusBodyPush": "Your chest is behind this week.\nTry bench press, shoulder press and pushdowns.",
+  "focusBodyCardio": "No cardio yet this week.\nTry an easy 20 to 30 minute run.",
+  "focusBodyLowerBody": "Only your upper body was trained this week.\nTry squats, Romanian deadlifts, leg press and calf raises.",
+  "focusBodyBalanced": "Your training is well spread.\nKeep building volume.",
+  "settingsEditProfile": "Edit profile",
+  "settingsReset": "Reset all data",
+  "settingsResetTitle": "Reset all data?",
+  "settingsResetBody": "This deletes your profile, workouts, records, medals and items from this device. It cannot be undone.",
+  "settingsResetConfirm": "Delete everything",
+  "settingsVersion": "Version {version}",
+  "@characterBuyBody": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "@characterNeedMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@medalReasonCorrection": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "homeYesterday": "Yesterday",
+  "statPointsNeeded": "{points, plural, =1{You need +1 {stat} point to reach {division}} other{You need +{points} {stat} points to reach {division}}}",
+  "statsChartEmpty": "No history yet. Save a workout to start your chart.",
+  "recordsPrevious": "Previous: {value}",
+  "recordsEstimated": "Estimated",
+  "rankingsSampleNote": "Sample athletes, not real users.",
+  "@statPointsNeeded": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "stat": {
+        "type": "String"
+      },
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "@recordsPrevious": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "logErrorPace": "Pace can't be faster than {pace} /km. Check distance and time.",
+  "actionFailed": "That didn't work. Try again.",
+  "loadFailed": "Could not load your data. Restart the app.",
+  "@logErrorWeight": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorReps": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorSeconds": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorDistance": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorTime": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@logErrorPace": {
+    "placeholders": {
+      "pace": {
+        "type": "String"
+      }
+    }
+  }
 }

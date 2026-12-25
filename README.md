@@ -1,5 +1,7 @@
 # Horsepower 馬力 마력
 
+**English** | [한국어](README.ko.md)
+
 A workout tracker where real training becomes game-like stats.
 
 You log workouts. The app turns them into seven fitness stats, awards medals, lets you dress a character with those medals, and ranks your raw records against other people.
@@ -161,8 +163,19 @@ More detail: [docs/plan.md](docs/plan.md) (order, design mockups), [docs/issues.
 - Medals and items are cosmetic only and cannot buy ranking power
 - Every visible string comes from the English and Korean translation files
 
+## Run it
+
+Needs Flutter 3.50.1 or later in the 3.50 series.
+
+```sh
+flutter pub get
+dart run build_runner build
+flutter run
+```
+
+Tests: `flutter analyze` and `flutter test`.
+
 ## Status
 
-- `master`: the original Expo / React Native MVP, kept as reference
-  - Run it with `npm install`, then `npm start`
-- Flutter rewrite starts 2026-11-30 on `dev`; the Expo code is removed once the rewrite passes the spec
+- `dev`: the Flutter app with steps 0 to 3 of the roadmap built. Rankings use sample athletes until step 5
+- `master`: still the original Expo / React Native MVP, until `dev` is merged on release

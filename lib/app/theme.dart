@@ -15,6 +15,9 @@ class AppColors {
   static const textMuted = Color(0xFF9AA3C7);
   static const outline = Color(0xFF2C3A70);
   static const primaryDim = Color(0xFF0B4A63);
+  static const musclePrimary = Color(0xFFFF4FD8);
+  static const muscleSecondary = Color(0xFF8B6CFF);
+  static const muscleUntrained = Color(0xFF6E79A8);
 
   /// Cyan to violet, the panel outline.
   static const panelBorder = LinearGradient(

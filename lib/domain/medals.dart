@@ -1,0 +1,195 @@
+import 'package:horsepower/domain/calendar.dart';
+import 'package:horsepower/domain/catalog.dart';
+import 'package:horsepower/domain/character.dart';
+import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/medal_transaction.dart';
+import 'package:horsepower/domain/personal_record.dart';
+import 'package:horsepower/domain/workout.dart';
+
+/// A medal award the history deserves. `periodKey` is the workout id for
+/// workout awards and the week key for weekly ones.
+typedef Award = ({
+  MedalReason reason,
+  String periodKey,
+  String? workoutId,
+  int amount,
+});
+
+class InsufficientMedals implements Exception {
+  const InsufficientMedals({required this.balance, required this.price});
+
+  final int balance;
+  final int price;
+
+  @override
+  String toString() => 'InsufficientMedals(balance: $balance, price: $price)';
+}
+
+/// These grow with nearly every workout, so they earn no bonus.
+const Set<RecordType> _noBonusRecords = {
+  RecordType.mostWeeklyDistance,
+  RecordType.longestStreak,
+  RecordType.mostWeeklyVolume,
+};
+
+Set<Award> desiredAwards(
+  List<Workout> workouts,
+  List<PersonalRecord> recordEvents,
+) {
+  final awards = <Award>{};
+  final withRecord = {
+    for (final r in recordEvents)
+      if (!_noBonusRecords.contains(r.type)) r.workoutId,
+  };
+  final weeks = <String, List<Workout>>{};
+  for (final w in workouts) {
+    void award(MedalReason reason, int amount) => awards.add((
+      reason: reason,
+      periodKey: w.id,
+      workoutId: w.id,
+      amount: amount,
+    ));
+    award(MedalReason.workoutLogged, 20);
+    if ({for (final e in w.exercises) e.exerciseId}.length >= 3) {
+      award(MedalReason.multiExerciseBonus, 10);
+    }
+    if (withRecord.contains(w.id)) award(MedalReason.personalRecordBonus, 20);
+    (weeks[weekKey(w.date)] ??= []).add(w);
+  }
+
+  void weekly(MedalReason reason, String week, int amount) => awards.add((
+    reason: reason,
+    periodKey: week,
+    workoutId: null,
+    amount: amount,
+  ));
+  for (final MapEntry(key: week, value: list) in weeks.entries) {
+    if (list.length >= 3) weekly(MedalReason.weeklyThreeWorkouts, week, 75);
+    if (_allMajorGroups(detectMuscles(list.expand((w) => w.exercises)))) {
+      weekly(MedalReason.weeklyAllMuscles, week, 100);
+    }
+    var km = 0.0;
+    for (final w in list) {
+      for (final e in w.exercises) {
+        if (e.exerciseId != 'running') continue;
+        for (final s in e.sets) {
+          final d = s.distanceKm ?? 0;
+          if (d.isFinite && d > 0) km += d;
+        }
+      }
+    }
+    // Tolerance for sums like 1.1 + 2.2 + 1.7.
+    if (km >= 5 - 1e-9) weekly(MedalReason.weeklyFiveKm, week, 50);
+  }
+
+  final days = {for (final w in workouts) w.date}.toList()..sort();
+  var streak = 0;
+  for (var i = 0; i < days.length; i++) {
+    streak = i > 0 && days[i] == addDays(days[i - 1], 1) ? streak + 1 : 1;
+    if (streak % 7 == 0) {
+      weekly(MedalReason.sevenDayStreak, weekKey(days[i]), 100);
+    }
+  }
+  return awards;
+}
+
+bool _allMajorGroups(Set<MuscleGroup> trained) => const [
+  [MuscleGroup.chest],
+  [MuscleGroup.back],
+  [MuscleGroup.shoulders],
+  [MuscleGroup.core],
+  [MuscleGroup.biceps, MuscleGroup.triceps],
+  [MuscleGroup.quads, MuscleGroup.hamstrings, MuscleGroup.glutes],
+].every((group) => group.any(trained.contains));
+
+/// The entries to append so [ledger] matches [desired]. An award's first entry
+/// carries its reason; every later change to it is a reversal entry with the
+/// difference.
+List<MedalTransaction> reconcileLedger(
+  Set<Award> desired,
+  List<MedalTransaction> ledger,
+  String Function() newId,
+  DateTime now,
+) {
+  final held = <(MedalReason, String), ({int net, String? workoutId})>{};
+  for (final t in ledger) {
+    if (t.reason == MedalReason.shopPurchase) continue;
+    final isReversal = t.reason == MedalReason.reversal;
+    final reason = isReversal
+        ? MedalReason.values.asNameMap()[t.params['reason']]
+        : t.reason;
+    final period = isReversal ? t.params['periodKey'] as String? : t.periodKey;
+    if (reason == null || period == null) continue;
+    final old = held[(reason, period)];
+    held[(reason, period)] = (
+      net: (old?.net ?? 0) + t.amount,
+      workoutId: t.workoutId ?? old?.workoutId,
+    );
+  }
+
+  MedalTransaction reversal(
+    MedalReason reason,
+    String period,
+    String? workoutId,
+    int delta,
+  ) => MedalTransaction(
+    id: newId(),
+    amount: delta,
+    reason: MedalReason.reversal,
+    createdAt: now,
+    params: {'reason': reason.name, 'periodKey': period},
+    workoutId: workoutId,
+  );
+
+  final entries = <MedalTransaction>[];
+  final wanted = <(MedalReason, String)>{};
+  for (final a in desired) {
+    wanted.add((a.reason, a.periodKey));
+    final old = held[(a.reason, a.periodKey)];
+    if (old == null) {
+      entries.add(
+        MedalTransaction(
+          id: newId(),
+          amount: a.amount,
+          reason: a.reason,
+          createdAt: now,
+          periodKey: a.periodKey,
+          workoutId: a.workoutId,
+        ),
+      );
+    } else if (old.net != a.amount) {
+      entries.add(
+        reversal(a.reason, a.periodKey, a.workoutId, a.amount - old.net),
+      );
+    }
+  }
+  for (final MapEntry(:key, value: old) in held.entries) {
+    if (old.net != 0 && !wanted.contains(key)) {
+      entries.add(reversal(key.$1, key.$2, old.workoutId, -old.net));
+    }
+  }
+  return entries;
+}
+
+int medalBalance(Iterable<MedalTransaction> ledger) =>
+    ledger.fold(0, (sum, t) => sum + t.amount);
+
+/// The ledger entry buying [item]; throws [InsufficientMedals].
+MedalTransaction purchase(
+  CharacterItem item,
+  List<MedalTransaction> ledger,
+  String Function() newId,
+  DateTime now,
+) {
+  final balance = medalBalance(ledger);
+  if (balance < item.price) {
+    throw InsufficientMedals(balance: balance, price: item.price);
+  }
+  return MedalTransaction(
+    id: newId(),
+    amount: -item.price,
+    reason: MedalReason.shopPurchase,
+    createdAt: now,
+    params: {'itemId': item.id},
+  );
+}

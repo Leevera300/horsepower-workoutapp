@@ -40,6 +40,22 @@ enum Division {
 
 enum Gender { male, female, other }
 
+enum TrainingGoal { strength, muscle, endurance, weightLoss, health }
+
+enum TrainingExperience { beginner, intermediate, advanced }
+
+enum Equipment {
+  fullGym,
+  barbell,
+  dumbbells,
+  machines,
+  pullUpBar,
+  kettlebells,
+  bands,
+  bodyweight,
+  treadmill,
+}
+
 enum ExerciseTracking { weightReps, distanceTime, bodyweight }
 
 enum WeightClass {
@@ -82,6 +98,11 @@ enum AgeGroup {
   }
 }
 
+enum ExerciseCategory { push, pull, legs, core, cardio }
+
+/// The three lifts behind the strength stat and powerlifting total.
+enum StrengthLift { bench, squat, deadlift }
+
 enum RecordType {
   benchPress, // value: kg
   squat, // kg
@@ -99,6 +120,10 @@ enum MedalReason {
   workoutLogged,
   multiExerciseBonus,
   personalRecordBonus,
+  weeklyThreeWorkouts,
+  weeklyAllMuscles,
+  weeklyFiveKm,
+  sevenDayStreak,
   shopPurchase,
   reversal,
 }

@@ -21,8 +21,7 @@ class LocaleNotifier extends Notifier<Locale?> {
     return code == null ? null : Locale(code);
   }
 
-  // shortcut: shared_preferences until the drift settings table in #12,
-  // then move it there.
+  // Stays in shared_preferences: the database has no settings table.
   Future<void> set(Locale l) async {
     state = l;
     await ref

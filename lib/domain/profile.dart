@@ -13,10 +13,10 @@ abstract class Profile with _$Profile {
     required int age,
     required double heightCm,
     required double weightKg,
-    required String goal,
-    required String trainingExperience,
+    required TrainingGoal goal,
+    required TrainingExperience trainingExperience,
     required DateTime createdAt,
-    @Default(<String>[]) List<String> equipment,
+    @Default(<Equipment>[]) List<Equipment> equipment,
   }) = _Profile;
   const Profile._();
 

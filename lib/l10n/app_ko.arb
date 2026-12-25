@@ -124,8 +124,8 @@
   "calves": "종아리",
   "core": "코어",
   "continueLabel": "계속",
-  "next": "다음",
   "finish": "완료",
+  "next": "다음",
   "statTitle": "{stat, select, overall{종합} strength{근력} endurance{지구력} cardio{심폐} consistency{꾸준함} volume{운동량} muscleBalance{근육 밸런스} other{스탯}}",
   "noRecordYet": "아직 기록이 없습니다",
   "noWorkoutsYet": "아직 운동 기록이 없습니다",
@@ -143,11 +143,6 @@
   "itemEliteBelt": "엘리트 벨트",
   "itemArenaBackground": "아레나 배경",
   "itemFounderBadge": "파운더 배지",
-  "focusLegDay": "하체 데이: 스쿼트, 레그 프레스, 데드리프트, 카프 레이즈",
-  "focusPullDay": "당기기 데이: 풀업, 데드리프트, 로우, 바이셉 컬",
-  "focusPushDay": "밀기 데이: 벤치프레스, 숄더 프레스, 트라이셉스 푸시다운",
-  "focusCardioDay": "유산소 데이: 20~30분 가벼운 러닝",
-  "focusBalanced": "균형 잡힌 한 주입니다. 운동량을 계속 늘려가세요.",
   "tabHome": "홈",
   "tabLog": "운동 기록",
   "homeOverall": "종합 스탯",
@@ -167,8 +162,6 @@
   "missedCount": "미진행 부위 ({count})",
   "muscleActivity": "이번 주 근육 활동",
   "today": "오늘",
-  "focusHeadline": "하체 & 코어 강화",
-  "focusBody": "이번 주에 하체와 코어 운동이 부족해요.\n스쿼트, 런지, 레그레이스, 플랭크를 추천합니다.",
   "divisionSystem": "디비전 시스템",
   "divisionSystemNote": "(스탯 점수 기준 · 무제한 성장)",
   "muscleCardio": "유산소",
@@ -221,15 +214,6 @@
       }
     }
   },
-  "kmValue": "{value} km",
-  "@kmValue": {
-    "placeholders": {
-      "value": {
-        "type": "num",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "kgValue": "{value} kg",
   "@kgValue": {
     "placeholders": {
@@ -241,5 +225,289 @@
   },
   "saveWorkout": "운동 저장",
   "calendar": "달력",
-  "exerciseMenu": "운동 메뉴"
+  "exerciseMenu": "운동 메뉴",
+  "statsComingSoon": "준비 중",
+  "statsDivisions": "디비전",
+  "statsUncapped": "(상한 없음)",
+  "statsPointsTo": "{division}까지 {points}점",
+  "statsTopDivision": "최고 디비전",
+  "statsPrsTitle": "나의 PR",
+  "statsPrsSuffix": "(개인 기록)",
+  "statsViewAll": "전체 보기",
+  "@statsPointsTo": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "division": {
+        "type": "String"
+      }
+    }
+  },
+  "muscleMapThisWeek": "이번 주",
+  "muscleMapThisMonth": "이번 달",
+  "muscleMapCoverage": "근육 커버리지",
+  "muscleMapPrimary": "주동근",
+  "muscleMapPrimaryNote": "(주로 쓴 근육)",
+  "muscleMapSecondary": "보조근",
+  "muscleMapSecondaryNote": "(도와준 근육)",
+  "muscleMapUntrained": "미훈련",
+  "muscleMapUntrainedNote": "(세트 없음)",
+  "muscleMapScale": "가득 찬 막대는 이 기간의 가장 큰 수치입니다.",
+  "muscleMapSets": "{count, plural, =1{1세트} other{{count}세트}}",
+  "@muscleMapSets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "muscleMapSessions": "{count, plural, =1{1회} other{{count}회}}",
+  "@muscleMapSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsTotal": "합계",
+  "rankingsMile": "1마일",
+  "rankings5k": "5km",
+  "rankingsStreak": "연속 기록",
+  "rankingsVolume": "주간 볼륨",
+  "rankingsWeight": "체급",
+  "rankingsAll": "전체",
+  "genderMale": "남성",
+  "genderFemale": "여성",
+  "genderOther": "기타",
+  "weightUnder": "{kg} kg 미만",
+  "@weightUnder": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "weightRange": "{low} – {high} kg",
+  "@weightRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "weightFrom": "{kg} kg 이상",
+  "@weightFrom": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "ageUnder": "{age}세 미만",
+  "@ageUnder": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "ageRange": "{low} – {high}세",
+  "@ageRange": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "ageFrom": "{age}세 이상",
+  "@ageFrom": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingsYourRank": "내 순위",
+  "rankingsUser": "사용자",
+  "characterAppearance": "외형",
+  "characterShop": "상점",
+  "characterComingSoon": "준비 중이에요",
+  "characterEditName": "이름 수정",
+  "characterDivision": "{division} 디비전",
+  "characterSlotShirt": "상의",
+  "characterSlotShorts": "하의",
+  "characterSlotShoes": "신발",
+  "characterSlotGloves": "장갑",
+  "characterSlotBelt": "벨트",
+  "characterSlotBackground": "배경",
+  "characterSlotBadge": "배지",
+  "characterSlotFrame": "프로필 프레임",
+  "exercise_bench_press": "벤치프레스",
+  "exercise_incline_db_press": "인클라인 덤벨 프레스",
+  "exercise_overhead_press": "오버헤드 프레스",
+  "exercise_shoulder_press": "숄더 프레스",
+  "exercise_triceps_pushdown": "트라이셉스 푸시다운",
+  "exercise_pull_up": "풀업",
+  "exercise_lat_pulldown": "랫 풀다운",
+  "exercise_barbell_row": "바벨 로우",
+  "exercise_deadlift": "데드리프트",
+  "exercise_bicep_curl": "바이셉 컬",
+  "exercise_squat": "스쿼트",
+  "exercise_leg_press": "레그 프레스",
+  "exercise_romanian_deadlift": "루마니안 데드리프트",
+  "exercise_calf_raise": "카프 레이즈",
+  "exercise_plank": "플랭크",
+  "exercise_running": "러닝",
+  "exercise_cycling": "사이클",
+  "goalMuscle": "근육 키우기",
+  "goalWeightLoss": "체중 감량",
+  "goalHealth": "건강 유지",
+  "experienceBeginner": "초급",
+  "experienceIntermediate": "중급",
+  "experienceAdvanced": "고급",
+  "equipmentFullGym": "헬스장 전체",
+  "equipmentBarbell": "바벨",
+  "equipmentDumbbells": "덤벨",
+  "equipmentMachines": "머신",
+  "equipmentPullUpBar": "풀업 바",
+  "equipmentKettlebells": "케틀벨",
+  "equipmentBands": "밴드",
+  "equipmentBodyweight": "맨몸",
+  "equipmentTreadmill": "트레드밀",
+  "profileHeightCm": "키 (cm)",
+  "profileWeightKg": "몸무게 (kg)",
+  "profileNameError": "이름을 입력하세요",
+  "profilePickError": "하나를 선택하세요",
+  "profileRangeError": "{min}~{max} 사이의 숫자를 입력하세요",
+  "profileWholeRangeError": "{min}~{max} 사이의 정수를 입력하세요",
+  "profileOptional": "선택 사항, 여러 개 가능",
+  "profileSaveError": "프로필을 저장하지 못했어요. 다시 시도하세요.",
+  "welcomeEnglish": "English",
+  "welcomeKorean": "한국어",
+  "rankingsOutside": "필터 대상이 아니에요",
+  "rankingsEmpty": "조건에 맞는 기록이 없어요",
+  "rankingsKm": "{value} km",
+  "@rankingsKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingsDays": "{days}일",
+  "@rankingsDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "logEditTitle": "운동 수정",
+  "logDefaultName": "운동",
+  "logPushDay": "푸시 데이",
+  "logPullDay": "풀 데이",
+  "logLegDay": "하체 데이",
+  "logCardioDay": "유산소 데이",
+  "logNoMuscles": "운동을 추가하면 근육이 표시돼요",
+  "logRemoveSet": "세트 삭제",
+  "logMoveUp": "위로 이동",
+  "logMoveDown": "아래로 이동",
+  "logRemoveExercise": "운동 삭제",
+  "logSearch": "운동 검색",
+  "logNoMatches": "일치하는 운동이 없어요",
+  "logCategoryPush": "밀기",
+  "logCategoryPull": "당기기",
+  "logCategoryLegs": "하체",
+  "logSeconds": "초",
+  "logTime": "시간",
+  "logHours": "시",
+  "logMinutes": "분",
+  "logSecondsShort": "초",
+  "logHasInput": "입력 있음",
+  "logErrorWeight": "0~{max} kg 사이의 무게를 입력하세요",
+  "logErrorReps": "반복 수는 1~{max} 사이의 정수로 입력하세요",
+  "logErrorSeconds": "초는 1~{max} 사이의 정수로 입력하세요 ({hours}시간)",
+  "logErrorDistance": "0보다 크고 {max} km 이하인 거리를 입력하세요",
+  "logErrorTime": "시간을 입력하세요 (분:초, 최대 {hours}시간)",
+  "logErrorDuration": "0보다 크고 {hours}시간 이하로 입력하세요 (분과 초는 59까지)",
+  "logErrorEmptyExercise": "세트를 입력하거나 이 운동을 삭제하세요",
+  "logNothingToSave": "저장할 내용이 없어요. 운동이나 러닝을 입력하세요.",
+  "logSaveFailed": "운동을 저장하지 못했어요. 다시 시도하세요.",
+  "logDiscardTitle": "변경 내용을 버릴까요?",
+  "logDiscardBody": "수정한 내용이 저장되지 않아요.",
+  "logKeepEditing": "계속 수정",
+  "logDiscard": "버리기",
+  "historyTitle": "지난 운동",
+  "historyWeekOf": "{date} 주",
+  "historyEmpty": "저장한 운동이 여기에 표시돼요.",
+  "historyNotFound": "삭제되었거나 없는 운동이에요.",
+  "historyEdit": "수정",
+  "historyDelete": "삭제",
+  "historyDeleteTitle": "이 운동을 삭제할까요?",
+  "historyDeleteBody": "기록, 메달, 스탯이 다시 계산돼요.",
+  "historyCancel": "취소",
+  "summaryDone": "완료",
+  "summaryEmpty": "방금 저장한 운동이 없어요.",
+  "summaryNoMedals": "메달 변동 없음",
+  "summaryNoPrs": "새 기록 없음",
+  "summaryEstimate": "추정",
+  "summaryNewDivision": "새 디비전: {division}",
+  "summaryDivisionChange": "디비전: {division}",
+  "medalReasonStreak": "7일 연속 운동",
+  "characterItemNeonShirt": "네온 셔츠",
+  "characterItemVioletShorts": "바이올렛 반바지",
+  "characterItemNeonShoes": "네온 러닝화",
+  "characterItemSunsetBackground": "노을 배경",
+  "characterItemNeonFrame": "네온 프레임",
+  "characterItemGoldFrame": "골드 프레임",
+  "characterEmpty": "비어 있음",
+  "characterUnequip": "해제",
+  "characterSlotNothing": "이 부위에는 아직 보유한 아이템이 없어요.",
+  "characterGoShop": "상점 가기",
+  "characterBuy": "구매",
+  "characterBuyTitle": "아이템을 구매할까요?",
+  "characterBuyBody": "{item} 가격은 메달 {price}개예요.",
+  "characterNeedMore": "메달 {count}개 더 필요",
+  "characterShopSoldOut": "모든 아이템을 보유하고 있어요.",
+  "medalReasonThreeWorkouts": "주 3회 운동",
+  "medalReasonAllMuscles": "주간 주요 근육 모두 운동",
+  "medalReasonFiveKm": "주간 러닝 5 km",
+  "medalReasonCorrection": "정정: {reason}",
+  "medalHistoryEmpty": "아직 메달이 없어요. 운동을 기록하고 첫 메달을 받아보세요.",
+  "aiCoachNoWorkouts": "이번 주에 기록한 운동이 아직 없어요.",
+  "aiCoachNothingMissed": "이번 주에 모든 부위를 운동했어요.",
+  "focusTitleLeg": "하체 데이",
+  "focusTitlePull": "당기기 데이",
+  "focusTitlePush": "밀기 데이",
+  "focusTitleCardio": "유산소 데이",
+  "focusTitleLowerBody": "하체 데이",
+  "focusTitleBalanced": "균형 잡힌 한 주",
+  "focusBodyLeg": "이번 주에 하체 운동이 부족해요.\n스쿼트, 레그 프레스, 데드리프트, 카프 레이즈를 추천합니다.",
+  "focusBodyPull": "이번 주에 등 운동이 부족해요.\n풀업, 데드리프트, 로우, 바이셉 컬을 추천합니다.",
+  "focusBodyPush": "이번 주에 가슴 운동이 부족해요.\n벤치프레스, 숄더 프레스, 푸시다운을 추천합니다.",
+  "focusBodyCardio": "이번 주에 유산소 운동이 없어요.\n20~30분 가벼운 러닝을 추천합니다.",
+  "focusBodyLowerBody": "이번 주에는 상체만 운동했어요.\n스쿼트, 루마니안 데드리프트, 레그 프레스, 카프 레이즈를 추천합니다.",
+  "focusBodyBalanced": "고르게 운동하고 있어요.\n운동량을 계속 늘려가세요.",
+  "settingsEditProfile": "프로필 수정",
+  "settingsReset": "모든 데이터 초기화",
+  "settingsResetTitle": "모든 데이터를 초기화할까요?",
+  "settingsResetBody": "이 기기의 프로필, 운동, 기록, 메달, 아이템이 모두 삭제돼요. 되돌릴 수 없어요.",
+  "settingsResetConfirm": "모두 삭제",
+  "settingsVersion": "버전 {version}",
+  "homeYesterday": "어제",
+  "statPointsNeeded": "{division}까지 {stat} +{points}점이 필요해요",
+  "statsChartEmpty": "아직 기록이 없어요. 운동을 저장하면 그래프가 시작됩니다.",
+  "recordsPrevious": "이전 기록: {value}",
+  "recordsEstimated": "추정",
+  "rankingsSampleNote": "실제 사용자가 아닌 예시 선수들입니다.",
+  "logErrorPace": "페이스는 {pace} /km보다 빠를 수 없어요. 거리와 시간을 확인하세요.",
+  "actionFailed": "처리하지 못했어요. 다시 시도해 주세요.",
+  "loadFailed": "데이터를 불러오지 못했어요. 앱을 다시 시작해 주세요."
 }

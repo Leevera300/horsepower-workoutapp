@@ -1,0 +1,81 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/features/home/home_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../screen_harness.dart';
+
+Future<void> _open(WidgetTester tester, String title) async {
+  final f = find.text(title);
+  await tester.scrollUntilVisible(
+    f,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  for (final (lang, scale, width) in layouts) {
+    testWidgets('new user fits $lang x$scale w$width', (tester) async {
+      await pumpScreen(
+        tester,
+        const HomeScreen(),
+        lang: lang,
+        scale: scale,
+        width: width,
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        textWith(lang == 'en' ? 'No workouts yet' : '아직 운동 기록이'),
+        findsOneWidget,
+      );
+      await scrollThrough(tester);
+    });
+  }
+
+  testWidgets('new user: zeros and a button to the Log tab', (tester) async {
+    await pumpScreen(tester, const HomeScreen());
+    expect(textWith('0/7'), findsOneWidget);
+    expect(find.text('Leg Day'), findsOneWidget);
+    expect(find.text('Trained (0)'), findsOneWidget);
+    expect(find.text('Missed (11)'), findsOneWidget);
+    final button = find.byKey(const Key('homeLogWorkout'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('AT /log'), findsOneWidget);
+  });
+
+  testWidgets('shows the saved workouts and follows changes', (tester) async {
+    final app = await pumpScreen(
+      tester,
+      const HomeScreen(),
+      workouts: [liftWorkout('bench_press', 100, daysAgo: 1)],
+    );
+    expect(textWith('1/7'), findsOneWidget);
+    expect(find.text('Day 1'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('1,500 kg'), findsOneWidget);
+    expect(find.text('Trained (3)'), findsOneWidget);
+    expect(find.text('Lower Body Day'), findsOneWidget);
+
+    await WorkoutRepository(app.db).save(liftWorkout('squat', 120));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('1,800 kg'), findsOneWidget);
+    await _open(tester, 'Recent workout');
+    expect(find.text('AT /workout/squat-0'), findsOneWidget);
+  });
+
+  testWidgets('an older workout shows its date', (tester) async {
+    await pumpScreen(
+      tester,
+      const HomeScreen(),
+      workouts: [liftWorkout('squat', 100, daysAgo: 9)],
+    );
+    expect(find.text('Nov 24'), findsOneWidget);
+    expect(textWith('0/7'), findsOneWidget);
+  });
+}

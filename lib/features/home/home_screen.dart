@@ -3,11 +3,19 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/shop_service.dart';
+import 'package:horsepower/domain/calendar.dart';
+import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
-import 'package:horsepower/features/home/sample_home_data.dart';
+import 'package:horsepower/domain/suggestion.dart';
+import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/asset_slot.dart';
+import 'package:horsepower/shared/character_stage.dart';
+import 'package:horsepower/shared/data_gate.dart';
 import 'package:horsepower/shared/division_badge.dart';
+import 'package:horsepower/shared/focus_text.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_frame.dart';
@@ -15,6 +23,7 @@ import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Large text or narrow screens rearrange the denser sections.
@@ -52,68 +61,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ColoredBox(
       key: const Key('home'),
       color: AppColors.bg,
-      child: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(_hPad, AppSpacing.sm, _hPad, _gap),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Header(medals: data.medals),
-              const SizedBox(height: _gap),
-              _Hero(
-                data: data,
-                onInfo: () => Scrollable.ensureVisible(
-                  _divisionKey.currentContext!,
-                  duration: const Duration(milliseconds: 300),
-                ),
-              ),
-              const SizedBox(height: _gap),
-              _WeekRow(done: data.daysDone),
-              const SizedBox(height: _gap),
-              _StatsPanel(data: data),
-              const SizedBox(height: _gap),
-              if (stack) ...[
-                _RecentPanel(data: data),
+      child: DataGate(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              _hPad,
+              AppSpacing.sm,
+              _hPad,
+              _gap,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(medals: data.medals),
                 const SizedBox(height: _gap),
-                _MusclePanel(data: data),
-              ] else
-                // IntrinsicHeight rejects LayoutBuilder, so measure out here.
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final panelW = (box.maxWidth - _gap) * 2 / 5;
-                    final textW =
-                        panelW -
-                        2 * AppSpacing.md -
-                        AssetSlotName.dumbbell.width -
-                        AppSpacing.sm;
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: _RecentPanel(
-                              data: data,
-                              expand: true,
-                              stacked: textW < _recentTextMinWidth,
-                            ),
-                          ),
-                          const SizedBox(width: _gap),
-                          Expanded(flex: 3, child: _MusclePanel(data: data)),
-                        ],
-                      ),
-                    );
-                  },
+                _Hero(
+                  data: data,
+                  equipped: ref.watch(wardrobeProvider).equipped,
+                  onInfo: () => Scrollable.ensureVisible(
+                    _divisionKey.currentContext!,
+                    duration: const Duration(milliseconds: 300),
+                  ),
                 ),
-              const SizedBox(height: _gap),
-              const _FocusPanel(),
-              const SizedBox(height: _gap),
-              KeyedSubtree(
-                key: _divisionKey,
-                child: const _DivisionPanel(key: Key('divisionPanel')),
-              ),
-            ],
+                const SizedBox(height: _gap),
+                _WeekRow(done: data.daysDone),
+                const SizedBox(height: _gap),
+                _StatsPanel(data: data),
+                const SizedBox(height: _gap),
+                if (stack) ...[
+                  _RecentPanel(data: data),
+                  const SizedBox(height: _gap),
+                  _MusclePanel(data: data),
+                ] else
+                  // IntrinsicHeight rejects LayoutBuilder, so measure out here.
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final panelW = (box.maxWidth - _gap) * 2 / 5;
+                      final textW =
+                          panelW -
+                          2 * AppSpacing.md -
+                          AssetSlotName.dumbbell.width -
+                          AppSpacing.sm;
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: _RecentPanel(
+                                data: data,
+                                expand: true,
+                                stacked: textW < _recentTextMinWidth,
+                              ),
+                            ),
+                            const SizedBox(width: _gap),
+                            Expanded(flex: 3, child: _MusclePanel(data: data)),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                const SizedBox(height: _gap),
+                _FocusPanel(focus: suggestFocus(data.trained.toSet()).focus),
+                const SizedBox(height: _gap),
+                KeyedSubtree(
+                  key: _divisionKey,
+                  child: const _DivisionPanel(key: Key('divisionPanel')),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -191,7 +208,13 @@ class _Header extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.data, required this.onInfo});
+  const _Hero({
+    required this.data,
+    required this.equipped,
+    required this.onInfo,
+  });
+
+  final Map<CharacterSlot, CharacterItem> equipped;
 
   final HomeData data;
   final VoidCallback onInfo;
@@ -207,22 +230,16 @@ class _Hero extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
+        CharacterStage(
+          equipped,
+          key: const Key('homeStage'),
           width: width,
           height: 210,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.control),
-                child: AssetSlot(AssetSlotName.heroBackground, width: width),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AssetSlot(AssetSlotName.character, width: width * 0.8),
-              ),
-            ],
-          ),
+          characterHeight: width * 0.8 * 1.5,
+          feet: 8,
+          badgeSize: 32,
+          // The mockup's hero has no outline of its own.
+          alwaysFramed: false,
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
@@ -517,7 +534,7 @@ class _StatsPanel extends StatelessWidget {
 // Min text column (pt) beside the thumbnail: 375 pt phones get 52, 390 get 58.
 const _recentTextMinWidth = 55.0;
 
-class _RecentPanel extends StatelessWidget {
+class _RecentPanel extends ConsumerWidget {
   const _RecentPanel({
     required this.data,
     this.expand = false,
@@ -531,69 +548,106 @@ class _RecentPanel extends StatelessWidget {
   final bool stacked;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final ko = Localizations.localeOf(context).languageCode == 'ko';
-    final name = ko ? data.recentWorkoutName.ko : data.recentWorkoutName.en;
+    String k(String s) => ko ? keepAll(s) : s;
+    final id = data.recentWorkoutId;
+    final muted = t.labelMedium?.copyWith(color: AppColors.textMuted);
+    void open() =>
+        id == null ? context.go('/log') : context.push('/workout/$id');
+
+    Widget content() {
+      if (id == null) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(k(l.noWorkoutsYet), style: t.bodyMedium),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton(
+              key: const Key('homeLogWorkout'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              ),
+              onPressed: () => context.go('/log'),
+              child: Text(k(l.logWorkout), textAlign: TextAlign.center),
+            ),
+          ],
+        );
+      }
+      final typed = ko ? data.recentWorkoutName.ko : data.recentWorkoutName.en;
+      // The name is optional in the log.
+      final name = typed.trim().isNotEmpty
+          ? typed
+          : data.recentVolumeKg > 0 || data.recentDistanceKm == 0
+          ? l.strengthWorkout
+          : l.runningWorkout;
+      final date = data.recentWorkoutDate;
+      final today = ref.watch(todayProvider);
+      final amount = data.recentVolumeKg > 0
+          ? l.kgValue((data.recentVolumeKg * 10).round() / 10)
+          : data.recentDistanceKm > 0
+          ? formatKm(l, data.recentDistanceKm)
+          : null;
+      return Flex(
+        direction: stacked ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AssetSlot(AssetSlotName.dumbbell),
+          SizedBox(
+            width: stacked ? 0 : AppSpacing.sm,
+            height: stacked ? AppSpacing.sm : 0,
+          ),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  k(name),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                Text(
+                  data.recentWorkoutMuscles
+                      .map((m) => k(muscleName(l, m)))
+                      // NBSP: no line starts with the dot.
+                      .join('\u00A0· '),
+                  style: t.bodySmall?.copyWith(color: AppColors.textMuted),
+                ),
+                if (date != null)
+                  Text(
+                    date == today
+                        ? l.today
+                        : date == addDays(today, -1)
+                        ? l.homeYesterday
+                        : MaterialLocalizations.of(context)
+                              .formatShortMonthDay(date),
+                    style: muted,
+                  ),
+                if (amount != null) Text(amount, style: muted),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Semantics(
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => context.go('/log'),
+        onTap: open,
         child: PanelCard(
           icon: Icons.assignment_outlined,
           title: l.recentWorkout,
           trailing: const Icon(Icons.chevron_right, size: 22),
           expand: expand,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Flex(
-              direction: stacked ? Axis.vertical : Axis.horizontal,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AssetSlot(AssetSlotName.dumbbell),
-                SizedBox(
-                  width: stacked ? 0 : AppSpacing.sm,
-                  height: stacked ? AppSpacing.sm : 0,
-                ),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ko ? keepAll(name) : name,
-                        maxLines: 2,
-                        style: t.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        data.recentWorkoutMuscles
-                            .map(
-                              (m) => ko
-                                  ? keepAll(muscleName(l, m))
-                                  : muscleName(l, m),
-                            )
-                            // NBSP: no line starts with the dot.
-                            .join('\u00A0· '),
-                        style: t.bodySmall?.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      Text(
-                        l.today,
-                        style: t.labelMedium?.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: Align(alignment: Alignment.centerLeft, child: content()),
         ),
       ),
     );
@@ -640,6 +694,11 @@ class _MusclePanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
+          if (ms.isEmpty)
+            Text(
+              l.noneYet,
+              style: t.bodySmall?.copyWith(color: AppColors.textMuted),
+            ),
           Wrap(
             spacing: 4,
             runSpacing: 4,
@@ -666,32 +725,42 @@ class _MusclePanel extends StatelessWidget {
       data.missed,
       ChipStatus.missed,
     );
-    return PanelCard(
-      icon: Icons.accessibility_new,
-      title: l.muscleActivity,
-      child: _bigText(context)
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                trained,
-                const SizedBox(height: AppSpacing.sm),
-                missed,
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: trained),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(child: missed),
-              ],
-            ),
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push('/muscle-map'),
+        child: PanelCard(
+          icon: Icons.accessibility_new,
+          title: l.muscleActivity,
+          trailing: const Icon(Icons.chevron_right, size: 22),
+          child: _bigText(context)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    trained,
+                    const SizedBox(height: AppSpacing.sm),
+                    missed,
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: trained),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: missed),
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }
 
 class _FocusPanel extends StatelessWidget {
-  const _FocusPanel();
+  const _FocusPanel({required this.focus});
+
+  final WorkoutFocus focus;
 
   @override
   Widget build(BuildContext context) {
@@ -699,6 +768,8 @@ class _FocusPanel extends StatelessWidget {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     String k(String s) => ko ? keepAll(s) : s;
     final t = Theme.of(context).textTheme;
+    final headline = focusTitle(l, focus);
+    final body = focusBody(l, focus);
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -714,14 +785,14 @@ class _FocusPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      k(l.focusHeadline),
+                      k(headline),
                       style: t.headlineMedium?.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(k(l.focusBody), style: t.bodySmall),
+                    Text(k(body), style: t.bodySmall),
                   ],
                 ),
               ),

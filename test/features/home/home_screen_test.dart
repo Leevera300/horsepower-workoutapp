@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/features/home/home_data.dart';
 import 'package:horsepower/features/home/home_screen.dart';
-import 'package:horsepower/features/home/sample_home_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'home_fixture.dart';
 
 Future<GoRouter> _pump(
   WidgetTester tester, {
@@ -25,6 +27,7 @@ Future<GoRouter> _pump(
         builder: (_, _) => const Scaffold(body: HomeScreen()),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const Text('SETTINGS')),
+      GoRoute(path: '/muscle-map', builder: (_, _) => const Text('MAP')),
       GoRoute(
         path: '/stat/:k',
         builder: (_, s) => Text('STAT ${s.pathParameters['k']}'),
@@ -33,6 +36,7 @@ Future<GoRouter> _pump(
   );
   await tester.pumpWidget(
     ProviderScope(
+      overrides: homeFixture,
       child: MaterialApp.router(
         theme: appTheme,
         locale: Locale(lang),
@@ -108,6 +112,27 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('SETTINGS'), findsOneWidget);
+  });
+
+  testWidgets('Muscle panel is a button that opens the muscle map', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, lang: 'en', scale: 1);
+    final title = find.text('Muscles this week');
+    await tester.scrollUntilVisible(
+      title,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      tester.getSemantics(title),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.text('MAP'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('Home content comes from the data provider', (tester) async {

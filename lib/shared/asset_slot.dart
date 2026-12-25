@@ -8,7 +8,9 @@ enum AssetSlotName {
   character(112, 170), // pixel-art character, 336x510 px @3x
   heroBackground(140, 210), // gym scene behind the character, 420x630 px @3x
   dumbbell(52, 52), // recent workout thumbnail, 156x156 px @3x
-  focusIllustration(110, 72); // glowing dumbbell + body figure, 330x216 px @3x
+  focusIllustration(110, 72), // glowing dumbbell + body figure, 330x216 px @3x
+  muscleFront(150, 300), // body figure from the front, 450x900 px @3x
+  muscleBack(150, 300); // body figure from behind, 450x900 px @3x
 
   AssetSlotName(this.width, this.height);
 
@@ -22,6 +24,8 @@ enum AssetSlotName {
     heroBackground => 'assets/images/hero_background.png',
     dumbbell => 'assets/images/dumbbell.png',
     focusIllustration => 'assets/images/focus_illustration.png',
+    muscleFront => 'assets/images/muscle_front.png',
+    muscleBack => 'assets/images/muscle_back.png',
   };
 
   /// The gym scene fills its slot (cropped); the others keep their shape.
@@ -33,6 +37,8 @@ enum AssetSlotName {
     heroBackground => Icons.landscape_outlined,
     dumbbell => Icons.fitness_center,
     focusIllustration => Icons.accessibility_new,
+    muscleFront => Icons.accessibility,
+    muscleBack => Icons.man,
   };
 }
 

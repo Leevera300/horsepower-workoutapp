@@ -33,12 +33,15 @@ void main() {
       age: 30,
       heightCm: 170.5,
       weightKg: 62.5,
-      goal: 'g',
-      trainingExperience: 'e',
+      goal: TrainingGoal.weightLoss,
+      trainingExperience: TrainingExperience.advanced,
       createdAt: t,
-      equipment: const ['barbell'],
+      equipment: const [Equipment.pullUpBar],
     );
     roundTrip(full, (m) => m.toJson(), Profile.fromJson);
+    expect(full.toJson()['goal'], 'weightLoss');
+    expect(full.toJson()['trainingExperience'], 'advanced');
+    expect(full.toJson()['equipment'], ['pullUpBar']);
     roundTrip(
       full.copyWith(equipment: const []),
       (m) => m.toJson(),
@@ -52,6 +55,8 @@ void main() {
         id: 'bench_press',
         tracking: ExerciseTracking.weightReps,
         muscles: [MuscleGroup.chest, MuscleGroup.triceps],
+        secondaryMuscles: [MuscleGroup.triceps],
+        lift: StrengthLift.bench,
       ),
       (m) => m.toJson(),
       Exercise.fromJson,
@@ -79,6 +84,19 @@ void main() {
       ],
     );
     expect(w.toJson()['date'], '2026-12-02');
+    roundTrip(
+      w.copyWith(bodyweightKg: 80.5, age: 30),
+      (m) => m.toJson(),
+      Workout.fromJson,
+    );
+    final old = w.toJson()
+      ..remove('bodyweightKg')
+      ..remove('age');
+    expect(
+      Workout.fromJson(jsonDecode(jsonEncode(old)) as Map<String, dynamic>)
+          .bodyweightKg,
+      isNull,
+    );
     roundTrip(w, (m) => m.toJson(), Workout.fromJson);
     roundTrip(
       Workout(id: _id, name: 'x', date: d, createdAt: t, exercises: const []),

@@ -10,6 +10,10 @@ abstract class Exercise with _$Exercise {
     required String id,
     required ExerciseTracking tracking,
     required List<MuscleGroup> muscles,
+    // Subset of muscles; the rest are primary.
+    @Default(<MuscleGroup>[]) List<MuscleGroup> secondaryMuscles,
+    @Default(ExerciseCategory.push) ExerciseCategory category,
+    StrengthLift? lift,
   }) = _Exercise;
 
   factory Exercise.fromJson(Map<String, dynamic> json) =>

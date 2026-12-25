@@ -1,13 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
+import 'package:horsepower/features/ai_coach/ai_coach_screen.dart';
+import 'package:horsepower/features/character/character_screen.dart';
+import 'package:horsepower/features/history/history_screen.dart';
+import 'package:horsepower/features/history/workout_detail_screen.dart';
 import 'package:horsepower/features/home/home_screen.dart';
 import 'package:horsepower/features/log/log_screen.dart';
+import 'package:horsepower/features/medals/medal_history_screen.dart';
+import 'package:horsepower/features/muscle_map/muscle_map_screen.dart';
+import 'package:horsepower/features/onboarding/language_screen.dart';
+import 'package:horsepower/features/onboarding/profile_setup_screen.dart';
+import 'package:horsepower/features/onboarding/welcome_screen.dart';
+import 'package:horsepower/features/rankings/rankings_screen.dart';
+import 'package:horsepower/features/records/records_screen.dart';
+import 'package:horsepower/features/settings/edit_profile_screen.dart';
+import 'package:horsepower/features/settings/settings_screen.dart';
+import 'package:horsepower/features/stats/stat_detail_screen.dart';
+import 'package:horsepower/features/stats/stats_screen.dart';
+import 'package:horsepower/features/summary/summary_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/design_gallery.dart';
 import 'package:horsepower/shared/neon_tab_bar.dart';
-import 'package:horsepower/shared/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -23,26 +40,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/welcome',
-        builder: (_, _) => PlaceholderScreen(
-          title: (l) => l.welcomeTitle,
-          links: [((l) => l.next, '/welcome/language')],
-        ),
+        builder: (_, _) => const WelcomeScreen(),
         routes: [
           GoRoute(
             path: 'language',
-            builder: (_, _) => PlaceholderScreen(
-              title: (l) => l.language,
-              languageToggle: true,
-              links: [((l) => l.next, '/welcome/language/profile')],
-            ),
+            builder: (_, _) => const LanguageScreen(),
             routes: [
               GoRoute(
                 path: 'profile',
-                builder: (_, _) => PlaceholderScreen(
-                  title: (l) => l.profileSetup,
-                  onDone: () =>
-                      ref.read(hasProfileProvider.notifier).complete(),
-                ),
+                builder: (_, _) => const ProfileSetupScreen(),
               ),
             ],
           ),
@@ -53,71 +59,61 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           _branch('/dashboard', const HomeScreen()),
           _branch('/log', const LogScreen()),
-          _branch(
-            '/stats',
-            PlaceholderScreen(
-              title: (l) => l.statTitle('overall'),
-              links: [
-                ((l) => l.records, '/records'),
-                ((l) => l.muscleMap, '/muscle-map'),
-                ((l) => l.statTitle('endurance'), '/stat/endurance'),
-              ],
-            ),
-          ),
-          _branch('/rankings', PlaceholderScreen(title: (l) => l.rankings)),
-          _branch(
-            '/character',
-            PlaceholderScreen(
-              title: (l) => l.character,
-              links: [((l) => l.medalShop, '/medal-shop')],
-            ),
+          _branch('/stats', const StatsScreen()),
+          _branch('/rankings', const RankingsScreen()),
+          _branch('/character', const CharacterScreen()),
+        ],
+      ),
+      GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
+      GoRoute(
+        path: '/workout/:id',
+        builder: (_, state) => WorkoutDetailScreen(state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (_, state) =>
+                WorkoutEditScreen(state.pathParameters['id']!),
           ),
         ],
       ),
       GoRoute(
-        path: '/add-workout',
-        builder: (_, _) => PlaceholderScreen(
-          title: (l) => l.addWorkout,
-          links: [((l) => l.workoutSummary, '/workout-summary')],
-        ),
-      ),
-      GoRoute(
         path: '/workout-summary',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.workoutSummary),
+        builder: (_, _) => const SummaryScreen(),
       ),
       GoRoute(
         path: '/stat/:statKey',
-        builder: (_, state) => PlaceholderScreen(
-          title: (l) => l.statTitle(state.pathParameters['statKey']!),
-          links: [
-            ((l) => l.records, '/records'),
-            ((l) => l.muscleMap, '/muscle-map'),
-          ],
-        ),
+        builder: (_, state) =>
+            StatDetailScreen(statKey: state.pathParameters['statKey']!),
       ),
-      GoRoute(
-        path: '/records',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.records),
-      ),
-      GoRoute(
-        path: '/muscle-map',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.muscleMap),
-      ),
+      GoRoute(path: '/records', builder: (_, _) => const RecordsScreen()),
+      GoRoute(path: '/muscle-map', builder: (_, _) => const MuscleMapScreen()),
       GoRoute(
         path: '/medal-shop',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.medalShop),
+        redirect: (_, _) {
+          // Later: a deep link redirects while the tree is building, when
+          // providers must not change.
+          scheduleMicrotask(
+            () => ref
+                .read(characterTabProvider.notifier)
+                .select(CharacterTab.shop),
+          );
+          return '/character';
+        },
       ),
       GoRoute(
-        path: '/ai-coach',
-        builder: (_, _) => PlaceholderScreen(title: (l) => l.aiCoach),
+        path: '/medal-history',
+        builder: (_, _) => const MedalHistoryScreen(),
       ),
+      GoRoute(path: '/ai-coach', builder: (_, _) => const AiCoachScreen()),
       GoRoute(
         path: '/settings',
-        builder: (_, _) => PlaceholderScreen(
-          title: (l) => l.settings,
-          languageToggle: true,
-          links: [if (kDebugMode) ((l) => l.designGallery, '/gallery')],
-        ),
+        builder: (_, _) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'profile',
+            builder: (_, _) => const EditProfileScreen(),
+          ),
+        ],
       ),
       if (kDebugMode)
         GoRoute(path: '/gallery', builder: (_, _) => const DesignGallery()),

@@ -1,0 +1,98 @@
+import 'dart:math' as math;
+
+import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/workout.dart';
+
+// Scores are uncapped and unrounded; recalculateStats rounds at the end.
+
+/// Negative, NaN and infinite inputs count as zero.
+double _safe(num? x) => x != null && x.isFinite && x > 0 ? x.toDouble() : 0;
+
+Division getDivisionFromStat(int score) => Division.fromScore(score);
+
+/// Null at Legend.
+Division? getNextDivision(int score) => Division.fromScore(score).next;
+
+double calculateOverallStat({
+  required double strength,
+  required double cardio,
+  required double endurance,
+  required double consistency,
+  required double volume,
+  required double muscleBalance,
+}) =>
+    _safe(strength) * 0.3 +
+    _safe(cardio) * 0.2 +
+    _safe(endurance) * 0.15 +
+    _safe(consistency) * 0.15 +
+    _safe(volume) * 0.1 +
+    _safe(muscleBalance) * 0.1;
+
+double calculateStrengthStat({
+  double? benchKg,
+  double? squatKg,
+  double? deadliftKg,
+}) =>
+    (_safe(benchKg) * 0.28 + _safe(squatKg) * 0.22 + _safe(deadliftKg) * 0.2) /
+    1.2;
+
+/// Minutes per km, or 0 without both a distance and a time.
+double calculateRunningPace(double? distanceKm, int? durationSeconds) {
+  final km = _safe(distanceKm);
+  return km == 0 ? 0 : _safe(durationSeconds) / 60 / km;
+}
+
+/// Paces in minutes per km; a missing one scores 0.
+double calculateCardioStat({
+  double? milePace,
+  double? fiveKPace,
+  double? bestPace,
+}) {
+  double score(double? pace) => _safe(pace) == 0 ? 0 : 360 / _safe(pace);
+  return 0.35 * score(milePace) +
+      0.35 * score(fiveKPace) +
+      0.3 * score(bestPace);
+}
+
+double calculateEnduranceStat({
+  double weeklyKm = 0,
+  double longestRunKm = 0,
+  double totalCardioHours = 0,
+}) =>
+    1.5 * _safe(weeklyKm) +
+    2.5 * _safe(longestRunKm) +
+    0.2 * _safe(totalCardioHours);
+
+double calculateConsistencyStat({
+  int daysLast7 = 0,
+  int currentStreak = 0,
+  int workoutsLast30 = 0,
+}) => 8 * _safe(daysLast7) + _safe(currentStreak) + 1.5 * _safe(workoutsLast30);
+
+/// Weight times reps over all sets, in kg.
+double calculateWorkoutVolume(Workout workout) => [
+  for (final e in workout.exercises)
+    for (final s in e.sets) _safe(s.weightKg) * _safe(s.reps),
+].fold(0, (a, b) => a + b);
+
+double calculateVolumeStat({
+  double weeklyKg = 0,
+  double totalKg = 0,
+  int totalSets = 0,
+  int totalReps = 0,
+}) =>
+    _safe(weeklyKg) / 400 +
+    _safe(totalKg) / 50000 +
+    _safe(totalSets) / 100 +
+    _safe(totalReps) / 2000;
+
+/// Evenness of the set counts over all muscle groups (inverse Simpson index),
+/// plus a bonus for the least trained group.
+double calculateMuscleBalanceStat(Map<MuscleGroup, double> setCounts) {
+  final counts = [for (final m in MuscleGroup.values) _safe(setCounts[m])];
+  final sum = counts.fold<double>(0, (a, b) => a + b);
+  if (sum == 0) return 0;
+  final squares = counts.fold<double>(0, (a, b) => a + b * b);
+  return 100 * (sum * sum / squares) / counts.length +
+      2 * counts.reduce(math.min);
+}

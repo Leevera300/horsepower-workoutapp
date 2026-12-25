@@ -2,13 +2,13 @@ include: package:very_good_analysis/analysis_options.yaml
 
 analyzer:
   exclude:
-    - node_modules/**
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - build/**
     - lib/l10n/app_localizations*.dart
     - android/**
     - ios/**
+    - test/data/generated/**
 
 linter:
   rules:

@@ -1,0 +1,226 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:horsepower/domain/catalog.dart';
+import 'package:horsepower/domain/enums.dart';
+
+part 'database.g.dart';
+
+/// Columns of every user table; sync (#30) relies on them.
+mixin UserTable on Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('ProfileRow')
+class Profiles extends Table with UserTable {
+  @override
+  String get tableName => 'profile';
+
+  TextColumn get name => text()();
+  TextColumn get gender => textEnum<Gender>()();
+  IntColumn get age => integer()();
+  RealColumn get heightCm => real()();
+  RealColumn get weightKg => real()();
+  TextColumn get goal => textEnum<TrainingGoal>()();
+  TextColumn get trainingExperience => textEnum<TrainingExperience>()();
+
+  /// JSON list of [Equipment] names.
+  TextColumn get equipment => text()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// The exercise catalog, rewritten from code on every open.
+@DataClassName('ExerciseRow')
+class Exercises extends Table {
+  TextColumn get id => text()();
+  TextColumn get tracking => textEnum<ExerciseTracking>()();
+  TextColumn get category => textEnum<ExerciseCategory>()();
+  TextColumn get lift => textEnum<StrengthLift>().nullable()();
+
+  /// JSON lists of [MuscleGroup] names.
+  TextColumn get muscles => text()();
+  TextColumn get secondaryMuscles => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('WorkoutRow')
+@TableIndex(name: 'workouts_by_date', columns: {#date, #createdAt})
+class Workouts extends Table with UserTable {
+  TextColumn get name => text()();
+
+  /// 'yyyy-MM-dd', a calendar date and never an instant.
+  TextColumn get date => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get notes => text()();
+  RealColumn get bodyweightKg => real().nullable()();
+  IntColumn get age => integer().nullable()();
+}
+
+@DataClassName('WorkoutExerciseRow')
+@TableIndex(name: 'workout_exercises_by_workout', columns: {#workoutId})
+class WorkoutExercises extends Table with UserTable {
+  TextColumn get workoutId => text().references(Workouts, #id)();
+  TextColumn get exerciseId => text().references(Exercises, #id)();
+  IntColumn get position => integer()();
+}
+
+@DataClassName('SetRow')
+@TableIndex(name: 'sets_by_exercise', columns: {#workoutExerciseId})
+class WorkoutSets extends Table with UserTable {
+  @override
+  String get tableName => 'sets';
+
+  TextColumn get workoutExerciseId =>
+      text().references(WorkoutExercises, #id)();
+  IntColumn get position => integer()();
+  RealColumn get weightKg => real().nullable()();
+  IntColumn get reps => integer().nullable()();
+  RealColumn get distanceKm => real().nullable()();
+  IntColumn get durationSeconds => integer().nullable()();
+}
+
+@DataClassName('RecordRow')
+class PersonalRecords extends Table with UserTable {
+  TextColumn get type => textEnum<RecordType>()();
+  RealColumn get value => real()();
+  TextColumn get workoutId => text()();
+
+  /// 'yyyy-MM-dd'.
+  TextColumn get achievedOn => text()();
+  RealColumn get bodyweightKg => real()();
+  TextColumn get weightClass => textEnum<WeightClass>()();
+  TextColumn get ageGroup => textEnum<AgeGroup>()();
+  RealColumn get previousValue => real().nullable()();
+  TextColumn get setId => text().nullable()();
+  BoolColumn get isEstimate => boolean()();
+}
+
+@DataClassName('LedgerRow')
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX medal_ledger_period '
+  'ON medal_ledger (reason, period_key) WHERE period_key IS NOT NULL',
+)
+class MedalLedger extends Table with UserTable {
+  IntColumn get amount => integer()();
+  TextColumn get reason => textEnum<MedalReason>()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// JSON object.
+  TextColumn get params => text()();
+  TextColumn get periodKey => text().nullable()();
+  TextColumn get workoutId => text().nullable()();
+}
+
+@DataClassName('OwnedItemRow')
+class CharacterItems extends Table with UserTable {
+  TextColumn get itemId => text().unique()();
+}
+
+@DataClassName('EquippedRow')
+class UserCharacterSlots extends Table with UserTable {
+  @override
+  String get tableName => 'user_character';
+
+  TextColumn get slot => textEnum<CharacterSlot>().unique()();
+  TextColumn get itemId => text()();
+}
+
+@DataClassName('SnapshotRow')
+@TableIndex(name: 'stat_snapshots_by_time', columns: {#computedAt})
+class StatSnapshots extends Table with UserTable {
+  IntColumn get strength => integer()();
+  IntColumn get cardio => integer()();
+  IntColumn get endurance => integer()();
+  IntColumn get consistency => integer()();
+  IntColumn get volume => integer()();
+  IntColumn get muscleBalance => integer()();
+  IntColumn get overall => integer()();
+  DateTimeColumn get computedAt => dateTime()();
+  TextColumn get workoutId => text().nullable()();
+}
+
+@DriftDatabase(
+  tables: [
+    Profiles,
+    Exercises,
+    Workouts,
+    WorkoutExercises,
+    WorkoutSets,
+    PersonalRecords,
+    MedalLedger,
+    CharacterItems,
+    UserCharacterSlots,
+    StatSnapshots,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
+
+  static QueryExecutor _open() => driftDatabase(
+    name: 'horsepower',
+    web: DriftWebOptions(
+      sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+      driftWorker: Uri.parse('drift_worker.js'),
+    ),
+  );
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      // Seeds a new database and adds catalog entries from app updates.
+      await batch(
+        (b) => b.insertAllOnConflictUpdate(exercises, [
+          for (final e in exerciseCatalog)
+            ExerciseRow(
+              id: e.id,
+              tracking: e.tracking,
+              category: e.category,
+              lift: e.lift,
+              muscles: jsonEncode([for (final m in e.muscles) m.name]),
+              secondaryMuscles: jsonEncode([
+                for (final m in e.secondaryMuscles) m.name,
+              ]),
+            ),
+        ]),
+      );
+    },
+  );
+
+  /// Hard-deletes all user data; only the catalog stays.
+  Future<void> reset() => transaction(() async {
+    // Children before parents, for the foreign keys.
+    for (final table in <TableInfo<Table, Object?>>[
+      workoutSets,
+      workoutExercises,
+      workouts,
+      profiles,
+      personalRecords,
+      medalLedger,
+      characterItems,
+      userCharacterSlots,
+      statSnapshots,
+    ]) {
+      await delete(table).go();
+    }
+  });
+}
+
+/// Tests override this with an in-memory database.
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
