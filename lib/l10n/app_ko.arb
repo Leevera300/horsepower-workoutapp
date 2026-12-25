@@ -429,6 +429,8 @@
   "logTime": "시간",
   "logTimeHint": "분:초",
   "logRunDone": "이 러닝을 했어요",
+  "logRunNotTicked": "체크하지 않은 러닝은 저장되지 않아요. 러닝을 했다면 러닝 탭에서 체크하세요.",
+  "logSaveWithoutRunTitle": "러닝 없이 저장할까요?",
   "logHours": "시",
   "logMinutes": "분",
   "logSecondsShort": "초",

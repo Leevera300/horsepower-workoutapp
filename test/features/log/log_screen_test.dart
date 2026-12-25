@@ -594,7 +594,10 @@ void main() {
       expect(_field(tester, 'runM'), '31');
 
       // Not ticked, so not saved; the tick survives a restart.
+      expect(find.textContaining('The run is not ticked'), findsOneWidget);
+      expect(find.textContaining('set is not ticked'), findsNothing);
       await _save(tester);
+      expect(find.textContaining('The run is not ticked'), findsOneWidget);
       expect(await _stored(), hasLength(1));
       await _restart(tester);
       expect(tester.widget<CheckboxListTile>(_key('runDone')).value, isFalse);

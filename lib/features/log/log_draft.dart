@@ -283,12 +283,13 @@ class WorkoutDraft {
   }
 
   /// Filled in but not ticked: these are not saved.
-  int get unticked => [
-    if (hasRunInput && runDone == false) runDistance,
+  int get untickedSets => [
     for (final e in exercises)
       for (final s in e.sets)
         if (!s.done && !s.isEmpty) s,
   ].length;
+
+  bool get untickedRun => hasRunInput && runDone == false;
 
   /// Puts [sets] in place of what [e] has.
   void fill(ExerciseDraft e, List<WorkoutSet> sets) {

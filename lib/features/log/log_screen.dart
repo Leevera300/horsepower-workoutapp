@@ -272,6 +272,16 @@ class _FormState extends ConsumerState<_Form> {
     }
   }
 
+  /// What is filled in but would not be saved, or null.
+  String? _unticked(AppLocalizations l) {
+    final sets = _draft.untickedSets;
+    final parts = [
+      if (sets > 0) l.logUnticked(sets),
+      if (_draft.untickedRun) l.logRunNotTicked,
+    ];
+    return parts.isEmpty ? null : parts.join(' ');
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -291,10 +301,13 @@ class _FormState extends ConsumerState<_Form> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstError());
       return;
     }
-    if (_draft.unticked > 0 &&
+    final unticked = _unticked(l);
+    if (unticked != null &&
         !await _confirm(
-          l.logSaveTickedTitle,
-          l.logUnticked(_draft.unticked),
+          _draft.untickedSets > 0
+              ? l.logSaveTickedTitle
+              : l.logSaveWithoutRunTitle,
+          unticked,
           l.logSaveTicked,
         )) {
       return;
@@ -347,6 +360,12 @@ class _FormState extends ConsumerState<_Form> {
     final today = ref.watch(todayProvider);
     final date = _draft.date ?? today;
     final read = _draft.read();
+    final nothing =
+        _tried &&
+        read.exercises.isEmpty &&
+        read.errors.isEmpty &&
+        read.runDistance == null &&
+        read.runTime == null;
     final errors = _tried ? read.errors : const <Object, InputError>{};
     const gap = SizedBox(height: AppSpacing.md);
     return PopScope(
@@ -460,21 +479,21 @@ class _FormState extends ConsumerState<_Form> {
               else
                 ..._running(l, _tried ? read : null),
               gap,
-              if (_tried &&
-                  read.exercises.isEmpty &&
-                  read.errors.isEmpty &&
-                  read.runDistance == null &&
-                  read.runTime == null) ...[
+              if (nothing) ...[
                 FormError(
-                  _draft.unticked > 0 ? l.logNothingTicked : l.logNothingToSave,
+                  _draft.untickedSets > 0
+                      ? l.logNothingTicked
+                      : _draft.untickedRun
+                      ? l.logRunNotTicked
+                      : l.logNothingToSave,
                 ),
                 gap,
               ],
-              if (_draft.unticked > 0) ...[
+              // Without sets, the error above already says it.
+              if (_unticked(l) case final text?
+                  when !nothing || _draft.untickedSets > 0) ...[
                 Text(
-                  l.localeName == 'ko'
-                      ? keepAll(l.logUnticked(_draft.unticked))
-                      : l.logUnticked(_draft.unticked),
+                  l.localeName == 'ko' ? keepAll(text) : text,
                   key: const Key('logUnticked'),
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
