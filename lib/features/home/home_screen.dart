@@ -28,6 +28,8 @@ import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
+export 'package:horsepower/shared/whole_words.dart' show keepAll;
+
 /// Large text or narrow screens rearrange the denser sections.
 bool _bigText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) > 1.15;
@@ -35,13 +37,6 @@ bool _bigText(BuildContext context) =>
 /// The English mockup uses a roomier arrangement than the Korean one.
 bool _roomy(BuildContext c) =>
     _bigText(c) || Localizations.localeOf(c).languageCode != 'ko';
-
-/// Hangul wraps between syllables; joiners inside each word keep words whole.
-String keepAll(String s) => s.splitMapJoin(
-  RegExp(r'\s+'),
-  onMatch: (m) => m[0]!,
-  onNonMatch: (w) => w.characters.join('\u2060'),
-);
 
 const _hPad = 12.0;
 const _gap = 10.0;

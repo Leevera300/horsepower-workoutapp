@@ -12,7 +12,6 @@ import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/stats/formulas.dart';
 import 'package:horsepower/domain/workout.dart';
-import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/features/log/exercise_panel.dart';
 import 'package:horsepower/features/log/exercise_sheet.dart';
 import 'package:horsepower/features/log/form_fields.dart';
@@ -26,6 +25,7 @@ import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/segmented_tabs.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:horsepower/shared/units.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -788,10 +788,15 @@ class _LabeledRow extends StatelessWidget {
               Expanded(
                 child: ExcludeSemantics(
                   excluding: excludeLabel,
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: WholeWords(
+                    Text(
+                      Localizations.localeOf(context).languageCode == 'ko'
+                          ? keepAll(label)
+                          : label,
+                      semanticsLabel: label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ),

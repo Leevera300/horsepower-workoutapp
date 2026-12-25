@@ -1,6 +1,13 @@
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Hangul wraps between syllables; joiners inside each word keep words whole.
+String keepAll(String s) => s.splitMapJoin(
+  RegExp(r'\s+'),
+  onMatch: (m) => m[0]!,
+  onNonMatch: (w) => w.characters.join('\u2060'),
+);
+
 /// Shrinks a wrapping text rather than break its longest word in two. A word
 /// that would need less than [minScale] breaks after all: typed text can hold
 /// words of any length. Works inside IntrinsicHeight.

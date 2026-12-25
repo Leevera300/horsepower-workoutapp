@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/muscle_sets.dart';
-import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/features/muscle_map/body_figure.dart';
 import 'package:horsepower/features/muscle_map/muscle_map_data.dart';
 import 'package:horsepower/l10n/app_localizations.dart';

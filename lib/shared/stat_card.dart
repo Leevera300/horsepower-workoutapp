@@ -32,7 +32,10 @@ class StatCard extends StatelessWidget {
         final narrow = box.maxWidth < 140;
         Widget nameText(double size) {
           final text = Text(
-            name,
+            Localizations.localeOf(context).languageCode == 'ko'
+                ? keepAll(name)
+                : name,
+            semanticsLabel: name,
             style: theme.labelMedium?.copyWith(
               color: AppColors.text,
               fontSize: size,

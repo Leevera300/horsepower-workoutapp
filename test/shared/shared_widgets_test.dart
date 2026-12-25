@@ -170,6 +170,34 @@ void main() {
       expect(find.text('Platinum'), findsOneWidget);
     });
 
+    testWidgets('large text keeps a Korean name whole', (tester) async {
+      await _pump(
+        tester,
+        const StatCard(
+          icon: Icons.bolt,
+          name: '지구력',
+          score: 32,
+          division: Division.bronze,
+        ),
+        lang: 'ko',
+        width: 145,
+        textScale: 2,
+      );
+      final name = find.byWidgetPredicate(
+        (w) => w is Text && w.semanticsLabel == '지구력',
+      );
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(of: name, matching: find.byType(RichText)),
+      );
+      final boxes = text.getBoxesForSelection(
+        TextSelection(
+          baseOffset: 0,
+          extentOffset: text.text.toPlainText().length,
+        ),
+      );
+      expect({for (final b in boxes) b.top}, hasLength(1));
+    });
+
     testWidgets('large text shrinks a long word instead of splitting it', (
       tester,
     ) async {
