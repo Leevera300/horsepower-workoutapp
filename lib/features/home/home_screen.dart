@@ -24,8 +24,11 @@ import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:horsepower/shared/whole_words.dart' show keepAll;
 
 /// Large text or narrow screens rearrange the denser sections.
 bool _bigText(BuildContext context) =>
@@ -34,13 +37,6 @@ bool _bigText(BuildContext context) =>
 /// The English mockup uses a roomier arrangement than the Korean one.
 bool _roomy(BuildContext c) =>
     _bigText(c) || Localizations.localeOf(c).languageCode != 'ko';
-
-/// Hangul wraps between syllables; joiners inside each word keep words whole.
-String keepAll(String s) => s.splitMapJoin(
-  RegExp(r'\s+'),
-  onMatch: (m) => m[0]!,
-  onNonMatch: (w) => w.characters.join('\u2060'),
-);
 
 const _hPad = 12.0;
 const _gap = 10.0;
@@ -229,6 +225,8 @@ class _Hero extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final width = MediaQuery.sizeOf(context).width * 0.36;
+    // Taller on a tablet, where the head would not fit.
+    final height = (width * 1.2 + 24).clamp(210.0, 320.0);
     final div = data.division;
     final color = AppColors.division(div);
     final next = data.nextDivision;
@@ -239,8 +237,8 @@ class _Hero extends StatelessWidget {
           equipped,
           key: const Key('homeStage'),
           width: width,
-          height: 210,
-          characterHeight: width * 0.8 * 1.5,
+          height: height,
+          characterHeight: math.min(width * 1.2, height - 24),
           feet: 8,
           badgeSize: 32,
           // The mockup's hero has no outline of its own.
@@ -614,11 +612,14 @@ class _RecentPanel extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  k(name),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                WholeWords(
+                  minScale: 0.6,
+                  Text(
+                    k(name),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  ),
                 ),
                 Text(
                   data.recentWorkoutMuscles
@@ -629,12 +630,12 @@ class _RecentPanel extends ConsumerWidget {
                 ),
                 if (date != null)
                   Text(
-                    date == today
+                    // Tomorrow's is today's too, after flying west.
+                    !date.isBefore(today)
                         ? l.today
                         : date == addDays(today, -1)
                         ? l.homeYesterday
-                        : MaterialLocalizations.of(context)
-                              .formatShortMonthDay(date),
+                        : formatShortDay(context, date, thisYear: today.year),
                     style: muted,
                   ),
                 if (amount != null) Text(amount, style: muted),

@@ -32,6 +32,14 @@ DateTime refreshToday(WidgetRef ref) {
   return ref.read(todayProvider);
 }
 
+/// The day the stats count from; see [trainingDay].
+final trainingDayProvider = Provider<DateTime>(
+  (ref) => trainingDay(
+    ref.watch(workoutsProvider).value ?? const [],
+    ref.watch(todayProvider),
+  ),
+);
+
 /// Every record improvement in the history, oldest first.
 final recordEventsProvider = Provider<List<PersonalRecord>>((ref) {
   final profile = ref.watch(profileProvider).value;
@@ -51,7 +59,7 @@ final statsProvider = Provider<UserStats>(
   (ref) => recalculateStats(
     ref.watch(workoutsProvider).value ?? const [],
     ref.watch(recordEventsProvider),
-    ref.watch(todayProvider),
+    ref.watch(trainingDayProvider),
     'live',
     ref.watch(clockProvider)(),
   ),
@@ -85,7 +93,7 @@ final suggestionProvider = Provider<Suggestion>((ref) {
 /// Muscle groups trained in this calendar week.
 final trainedThisWeekProvider = Provider<Set<MuscleGroup>>(
   (ref) => detectMuscles(
-    workoutsInWeek(
+    trainedInWeek(
       ref.watch(workoutsProvider).value ?? const [],
       ref.watch(todayProvider),
     ).expand((w) => w.exercises),

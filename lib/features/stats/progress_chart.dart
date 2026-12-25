@@ -9,6 +9,7 @@ import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/features/stats/stat_keys.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The last snapshot of each local day, oldest day first. [snapshots] are
@@ -68,8 +69,10 @@ class ProgressChart extends ConsumerWidget {
     final top = spots.fold<double>(0, (m, s) => math.max(m, s.y));
     final step = math.max(5, (top / 80).ceil() * 20).toDouble();
     final maxY = (top / step).floor() * step + step;
+    // Both ends carry the year once they are in different ones.
+    final sameYear = days.first.day.year == days.last.day.year;
     String date(DateTime d) =>
-        MaterialLocalizations.of(context).formatShortMonthDay(d);
+        formatShortDay(context, d, thisYear: sameYear ? d.year : 0);
     final single = spots.length == 1;
     const none = AxisTitles();
     return PanelCard(
@@ -132,14 +135,17 @@ class ProgressChart extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             Padding(
               padding: const EdgeInsets.only(left: 36),
-              child: Row(
-                mainAxisAlignment: single
-                    ? MainAxisAlignment.center
-                    : MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(date(days.first.day), style: muted),
-                  if (!single) Text(date(days.last.day), style: muted),
-                ],
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: single
+                      ? WrapAlignment.center
+                      : WrapAlignment.spaceBetween,
+                  children: [
+                    Text(date(days.first.day), style: muted),
+                    if (!single) Text(date(days.last.day), style: muted),
+                  ],
+                ),
               ),
             ),
           ],

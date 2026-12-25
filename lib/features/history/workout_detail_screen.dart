@@ -101,21 +101,15 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
                   ..._sections(context, l, workout),
-                  // A run alone has no sets to repeat.
-                  if (workout.exercises.any((e) => e.exerciseId != 'running'))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: NeonButton(
-                        icon: Icons.replay,
-                        label: l.historyRepeat,
-                        onPressed: () {
-                          ref
-                              .read(plannedWorkoutProvider.notifier)
-                              .plan(workout);
-                          context.go('/log');
-                        },
-                      ),
-                    ),
+                  NeonButton(
+                    icon: Icons.replay,
+                    label: l.historyRepeat,
+                    onPressed: () {
+                      ref.read(plannedWorkoutProvider.notifier).plan(workout);
+                      context.go('/log');
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   NeonOutlinedButton(
                     icon: Icons.edit_outlined,
                     label: l.historyEdit,
@@ -156,7 +150,7 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
       ),
       gap,
       if (volume > 0) _Fact(l.totalVolume, formatVolume(l, volume)),
-      if (run.km > 0) _Fact(l.distance, formatKm(l, run.km, decimals: 2)),
+      if (run.km > 0) _Fact(l.distance, formatKm(l, run.km)),
       if (run.seconds > 0) _Fact(l.duration, formatDuration(run.seconds)),
       if (run.km > 0 && run.seconds > 0)
         _Fact(l.averagePace, formatPace(l, run.km, run.seconds)),

@@ -6,6 +6,27 @@ import 'package:horsepower/domain/workout.dart';
 DateTime addDays(DateTime date, int days) =>
     DateTime.utc(date.year, date.month, date.day + days);
 
+/// The day the stats count from: [today], or tomorrow when a workout has that
+/// date. That happens after flying west over midnight, and the workout has to
+/// keep counting.
+DateTime trainingDay(Iterable<Workout> workouts, DateTime today) {
+  final tomorrow = addDays(today, 1);
+  return workouts.any((w) => w.date == tomorrow) ? tomorrow : today;
+}
+
+/// The workouts of [day]'s week, and one dated the day after; see
+/// [trainingDay].
+Iterable<Workout> trainedInWeek(Iterable<Workout> workouts, DateTime day) => {
+  ...workoutsInWeek(workouts, day),
+  ...workouts.where((w) => w.date == addDays(day, 1)),
+};
+
+/// The same for [day]'s month.
+Iterable<Workout> trainedInMonth(Iterable<Workout> workouts, DateTime day) => {
+  ...workoutsInMonth(workouts, day),
+  ...workouts.where((w) => w.date == addDays(day, 1)),
+};
+
 /// The Monday of [date]'s week.
 DateTime weekStart(DateTime date) => addDays(date, 1 - date.weekday);
 

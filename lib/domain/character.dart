@@ -10,6 +10,10 @@ abstract class CharacterItem with _$CharacterItem {
     required String id,
     required CharacterSlot slot,
     required int price,
+
+    /// Another item's picture, drawn in [color].
+    String? colorOf,
+    ItemColor? color,
   }) = _CharacterItem;
 
   factory CharacterItem.fromJson(Map<String, dynamic> json) =>

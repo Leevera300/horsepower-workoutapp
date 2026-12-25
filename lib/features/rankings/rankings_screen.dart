@@ -11,6 +11,7 @@ import 'package:horsepower/shared/neon_chip.dart';
 import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:horsepower/shared/record_format.dart';
+import 'package:horsepower/shared/units.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -96,6 +97,8 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
       gender: _gender,
       weightClass: _weight,
       ageGroup: _age,
+      kg: l.units.kg,
+      km: l.units.km,
     );
     final myValue = me.values[category];
     const gap = SizedBox(height: AppSpacing.md);

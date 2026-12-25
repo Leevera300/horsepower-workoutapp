@@ -7,6 +7,18 @@ import 'package:material_ui/material_ui.dart';
 
 String _two(int n) => '$n'.padLeft(2, '0');
 
+/// "Dec 24", or "Dec 24, 2025" outside [thisYear].
+String formatShortDay(
+  BuildContext context,
+  DateTime date, {
+  required int thisYear,
+}) {
+  final m = MaterialLocalizations.of(context);
+  return date.year == thisYear
+      ? m.formatShortMonthDay(date)
+      : m.formatShortDate(date);
+}
+
 /// M:SS, or H:MM:SS from one hour.
 String formatDuration(int seconds) {
   final h = seconds ~/ 3600;
@@ -14,9 +26,16 @@ String formatDuration(int seconds) {
   return h > 0 ? '$h:${_two(seconds ~/ 60 % 60)}:$ms' : '${seconds ~/ 60}:$ms';
 }
 
-/// Seconds from "30" (minutes), "30:00" or "1:00:00"; null when invalid.
+/// Seconds from "30" (minutes), "30:00", "1:00:00", or four to six digits
+/// typed without the colons ("2530" is 25:30); null when invalid.
 int? parseDuration(String text) {
-  final parts = text.trim().split(':');
+  final digits = RegExp(r'^(\d{0,2}?)(\d\d)(\d\d)$').firstMatch(text.trim());
+  final parts = digits == null
+      ? text.trim().split(':')
+      : [
+          for (final g in digits.groups([1, 2, 3]))
+            if (g!.isNotEmpty) g,
+        ];
   if (parts.length > 3) return null;
   final n = [for (final p in parts) int.tryParse(p)];
   if (n.any((v) => v == null || v < 0)) return null;
@@ -39,15 +58,10 @@ String inputNumber(double v) => _plainNumber((v * 100).round() / 100);
 
 String _plainNumber(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
 
-/// "5 km", "6.2 km": the one way distances are shown. The workout detail
-/// allows two [decimals].
-String formatKm(AppLocalizations l, double km, {int decimals = 1}) =>
-    l.rankingsKm(
-      NumberFormat(
-        '#,##0.${'#' * decimals}',
-        l.localeName,
-      ).format(km / l.units.km),
-    );
+/// "5 km", "6.25 km": the one way distances are shown.
+String formatKm(AppLocalizations l, double km) => l.rankingsKm(
+  NumberFormat('#,##0.##', l.localeName).format(km / l.units.km),
+);
 
 /// "80 kg", "82.5 kg" or "176.4 lb": the one way weights are shown.
 String formatKg(AppLocalizations l, double kg) => l.kgValue(
@@ -70,7 +84,7 @@ String formatSet(AppLocalizations l, String exerciseId, WorkoutSet s) {
     else if (s.weightKg != null)
       formatKg(l, weight),
     if (s.reps != null) '× ${s.reps}',
-    if (s.distanceKm != null) formatKm(l, s.distanceKm!, decimals: 2),
+    if (s.distanceKm != null) formatKm(l, s.distanceKm!),
     if (s.durationSeconds != null) formatDuration(s.durationSeconds!),
   ].join(' ');
 }

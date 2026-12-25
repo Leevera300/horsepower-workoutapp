@@ -138,16 +138,10 @@ class WorkoutDraft {
     if (w == null) return;
     name.text = w.name;
     notes.text = w.notes;
-    var km = 0.0;
-    var seconds = 0;
     for (final e in w.exercises) {
       if (e.exerciseId == 'running') {
         _runId ??= e.id;
         _runSetId ??= e.sets.firstOrNull?.id;
-        for (final s in e.sets) {
-          km += s.distanceKm ?? 0;
-          seconds += s.durationSeconds ?? 0;
-        }
       } else {
         exercises.add(
           ExerciseDraft(
@@ -158,19 +152,11 @@ class WorkoutDraft {
         );
       }
     }
-    if (km > 0) {
-      runDistance.text = inputNumber(km / units.km);
-      _exactRunKm = (runDistance.text, km);
-    }
-    if (seconds >= 3600) runHours.text = '${seconds ~/ 3600}';
-    if (seconds > 0) {
-      runMinutes.text = '${seconds ~/ 60 % 60}';
-      runSeconds.text = '${seconds % 60}';
-    }
+    _fillRun(w);
   }
 
   /// A new workout planned after [w]: its exercises, with nothing ticked yet.
-  /// Runs are left out, since a run has no sets to tick.
+  /// A run without a distance is left out, since the form needs one.
   factory WorkoutDraft.planned(Workout w, Units units) {
     final draft = WorkoutDraft(null, units)..name.text = w.name;
     for (final e in w.exercises) {
@@ -184,6 +170,11 @@ class WorkoutDraft {
           ],
         ),
       );
+    }
+    if (runTotals(w).km > 0) {
+      draft
+        .._fillRun(w)
+        ..runDone = false;
     }
     return draft;
   }
@@ -208,6 +199,7 @@ class WorkoutDraft {
       for (final (i, text) in (map['run'] as List).cast<String>().indexed) {
         draft._runFields[i].text = text;
       }
+      draft.runDone = map['runDone'] as bool?;
       for (final e in (map['exercises'] as List).cast<Map<String, dynamic>>()) {
         draft.exercises.add(
           ExerciseDraft(
@@ -226,6 +218,19 @@ class WorkoutDraft {
     }
   }
 
+  void _fillRun(Workout w) {
+    final (:km, :seconds) = runTotals(w);
+    if (km > 0) {
+      runDistance.text = inputNumber(km / units.km);
+      _exactRunKm = (runDistance.text, km);
+    }
+    if (seconds >= 3600) runHours.text = '${seconds ~/ 3600}';
+    if (seconds > 0) {
+      runMinutes.text = '${seconds ~/ 60 % 60}';
+      runSeconds.text = '${seconds % 60}';
+    }
+  }
+
   String toJson(DateTime today) {
     const converter = DateOnlyConverter();
     final chosen = date;
@@ -236,6 +241,7 @@ class WorkoutDraft {
       'name': name.text,
       'notes': notes.text,
       'run': [for (final c in _runFields) c.text],
+      'runDone': runDone,
       'exercises': [
         for (final e in exercises)
           {
@@ -273,11 +279,13 @@ class WorkoutDraft {
   }
 
   /// Filled in but not ticked: these are not saved.
-  int get unticked => [
+  int get untickedSets => [
     for (final e in exercises)
       for (final s in e.sets)
         if (!s.done && !s.isEmpty) s,
   ].length;
+
+  bool get untickedRun => hasRunInput && runDone == false;
 
   /// Puts [sets] in place of what [e] has.
   void fill(ExerciseDraft e, List<WorkoutSet> sets) {
@@ -296,6 +304,10 @@ class WorkoutDraft {
   final runMinutes = TextEditingController();
   final runSeconds = TextEditingController();
   final exercises = <ExerciseDraft>[];
+
+  /// Whether a planned run is ticked; unticked, it is not saved. Null for a run
+  /// that was not planned, which needs no tick.
+  bool? runDone;
 
   /// Null means today.
   DateTime? date;
@@ -320,6 +332,7 @@ class WorkoutDraft {
     notes.text,
     date,
     for (final c in _runFields) c.text,
+    runDone,
     for (final e in exercises) ...[
       e.exerciseId,
       for (final s in e.sets) s.signature,
@@ -380,7 +393,7 @@ class WorkoutDraft {
     }
     InputError? distanceError;
     InputError? timeError;
-    if (hasRunInput) {
+    if (hasRunInput && runDone != false) {
       var km = runKm;
       var seconds = runDuration;
       if (km != null && km > maxDistanceKm) km = null;

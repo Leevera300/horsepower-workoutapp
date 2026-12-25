@@ -577,6 +577,10 @@
   "logCategoryLegs": "Legs",
   "logSeconds": "Seconds",
   "logTime": "Time",
+  "logTimeHint": "mm:ss",
+  "logRunDone": "I did this run",
+  "logRunNotTicked": "The run is not ticked and won't be saved. Tick it in Running if you did it.",
+  "logSaveWithoutRunTitle": "Save without the run?",
   "logHours": "h",
   "logMinutes": "min",
   "logSecondsShort": "s",
@@ -642,6 +646,19 @@
   "characterUnequip": "Unequip",
   "characterSlotNothing": "You own nothing for this slot yet.",
   "characterGoShop": "Go to Shop",
+  "characterColorsHint": "Some clothes come in more colors. Own one to see its colors here.",
+  "itemInColor": "{color} {item}",
+  "@itemInColor": {
+    "placeholders": {
+      "color": { "type": "String" },
+      "item": { "type": "String" }
+    }
+  },
+  "itemColorCrimson": "Crimson",
+  "itemColorOcean": "Ocean",
+  "itemColorEmerald": "Emerald",
+  "itemColorRose": "Rose",
+  "itemColorGold": "Gold",
   "characterBuy": "Buy",
   "characterBuyTitle": "Buy this item?",
   "characterBuyBody": "{item} costs {price} medals.",
