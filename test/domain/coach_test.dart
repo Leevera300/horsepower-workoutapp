@@ -507,6 +507,12 @@ void main() {
       expect(can(0, injuries: null), isFalse);
     });
 
+    test('a date from a wrong clock does not block', () {
+      expect(can(0), isFalse);
+      expect(can(-1), isFalse);
+      expect(can(-2), isTrue);
+    });
+
     test('answers that left no plan can be corrected', () {
       expect(can(0, failed: true), isTrue);
       expect(can(0, failed: true, days: 5), isFalse);

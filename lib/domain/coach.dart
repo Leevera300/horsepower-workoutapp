@@ -486,6 +486,17 @@ const proPlanEvery = 1;
 DateTime nextPlanOn(DateTime last, {required bool pro}) =>
     addDays(last, pro ? proPlanEvery : freePlanEvery);
 
+/// Whether the wait after a plan made on [last] still runs. A date past
+/// tomorrow, which flying west can bring, came from a wrong clock.
+bool waitsForPlan(
+  DateTime? last, {
+  required DateTime today,
+  required bool pro,
+}) =>
+    last != null &&
+    !last.isAfter(addDays(today, 1)) &&
+    today.isBefore(nextPlanOn(last, pro: pro));
+
 /// Whether a plan can be made now. [last] is when the last new one was made and
 /// [saved] its answers, null once it is deleted.
 ///
@@ -500,7 +511,7 @@ bool canMakePlan(
   required bool pro,
   bool failed = false,
 }) {
-  if (last == null || !today.isBefore(nextPlanOn(last, pro: pro))) return true;
+  if (!waitsForPlan(last, today: today, pro: pro)) return true;
   if (saved == null || (days != null && days != saved.days)) return false;
   if (failed) return true;
   final old = saved.injuries;

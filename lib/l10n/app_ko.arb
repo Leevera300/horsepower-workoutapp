@@ -534,7 +534,7 @@
   "settingsReset": "모든 데이터 초기화",
   "settingsResetTitle": "모든 데이터를 초기화할까요?",
   "settingsResetBody": "이 기기의 프로필, 운동, 기록, 메달, 아이템, 코치 계획이 모두 삭제돼요. 되돌릴 수 없어요.",
-  "settingsResetCoachWait": "다음 계획까지의 대기 기간은 이어지므로 마지막 코치 계획 날짜만 남아요.",
+  "settingsResetCoachWait": "무료 플랜의 7일 대기 기간을 위해 마지막 코치 계획 날짜만 남아요.",
   "settingsResetConfirm": "모두 삭제",
   "settingsVersion": "버전 {version}",
   "homeYesterday": "어제",

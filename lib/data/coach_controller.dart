@@ -38,7 +38,7 @@ abstract class CoachState with _$CoachState {
   /// Whether a free user still waits for a new plan. For Pro too, who may be
   /// free again before the wait is over.
   bool waits(DateTime today) =>
-      lastPlanOn != null && today.isBefore(nextPlanOn(lastPlanOn!, pro: false));
+      waitsForPlan(lastPlanOn, today: today, pro: false);
 
   /// Whether [canMakePlan] allows a plan with these answers.
   bool canMake({
@@ -122,7 +122,7 @@ class CoachController extends Notifier<CoachState> {
   Future<bool> make(CoachAnswers answers, {required bool pro}) async {
     final today = ref.read(todayProvider);
     final last = state.lastPlanOn;
-    final early = last != null && today.isBefore(nextPlanOn(last, pro: pro));
+    final early = waitsForPlan(last, today: today, pro: pro);
     final variant = last == null || early
         ? state.lastVariant
         : state.lastVariant + 1;
