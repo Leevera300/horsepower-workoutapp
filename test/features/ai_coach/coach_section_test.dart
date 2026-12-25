@@ -222,7 +222,6 @@ void main() {
     for (final part in BodyPart.values) {
       await _tap(tester, 'coachInjury-${part.name}');
     }
-    await _tap(tester, 'coachDays5');
     await _tap(tester, 'coachMake');
     expect(textWith('cannot build a safe plan'), findsOneWidget);
     // The old plan was not made for these injuries.
@@ -281,6 +280,27 @@ void main() {
     await _tap(tester, 'coachNoInjury');
     await _tap(tester, 'coachMake');
     expect(container.read(coachProvider).plan!.days, next.plan!.days);
+  });
+
+  testWidgets('injuries that leave no plan can be corrected', (tester) async {
+    await pumpScreen(
+      tester,
+      const AiCoachScreen(),
+      workouts: [_full()],
+      prefs: _saved(),
+    );
+    final container = _container(tester);
+    await _tap(tester, 'coachChange');
+    for (final p in BodyPart.values) {
+      await _tap(tester, 'coachInjury-${p.name}');
+    }
+    await _tap(tester, 'coachMake');
+    expect(container.read(coachProvider).plan, isNull);
+    await _tap(tester, 'coachNoInjury');
+    await _tap(tester, 'coachInjury-ankle');
+    expect(_enabled(tester, 'coachMake'), isTrue);
+    await _tap(tester, 'coachMake');
+    expect(container.read(coachProvider).plan, isNotNull);
   });
 
   testWidgets('is cleared by resetting all data', (tester) async {

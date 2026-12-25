@@ -968,7 +968,7 @@
   "coachConsent": "Use my workouts, profile and these answers to build my plan. The app does not send them anywhere.",
   "coachMakePlan": "Make my plan",
   "coachBackToPlan": "Back to my plan",
-  "coachNextPlanOn": "A new plan works from {date}. Changing your injuries allows one now.",
+  "coachNextPlanOn": "A new plan works from {date}. If your injuries change, you can make one now with the same number of days.",
   "coachNextPlanAfterDelete": "You can make a new plan from {date}.",
   "coachDeleteWait": "You can make a new plan from {date}, and not before.",
   "coachCannotBuild": "The coach cannot build a safe plan with these answers. Please see a doctor or physiotherapist first.",

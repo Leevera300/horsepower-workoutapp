@@ -355,18 +355,30 @@ CoachPlan? makePlan({
       ? const ['walking', 'cycling', 'elliptical', 'running', 'rowing_machine']
       : const ['running', 'cycling', 'elliptical', 'rowing_machine', 'walking'];
   final kinds = _splits[answers.days]!;
-  final days = <PlanDay>[];
   var fullBodyDays = 0;
+  final week = [
+    for (final kind in kinds)
+      (
+        chosen: <String>{},
+        slots: switch (kind) {
+          PlanDayKind.fullBody => _fullBody[fullBodyDays++],
+          PlanDayKind.upper => _upper,
+          PlanDayKind.lower => _lower,
+          PlanDayKind.push => _push,
+          PlanDayKind.pull => _pull,
+        },
+      ),
+  ];
+  // The first of every day comes before all others, so that what rotates can't
+  // take it.
+  final used = [
+    for (final (:chosen, :slots) in week)
+      slots.indexWhere((slot) => pick(slot, chosen) != null) + 1,
+  ];
+  final days = <PlanDay>[];
   for (final (i, kind) in kinds.indexed) {
-    final slots = switch (kind) {
-      PlanDayKind.fullBody => _fullBody[fullBodyDays++],
-      PlanDayKind.upper => _upper,
-      PlanDayKind.lower => _lower,
-      PlanDayKind.push => _push,
-      PlanDayKind.pull => _pull,
-    };
-    final chosen = <String>{};
-    for (final slot in slots) {
+    final (:chosen, :slots) = week[i];
+    for (final slot in slots.skip(used[i])) {
       if (chosen.length == perDay) break;
       pick(slot, chosen);
     }
@@ -474,19 +486,24 @@ const proPlanEvery = 1;
 DateTime nextPlanOn(DateTime last, {required bool pro}) =>
     addDays(last, pro ? proPlanEvery : freePlanEvery);
 
-/// Whether a plan can be made now. [last] is when the last new one was made,
-/// also when [plan] was deleted since. Changed injuries always allow another
-/// one: the old one may hurt.
+/// Whether a plan can be made now. [last] is when the last new one was made and
+/// [saved] its answers, null once it is deleted.
+///
+/// Changed injuries always allow another one, for as many days: the old one may
+/// hurt. So does [failed], when the saved answers left no plan at all.
 bool canMakePlan(
-  CoachPlan? plan,
-  Set<BodyPart>? injuries,
-  DateTime today, {
+  CoachAnswers? saved, {
+  required int? days,
+  required Set<BodyPart>? injuries,
+  required DateTime today,
   required DateTime? last,
   required bool pro,
+  bool failed = false,
 }) {
   if (last == null || !today.isBefore(nextPlanOn(last, pro: pro))) return true;
-  if (plan == null) return false;
-  final old = plan.answers.injuries;
+  if (saved == null || (days != null && days != saved.days)) return false;
+  if (failed) return true;
+  final old = saved.injuries;
   return injuries != null &&
       (injuries.length != old.length || !injuries.containsAll(old));
 }

@@ -178,8 +178,13 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
     final t = Theme.of(context).textTheme;
     final today = ref.watch(todayProvider);
     final pro = ref.watch(isProProvider);
-    final last = ref.watch(coachProvider).lastPlanOn;
-    final blocked = !canMakePlan(plan, _injuries, today, last: last, pro: pro);
+    final saved = ref.watch(coachProvider);
+    final blocked = !saved.canMake(
+      days: _days,
+      injuries: _injuries,
+      today: today,
+      pro: pro,
+    );
     final injuries = _injuries;
     void answer(VoidCallback change) => setState(() {
       change();
@@ -276,13 +281,11 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
       if (blocked) ...[
         Text(
           _k(
-            plan == null
-                ? l.coachNextPlanAfterDelete(
-                    formatDate(context, nextPlanOn(last!, pro: pro)),
-                  )
-                : l.coachNextPlanOn(
-                    formatDate(context, nextPlanOn(last!, pro: pro)),
-                  ),
+            (saved.answers == null
+                ? l.coachNextPlanAfterDelete
+                : l.coachNextPlanOn)(
+              formatDate(context, nextPlanOn(saved.lastPlanOn!, pro: pro)),
+            ),
           ),
         ),
         _small,
@@ -308,9 +311,15 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
 
   Future<void> _make(CoachAnswers answers) async {
     final today = refreshToday(ref);
-    final CoachState(:plan, lastPlanOn: last) = ref.read(coachProvider);
     final pro = ref.read(isProProvider);
-    if (!canMakePlan(plan, answers.injuries, today, last: last, pro: pro)) {
+    if (!ref
+        .read(coachProvider)
+        .canMake(
+          days: answers.days,
+          injuries: answers.injuries,
+          today: today,
+          pro: pro,
+        )) {
       return;
     }
     final built = await ref

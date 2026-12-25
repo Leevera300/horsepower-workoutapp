@@ -151,7 +151,10 @@ void main() {
           for (var v = 0; v < 6; v++) {
             final (a, b) = (ids(v, days, level), ids(v + 1, days, level));
             expect(a, isNot(b), reason: '$level, $days days, $v');
-            expect(a.first.first, b.first.first);
+            expect(
+              [for (final day in a) day.first],
+              [for (final day in b) day.first],
+            );
             for (final day in a) {
               expect(day.toSet(), hasLength(day.length));
             }
@@ -454,43 +457,59 @@ void main() {
   group('limits', () {
     final made = plan()!;
 
+    bool can(
+      int after, {
+      CoachAnswers? saved = const CoachAnswers(days: 3),
+      int? days = 3,
+      Set<BodyPart>? injuries = const {},
+      bool pro = false,
+      bool failed = false,
+    }) => canMakePlan(
+      saved,
+      days: days,
+      injuries: injuries,
+      today: today.add(Duration(days: after)),
+      last: today,
+      pro: pro,
+      failed: failed,
+    );
+
     test('free is a week, Pro a day', () {
-      bool can(int days, {bool pro = false}) => canMakePlan(
-        made,
-        {},
-        today.add(Duration(days: days)),
-        last: today,
-        pro: pro,
-      );
       expect(can(0), isFalse);
       expect(can(6), isFalse);
       expect(can(7), isTrue);
       expect(can(0, pro: true), isFalse);
       expect(can(1, pro: true), isTrue);
-      expect(canMakePlan(null, null, today, last: null, pro: false), isTrue);
+      expect(
+        canMakePlan(
+          null,
+          days: null,
+          injuries: null,
+          today: today,
+          last: null,
+          pro: false,
+        ),
+        isTrue,
+      );
     });
 
     test('deleting the plan does not shorten the wait', () {
-      bool can(int days, {bool pro = false}) => canMakePlan(
-        null,
-        {BodyPart.knee},
-        today.add(Duration(days: days)),
-        last: today,
-        pro: pro,
-      );
-      expect(can(6), isFalse);
-      expect(can(7), isTrue);
-      expect(can(0, pro: true), isFalse);
-      expect(can(1, pro: true), isTrue);
+      expect(can(6, saved: null, injuries: {BodyPart.knee}), isFalse);
+      expect(can(7, saved: null), isTrue);
+      expect(can(0, saved: null, pro: true), isFalse);
+      expect(can(1, saved: null, pro: true), isTrue);
     });
 
-    test('changed injuries are always allowed', () {
-      expect(
-        canMakePlan(made, {BodyPart.knee}, today, last: today, pro: false),
-        isTrue,
-      );
+    test('changed injuries are always allowed, for as many days', () {
+      expect(can(0, injuries: {BodyPart.knee}), isTrue);
+      expect(can(0, injuries: {BodyPart.knee}, days: 5), isFalse);
       // Not answered is not changed.
-      expect(canMakePlan(made, null, today, last: today, pro: false), isFalse);
+      expect(can(0, injuries: null), isFalse);
+    });
+
+    test('answers that left no plan can be corrected', () {
+      expect(can(0, failed: true), isTrue);
+      expect(can(0, failed: true, days: 5), isFalse);
     });
 
     test('adjusting takes three workouts saved after the plan', () {

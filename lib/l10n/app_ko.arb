@@ -672,7 +672,7 @@
   "coachConsent": "내 운동 기록, 프로필, 이 답변으로 계획을 만드는 데 동의해요. 앱은 이 정보를 어디에도 보내지 않아요.",
   "coachMakePlan": "내 계획 만들기",
   "coachBackToPlan": "내 계획으로 돌아가기",
-  "coachNextPlanOn": "새 계획은 {date}부터 만들 수 있어요. 부상 정보를 바꾸면 지금도 만들 수 있어요.",
+  "coachNextPlanOn": "새 계획은 {date}부터 만들 수 있어요. 부상 정보가 바뀌면 같은 운동 일수로 지금도 만들 수 있어요.",
   "coachNextPlanAfterDelete": "{date}부터 새 계획을 만들 수 있어요.",
   "coachDeleteWait": "새 계획은 {date}부터 만들 수 있어요.",
   "coachCannotBuild": "이 답변으로는 안전한 계획을 만들 수 없어요. 먼저 의사나 물리치료사와 상담해 주세요.",

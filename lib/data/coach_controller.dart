@@ -30,9 +30,26 @@ abstract class CoachState with _$CoachState {
     @DateOnlyConverter() DateTime? lastPlanOn,
     @Default(0) int lastVariant,
   }) = _CoachState;
+  const CoachState._();
 
   factory CoachState.fromJson(Map<String, dynamic> json) =>
       _$CoachStateFromJson(json);
+
+  /// Whether [canMakePlan] allows a plan with these answers.
+  bool canMake({
+    required int? days,
+    required Set<BodyPart>? injuries,
+    required DateTime today,
+    required bool pro,
+  }) => canMakePlan(
+    answers,
+    days: days,
+    injuries: injuries,
+    today: today,
+    last: lastPlanOn,
+    pro: pro,
+    failed: plan == null,
+  );
 }
 
 final coachProvider = NotifierProvider<CoachController, CoachState>(
@@ -92,7 +109,7 @@ class CoachController extends Notifier<CoachState> {
 
   /// A new plan for [answers], which the user consented to. False when no safe
   /// plan can be built; an earlier plan goes then, since it was made for other
-  /// answers. The caller checks [canMakePlan].
+  /// answers. The caller checks [CoachState.canMake].
   ///
   /// A plan made early, for changed injuries, takes the place of the last one:
   /// the wait does not start again, and it brings no other exercises than the
