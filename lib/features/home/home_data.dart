@@ -65,7 +65,7 @@ class HomeData {
 
 final homeDataProvider = Provider<HomeData>((ref) {
   final workouts = ref.watch(workoutsProvider).value ?? const <Workout>[];
-  final today = ref.watch(todayProvider);
+  final today = ref.watch(trainingDayProvider);
   final trained = ref.watch(trainedThisWeekProvider);
   // Newest first; a workout dated ahead is not "recent" yet.
   final recent = workouts.where((w) => !w.date.isAfter(today)).firstOrNull;

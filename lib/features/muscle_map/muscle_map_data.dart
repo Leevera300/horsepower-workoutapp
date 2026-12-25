@@ -17,7 +17,7 @@ class MuscleMapData {
 /// This calendar week and month.
 final muscleMapDataProvider = Provider<MuscleMapData>((ref) {
   final workouts = ref.watch(workoutsProvider).value ?? const [];
-  final today = ref.watch(todayProvider);
+  final today = ref.watch(trainingDayProvider);
   return MuscleMapData(
     week: muscleSetCounts(workoutsInWeek(workouts, today)),
     month: muscleSetCounts(workoutsInMonth(workouts, today)),

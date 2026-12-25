@@ -22,12 +22,15 @@ class ExercisePanel extends StatelessWidget {
     required this.index,
     required this.errors,
     required this.onChanged,
+    required this.thisYear,
     this.last,
     super.key,
   });
 
   /// What was done the last time.
   final ({DateTime date, List<WorkoutSet> sets})? last;
+
+  final int thisYear;
 
   final WorkoutDraft draft;
   final ExerciseDraft exercise;
@@ -90,8 +93,7 @@ class ExercisePanel extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l.logLastTime(
-                      MaterialLocalizations.of(context)
-                          .formatShortMonthDay(date),
+                      formatShortDay(context, date, thisYear: thisYear),
                       sets
                           .map((s) => formatSet(l, exercise.exerciseId, s))
                           .join(', '),

@@ -2,7 +2,20 @@ import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
 
 /// Every item there is. Cosmetic only: nothing here touches stats or rankings.
-const List<CharacterItem> characterCatalog = [
+final List<CharacterItem> characterCatalog = [
+  ..._items,
+  for (final id in _colored)
+    for (final color in ItemColor.values)
+      CharacterItem(
+        id: '${id}_${color.name}',
+        slot: _items.firstWhere((i) => i.id == id).slot,
+        price: _colorPrices[color]!,
+        colorOf: id,
+        color: color,
+      ),
+];
+
+const List<CharacterItem> _items = [
   CharacterItem(id: 'shirt_iron', slot: CharacterSlot.shirt, price: 80),
   CharacterItem(id: 'shirt_neon', slot: CharacterSlot.shirt, price: 160),
   CharacterItem(id: 'shorts_black', slot: CharacterSlot.shorts, price: 70),
@@ -17,6 +30,24 @@ const List<CharacterItem> characterCatalog = [
   CharacterItem(id: 'frame_neon', slot: CharacterSlot.frame, price: 150),
   CharacterItem(id: 'frame_gold', slot: CharacterSlot.frame, price: 300),
 ];
+
+/// One of each kind: in one colour, the other looks almost the same.
+const _colored = [
+  'shirt_iron',
+  'shorts_violet',
+  'shoes_neon',
+  'gloves_power',
+  'belt_elite',
+];
+
+/// Together about a year of regular training, so that medals keep their use.
+const Map<ItemColor, int> _colorPrices = {
+  ItemColor.crimson: 300,
+  ItemColor.ocean: 450,
+  ItemColor.emerald: 600,
+  ItemColor.violet: 800,
+  ItemColor.gold: 1200,
+};
 
 /// Owned by everyone, and worn until the user chooses otherwise.
 const Set<String> starterItemIds = {'shirt_iron', 'shorts_black'};

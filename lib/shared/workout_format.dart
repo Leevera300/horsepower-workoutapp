@@ -7,6 +7,18 @@ import 'package:material_ui/material_ui.dart';
 
 String _two(int n) => '$n'.padLeft(2, '0');
 
+/// "Dec 24", or "Dec 24, 2025" outside [thisYear].
+String formatShortDay(
+  BuildContext context,
+  DateTime date, {
+  required int thisYear,
+}) {
+  final m = MaterialLocalizations.of(context);
+  return date.year == thisYear
+      ? m.formatShortMonthDay(date)
+      : m.formatShortDate(date);
+}
+
 /// M:SS, or H:MM:SS from one hour.
 String formatDuration(int seconds) {
   final h = seconds ~/ 3600;

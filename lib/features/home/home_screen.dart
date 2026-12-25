@@ -24,6 +24,7 @@ import 'package:horsepower/shared/neon_progress_bar.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/stat_card.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -229,6 +230,8 @@ class _Hero extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final width = MediaQuery.sizeOf(context).width * 0.36;
+    // Taller on a tablet, where the head would not fit.
+    final height = (width * 1.2 + 24).clamp(210.0, 320.0);
     final div = data.division;
     final color = AppColors.division(div);
     final next = data.nextDivision;
@@ -239,8 +242,8 @@ class _Hero extends StatelessWidget {
           equipped,
           key: const Key('homeStage'),
           width: width,
-          height: 210,
-          characterHeight: width * 0.8 * 1.5,
+          height: height,
+          characterHeight: math.min(width * 1.2, height - 24),
           feet: 8,
           badgeSize: 32,
           // The mockup's hero has no outline of its own.
@@ -594,7 +597,7 @@ class _RecentPanel extends ConsumerWidget {
           ? l.strengthWorkout
           : l.runningWorkout;
       final date = data.recentWorkoutDate;
-      final today = ref.watch(todayProvider);
+      final today = ref.watch(trainingDayProvider);
       final amount = data.recentVolumeKg > 0
           ? formatVolume(l, data.recentVolumeKg)
           : data.recentDistanceKm > 0
@@ -614,11 +617,13 @@ class _RecentPanel extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  k(name),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                WholeWords(
+                  Text(
+                    k(name),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  ),
                 ),
                 Text(
                   data.recentWorkoutMuscles
@@ -633,8 +638,7 @@ class _RecentPanel extends ConsumerWidget {
                         ? l.today
                         : date == addDays(today, -1)
                         ? l.homeYesterday
-                        : MaterialLocalizations.of(context)
-                              .formatShortMonthDay(date),
+                        : formatShortDay(context, date, thisYear: today.year),
                     style: muted,
                   ),
                 if (amount != null) Text(amount, style: muted),

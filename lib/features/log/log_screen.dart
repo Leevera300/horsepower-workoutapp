@@ -562,6 +562,7 @@ class _FormState extends ConsumerState<_Form> {
           index: i,
           errors: errors,
           last: lastTime(history, e.exerciseId),
+          thisYear: ref.watch(todayProvider).year,
           onChanged: _changed,
         ),
         gap,

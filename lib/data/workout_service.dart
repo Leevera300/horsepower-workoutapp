@@ -6,6 +6,7 @@ import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/record_repository.dart';
 import 'package:horsepower/data/snapshot_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
+import 'package:horsepower/domain/calendar.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medal_transaction.dart';
@@ -193,7 +194,7 @@ class WorkoutService {
       recalculateStats(
         history,
         events,
-        todayOf(_clock),
+        trainingDay(history, todayOf(_clock)),
         const Uuid().v4(),
         _clock(),
       );

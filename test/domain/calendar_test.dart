@@ -66,6 +66,22 @@ void main() {
     );
   });
 
+  test('after flying west, the day of the last workout still counts', () {
+    final today = DateTime.utc(2026, 12, 25);
+    Workout on(int day) => Workout(
+      id: '$day',
+      name: '',
+      date: DateTime.utc(2026, 12, day),
+      createdAt: today,
+      exercises: const [],
+    );
+    expect(trainingDay([on(24), on(25)], today), today);
+    expect(trainingDay([on(26), on(25)], today), DateTime.utc(2026, 12, 26));
+    // Only one day can be gained; anything later is a wrong clock.
+    expect(trainingDay([on(27)], today), today);
+    expect(currentStreak([on(26), on(25)], trainingDay([on(26)], today)), 2);
+  });
+
   test('day arithmetic is unaffected by DST changes', () {
     for (final d in [day(3, 8), day(3, 29), day(10, 25), day(11, 1)]) {
       expect(addDays(d, 1).difference(d), const Duration(days: 1));
