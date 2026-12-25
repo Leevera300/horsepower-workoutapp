@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:horsepower/domain/calendar.dart';
 import 'package:horsepower/domain/catalog.dart';
 import 'package:horsepower/domain/character.dart';
@@ -119,14 +121,15 @@ bool _allMajorGroups(Set<MuscleGroup> trained) => const [
   [MuscleGroup.quads, MuscleGroup.hamstrings, MuscleGroup.glutes],
 ].every((group) => group.any(trained.contains));
 
-/// What [ledger] holds for each award, corrections included. Purchases and ad
-/// bonuses are not awards: no workout can change them.
+/// What [ledger] holds for each award, corrections included. Purchases, bought
+/// medals and ad bonuses are not awards: no workout can change them.
 Map<(MedalReason, String), ({int net, String? workoutId})> heldAwards(
   List<MedalTransaction> ledger,
 ) {
   final held = <(MedalReason, String), ({int net, String? workoutId})>{};
   for (final t in ledger) {
     if (t.reason == MedalReason.shopPurchase ||
+        t.reason == MedalReason.medalPurchase ||
         t.reason == MedalReason.adBonus) {
       continue;
     }
@@ -213,27 +216,51 @@ List<MedalTransaction> reconcileLedger(
   return entries;
 }
 
-/// Can be negative, after deleting a workout whose medals were spent. The
-/// screens show zero then, and the next medals repay it.
 int medalBalance(Iterable<MedalTransaction> ledger) =>
     ledger.fold(0, (sum, t) => sum + t.amount);
 
-/// The ledger entry buying [item]; throws [InsufficientMedals].
+/// The medals left by where they came from. `free` can be negative, after
+/// deleting a workout whose medals were spent: the next earned medals repay
+/// it, never the ones bought with money.
+typedef MedalSplit = ({int free, int paid});
+
+MedalSplit medalSplit(Iterable<MedalTransaction> ledger) {
+  final paid = ledger.fold(
+    0,
+    (sum, t) => switch (t.reason) {
+      MedalReason.medalPurchase => sum + t.amount,
+      MedalReason.shopPurchase => sum - paidPart(t),
+      _ => sum,
+    },
+  );
+  return (free: medalBalance(ledger) - paid, paid: paid);
+}
+
+/// How many bought medals a shop purchase took.
+int paidPart(MedalTransaction t) => t.params['paid'] as int? ?? 0;
+
+/// The medals there are to spend, never below zero.
+int spendableMedals(MedalSplit split) => math.max(0, split.free) + split.paid;
+
+/// The ledger entry buying [item], with free medals first; throws
+/// [InsufficientMedals].
 MedalTransaction purchase(
   CharacterItem item,
   List<MedalTransaction> ledger,
   String Function() newId,
   DateTime now,
 ) {
-  final balance = medalBalance(ledger);
+  final split = medalSplit(ledger);
+  final balance = spendableMedals(split);
   if (balance < item.price) {
     throw InsufficientMedals(balance: balance, price: item.price);
   }
+  final paid = item.price - math.max(0, split.free);
   return MedalTransaction(
     id: newId(),
     amount: -item.price,
     reason: MedalReason.shopPurchase,
     createdAt: now,
-    params: {'itemId': item.id},
+    params: {'itemId': item.id, if (paid > 0) 'paid': paid},
   );
 }

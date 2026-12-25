@@ -196,7 +196,6 @@
   "equip": "Equip",
   "equipped": "Equipped",
   "unlock": "Unlock",
-  "locked": "Locked",
   "allUsers": "All users",
   "filter": "Filter",
   "genderFilter": "Gender",
@@ -206,7 +205,7 @@
   "noProfile": "Create your profile to start tracking.",
   "workoutSaved": "Workout saved",
   "pace": "Pace",
-  "transactionHistory": "Medal history",
+  "transactionHistory": "Buy medals & history",
   "resetDemo": "Reset local demo data",
   "chest": "Chest",
   "back": "Back",
@@ -727,6 +726,86 @@
   },
   "adSampleDone": "Reward ready. Close the ad.",
   "medalHistoryEmpty": "No medals yet. Log a workout to earn your first.",
+  "medalsFree": "Free",
+  "medalsPaid": "Bought",
+  "medalSpendNote": "Free medals are always spent first. Medals only change how your character looks, never your stats or ranking.",
+  "medalBuyTitle": "Buy medals",
+  "medalPackSize": "{count} medals",
+  "@medalPackSize": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "medalPackEnough": "Enough for this item",
+  "medalItemShort": "{item} costs {price} medals. You need {count} more.",
+  "@medalItemShort": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "price": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "medalBuyConfirmTitle": "Buy {count} medals?",
+  "@medalBuyConfirmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "medalBuyConfirmBody": "Price: {price}.",
+  "@medalBuyConfirmBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "medalBought": "+{count} medals added.",
+  "@medalBought": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "medalReasonBought": "Bought medals",
+  "medalReasonKept": "Bought medals kept after reset",
+  "medalSpentSplit": "{free} free, {paid} bought",
+  "@medalSpentSplit": {
+    "placeholders": {
+      "free": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "paid": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsResetPaid": "The {count} medals you bought stay.",
+  "@settingsResetPaid": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "aiCoachNoWorkouts": "No workouts logged this week yet.",
   "aiCoachNothingMissed": "You trained every group this week.",
   "focusTitleLeg": "Leg Day",
@@ -904,7 +983,7 @@
   "recordBenchE1rm": "Bench est. 1RM",
   "recordSquatE1rm": "Squat est. 1RM",
   "recordDeadliftE1rm": "Deadlift est. 1RM",
-  "medalHistoryOwed": "You spent medals from a workout you deleted. The next {count} medals you earn make up for it.",
+  "medalHistoryOwed": "You spent medals from a workout you deleted. The next {count} medals you earn make up for it. Bought medals are not touched.",
   "@medalHistoryOwed": {
     "placeholders": {
       "count": {

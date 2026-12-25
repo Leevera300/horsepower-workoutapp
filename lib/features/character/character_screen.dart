@@ -588,6 +588,10 @@ class _ShopList extends ConsumerWidget {
     WidgetRef ref,
     CharacterItem item,
   ) async {
+    if (ref.read(medalBalanceProvider) < item.price) {
+      final enough = await context.push<bool>('/medal-history?item=${item.id}');
+      if (!(enough ?? false) || !context.mounted) return;
+    }
     final l = AppLocalizations.of(context);
     final shop = ref.read(shopServiceProvider);
     final messenger = ScaffoldMessenger.of(context);
@@ -657,8 +661,7 @@ class _ShopList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    // With medals still to repay, an item needs those too.
-    final balance = ref.watch(ledgerSumProvider);
+    final balance = ref.watch(medalBalanceProvider);
     final forSale = [
       for (final item in characterCatalog)
         if (!wardrobe.owned.contains(item.id) &&
@@ -717,17 +720,11 @@ class _ShopList extends ConsumerWidget {
                   ),
               ],
             ),
-            action: balance < item.price
-                ? NeonOutlinedButton(
-                    icon: Icons.lock_outline,
-                    label: l.locked,
-                    semanticLabel: '${l.locked}: ${itemName(l, item.id)}',
-                  )
-                : NeonOutlinedButton(
-                    label: l.characterBuy,
-                    semanticLabel: '${l.characterBuy}: ${itemName(l, item.id)}',
-                    onPressed: () => _buy(context, ref, item),
-                  ),
+            action: NeonOutlinedButton(
+              label: l.characterBuy,
+              semanticLabel: '${l.characterBuy}: ${itemName(l, item.id)}',
+              onPressed: () => _buy(context, ref, item),
+            ),
           ),
       ],
     );

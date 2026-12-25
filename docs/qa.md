@@ -95,6 +95,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | CH-1 | An item is bought with earned medals and stays worn |
 | CH-2 | Without enough medals the shop says how many are missing |
 | CH-3 | Medal history adds up to the balance |
+| CH-4 | With too few medals, Buy leads to the medal packs and back to the item; free medals are spent first |
 
 ### Coach
 
@@ -127,6 +128,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | SE-2 | Pounds and miles change what is shown, not what is saved |
 | SE-3 | An edited profile shows in Character and Rankings |
 | SE-4 | Reset asks first, then empties the phone |
+| SE-5 | Reset keeps the bought medals that are left |
 
 ## Cannot run yet: sign in
 

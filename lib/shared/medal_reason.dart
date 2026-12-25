@@ -28,6 +28,8 @@ String _reason(
   MedalReason.sevenDayStreak => l.medalReasonStreak,
   MedalReason.workoutDouble => l.medalReasonDouble,
   MedalReason.adBonus => l.medalReasonAdBonus,
+  MedalReason.medalPurchase =>
+    params['kept'] == true ? l.medalReasonKept : l.medalReasonBought,
   MedalReason.shopPurchase => l.medalReasonUnlocked(
     itemName(l, params['itemId'] as String? ?? ''),
   ),
