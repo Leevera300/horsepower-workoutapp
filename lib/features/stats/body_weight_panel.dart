@@ -52,7 +52,11 @@ class BodyWeightPanel extends ConsumerWidget {
     // Saving a profile makes the first entry, so this is only while loading.
     if (weights.isEmpty) return const SizedBox();
     final workouts = (ref.watch(workoutsProvider).value ?? const <Workout>[])
-        .where((w) => !w.date.isBefore(weights.first.date))
+        .where(
+          (w) =>
+              !w.date.isBefore(weights.first.date) &&
+              !w.date.isAfter(weights.last.date),
+        )
         .length;
     return ProgressPanel(
       // A new or deleted entry moves the picked point back to the latest.
@@ -83,7 +87,7 @@ class BodyWeightPanel extends ConsumerWidget {
             label: l.bodyWeightLog,
             onPressed: () => showDialog<void>(
               context: context,
-              builder: (_) => _LogDialog(weights.last.kg),
+              builder: (_) => _LogDialog(weights),
             ),
           ),
           // The profile needs one weight, so the last entry stays.
@@ -100,9 +104,10 @@ class BodyWeightPanel extends ConsumerWidget {
 }
 
 class _LogDialog extends ConsumerStatefulWidget {
-  const _LogDialog(this.latestKg);
+  const _LogDialog(this.weights);
 
-  final double latestKg;
+  /// Oldest first, never empty.
+  final List<BodyWeight> weights;
 
   @override
   ConsumerState<_LogDialog> createState() => _LogDialogState();
@@ -110,7 +115,10 @@ class _LogDialog extends ConsumerStatefulWidget {
 
 class _LogDialogState extends ConsumerState<_LogDialog> {
   late final double _unit = AppLocalizations.of(context).units.kg;
-  late final String _old = shownMeasure(widget.latestKg, _unit);
+
+  /// What the box starts from: the weight of [_date], or else the latest.
+  late double _shownKg = widget.weights.last.kg;
+  String get _old => shownMeasure(_shownKg, _unit);
   late final _weight = TextEditingController(text: _old)..selection = _all;
   TextSelection get _all =>
       TextSelection(baseOffset: 0, extentOffset: _old.length);
@@ -140,12 +148,22 @@ class _LogDialogState extends ConsumerState<_LogDialog> {
       currentDate: local(today),
     );
     if (picked == null || !mounted) return;
-    setState(() => _date = DateTime.utc(picked.year, picked.month, picked.day));
+    setState(() {
+      _date = DateTime.utc(picked.year, picked.month, picked.day);
+      // What was typed stays.
+      if (_weight.text != _old) return;
+      _shownKg = [
+        ...widget.weights.where((w) => w.date == _date),
+        widget.weights.last,
+      ].first.kg;
+      _weight.text = _old;
+      _selectOld();
+    });
   }
 
   Future<void> _save() async {
     final l = AppLocalizations.of(context);
-    final kg = readMeasure(_weight, _unit, widget.latestKg, 30, 300);
+    final kg = readMeasure(_weight, _unit, _shownKg, 30, 300);
     if (kg == null) {
       setState(() => _error = measureRangeError(l, 30, 300, _unit));
       return;

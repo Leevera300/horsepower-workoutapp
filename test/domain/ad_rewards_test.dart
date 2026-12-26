@@ -124,4 +124,21 @@ void main() {
     expect(after.divisionAfter, before.divisionAfter);
     expect(await RecordRepository(db).watch().first, records);
   });
+
+  test('moving workouts between days brings no second double', () async {
+    await bench('c', 20, kg: 100);
+    await bench('a', 22, kg: 90);
+    await bench('b', 22);
+    expect(await rewards.claimDouble('a'), 20);
+    // Second on its new day, so it earns nothing and b does.
+    await bench('a', 20, kg: 90);
+    expect(await rewards.claimDouble('b'), 20);
+    await bench('a', 21, kg: 90);
+    expect(doubledMedals(await ledger.load(), 'a'), 0);
+    expect(await balance(), 100);
+    // Once b is gone, a may have its double again.
+    await workouts.delete('b');
+    await bench('a', 21, kg: 90);
+    expect(doubledMedals(await ledger.load(), 'a'), 20);
+  });
 }

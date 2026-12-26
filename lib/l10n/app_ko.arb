@@ -329,7 +329,7 @@
   "@weightUnder": {
     "placeholders": {
       "kg": {
-        "type": "int"
+        "type": "num"
       }
     }
   },
@@ -337,10 +337,10 @@
   "@weightRange": {
     "placeholders": {
       "low": {
-        "type": "int"
+        "type": "num"
       },
       "high": {
-        "type": "int"
+        "type": "num"
       }
     }
   },
@@ -348,7 +348,7 @@
   "@weightFrom": {
     "placeholders": {
       "kg": {
-        "type": "int"
+        "type": "num"
       }
     }
   },
@@ -645,7 +645,7 @@
   "recordBenchE1rm": "벤치 예상 1RM",
   "recordSquatE1rm": "스쿼트 예상 1RM",
   "recordDeadliftE1rm": "데드리프트 예상 1RM",
-  "medalHistoryOwed": "삭제한 운동의 메달을 이미 사용했어요. 다음에 받는 메달 {count}개로 채워집니다. 구매한 메달은 줄지 않아요.",
+  "medalHistoryOwed": "수정하거나 삭제한 운동의 메달을 이미 사용했어요. 다음에 받는 메달 {count}개로 채워집니다. 구매한 메달은 줄지 않아요.",
   "logBodyweight": "맨몸",
   "logBodyweightHint": "맨몸",
   "logLastTime": "지난번 ({date}): {sets}",
@@ -709,7 +709,7 @@
   "progressSlower": "첫 운동보다 {change} 느려졌어요",
   "progressSame": "첫 운동과 같아요",
   "progressOnePoint": "한 번 더 운동하면 선이 그려져요.",
-  "progressTapHint": "점을 누르면 그날 운동을 볼 수 있어요.",
+  "progressTapHint": "그래프를 누르면 그날 운동을 볼 수 있어요.",
   "progressNewBest": "최고 기록",
   "progressFirst": "첫 운동",
   "progressBestStar": "별은 새로운 최고 기록이에요.",
@@ -722,7 +722,7 @@
   "bodyWeightSame": "첫 기록과 같아요",
   "bodyWeightWorkouts": "{count, plural, other{그동안 운동 {count}번}}",
   "bodyWeightOnePoint": "몸무게를 한 번 더 기록하면 선이 그려져요.",
-  "bodyWeightTapHint": "점을 누르면 그날 몸무게를 볼 수 있어요.",
+  "bodyWeightTapHint": "그래프를 누르면 그날 몸무게를 볼 수 있어요.",
   "bodyWeightFirst": "첫 기록",
   "bodyWeightPrevious": "이전 기록",
   "bodyWeightNext": "다음 기록",
@@ -777,5 +777,8 @@
   "coachDelete": "내 계획과 답변 삭제",
   "coachDeleteTitle": "계획과 답변을 삭제할까요?",
   "coachDeleteBody": "코치 계획과 답변이 이 휴대폰에서 삭제돼요. 운동 기록은 남아요.",
-  "coachDeleteConfirm": "삭제"
+  "coachDeleteConfirm": "삭제",
+  "logUseLastTitle": "세트를 바꿀까요?",
+  "logUseLastBody": "이 운동에 입력한 세트가 지난번 세트로 바뀝니다.",
+  "rankingsWeeklyDistance": "주간 러닝"
 }

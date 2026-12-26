@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/clock.dart';
+import 'package:horsepower/data/body_weight_repository.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/profile_repository.dart';
@@ -60,6 +61,7 @@ class WorkoutService {
   WorkoutService(this._db, this._clock)
     : _workouts = WorkoutRepository(_db),
       _profiles = ProfileRepository(_db),
+      _bodyWeights = BodyWeightRepository(_db),
       _records = RecordRepository(_db),
       _ledger = LedgerRepository(_db),
       _snapshots = SnapshotRepository(_db);
@@ -68,21 +70,23 @@ class WorkoutService {
   final DateTime Function() _clock;
   final WorkoutRepository _workouts;
   final ProfileRepository _profiles;
+  final BodyWeightRepository _bodyWeights;
   final RecordRepository _records;
   final LedgerRepository _ledger;
   final SnapshotRepository _snapshots;
 
-  /// A new workout gets today's profile bodyweight and age; an edited one
-  /// keeps what it was stored with.
+  /// A new or moved workout gets the bodyweight of its date. The age is the
+  /// one at the first save.
   Future<WorkoutSummary> save(Workout workout) => _db.transaction(() async {
     final profile = await _profiles.load();
     final old = await _workouts.load();
     final existing = old.where((w) => w.id == workout.id).firstOrNull;
     final saved = workout.copyWith(
       createdAt: existing?.createdAt ?? workout.createdAt,
-      bodyweightKg: existing != null
+      bodyweightKg: existing != null && existing.date == workout.date
           ? existing.bodyweightKg
-          : profile?.weightKg,
+          : weightOn(await _bodyWeights.load(), workout.date) ??
+                profile?.weightKg,
       age: existing != null ? existing.age : profile?.age,
     );
     final oldEvents = _replay(old, profile);
@@ -112,7 +116,6 @@ class WorkoutService {
     List<PersonalRecord> after,
     String workoutId,
   ) {
-    final old = {for (final r in before) r.id: r.value};
     final standing = currentRecords(before);
     final now = currentRecords(after);
     return [
@@ -121,7 +124,9 @@ class WorkoutService {
             r.workoutId == workoutId &&
             // Not when a later workout already did better.
             r.id == now[r.type]?.id &&
-            (old[r.id] == null || (old[r.id]! - r.value).abs() > 1e-9))
+            // An edit can also lower what stood.
+            (standing[r.type] == null ||
+                beats(r.type, r.value, standing[r.type]!.value)))
           // Added to the past, it still replaces the record of a later date.
           if (standing[r.type] case final s? when s.workoutId != workoutId)
             r.copyWith(previousValue: s.value)

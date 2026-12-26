@@ -42,4 +42,31 @@ void main() {
       (date: DateTime.utc(2026, 12, 20), kg: 92.0),
     ]);
   });
+
+  test('it starts on the day that weight was first trained at', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(2);
+    addTearDown(schema.close);
+    String at(int day) => DateTime(2026, 12, day, 12).toUtc().toIso8601String();
+    // The profile changed on the 20th, but not its weight.
+    schema.rawDatabase.execute(
+      'INSERT INTO profile (id, updated_at, name, gender, age, height_cm, '
+      'weight_kg, goal, training_experience, equipment, created_at) '
+      "VALUES ('p', '${at(20)}', 'Alex', 'male', 30, 178, 92, 'strength', "
+      "'intermediate', '[]', '${at(1)}')",
+    );
+    for (final (day, kg) in [(1, 92), (3, 94), (5, 92), (9, 92)]) {
+      schema.rawDatabase.execute(
+        'INSERT INTO workouts (id, updated_at, name, date, created_at, notes, '
+        "bodyweight_kg) VALUES ('w$day', '${at(day)}', 'w', '2026-12-01', "
+        "'${at(day)}', '', $kg)",
+      );
+    }
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
+    expect(await BodyWeightRepository(db).watch().first, [
+      (date: DateTime.utc(2026, 12, 5), kg: 92.0),
+    ]);
+  });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
+import 'package:horsepower/data/body_weight_repository.dart';
 import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/data/profile_repository.dart';
 import 'package:horsepower/data/workout_repository.dart';
@@ -28,7 +29,6 @@ import 'package:horsepower/shared/units.dart';
 import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 
 enum LogTab { workout, running }
 
@@ -110,6 +110,7 @@ class _FormState extends ConsumerState<_Form> {
         // Not while other widgets are building.
         WidgetsBinding.instance.addPostFrameCallback((_) => _start(planned));
       }, fireImmediately: true);
+      unawaited(_dropIfSaved());
     }
     ref.listenManual(unitsProvider, (_, units) {
       setState(() => _draft.useUnits(units));
@@ -126,6 +127,14 @@ class _FormState extends ConsumerState<_Form> {
     _draft.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// The app can close after a save but before the draft is gone.
+  Future<void> _dropIfSaved() async {
+    final id = _draft.id;
+    final saved = await ref.read(workoutRepositoryProvider).byId(id);
+    if (saved == null || !mounted || _saving || _draft.id != id) return;
+    _replace(WorkoutDraft(null, _draft.units));
   }
 
   void _changed() {
@@ -178,28 +187,8 @@ class _FormState extends ConsumerState<_Form> {
     }
   }
 
-  Future<bool> _confirm(String title, String body, String yes) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: AppColors.panelRaised,
-          scrollable: true,
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(AppLocalizations.of(context).logKeepEditing),
-            ),
-            TextButton(
-              key: const Key('logConfirm'),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(yes),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> _confirm(String title, String body, String yes) =>
+      confirmChange(context, title, body, yes);
 
   /// Named after what was trained.
   String _defaultName(AppLocalizations l, List<WorkoutExercise> exercises) {
@@ -316,7 +305,7 @@ class _FormState extends ConsumerState<_Form> {
     setState(() => _saving = true);
     final typed = _draft.name.text.trim();
     final workout = Workout(
-      id: widget.workout?.id ?? const Uuid().v4(),
+      id: _draft.id,
       name: typed.isEmpty ? _defaultName(l, read.exercises) : typed,
       date: _draft.date ?? refreshToday(ref),
       // Replaced by the stored values for an edit.
@@ -532,9 +521,17 @@ class _FormState extends ConsumerState<_Form> {
         date: DateTime.utc(2000),
         createdAt: DateTime.utc(2000),
         exercises: _draft.read().exercises,
-        bodyweightKg: widget.workout?.bodyweightKg,
+        bodyweightKg: _draft.date == widget.workout?.date
+            ? widget.workout?.bodyweightKg
+            : null,
       ),
-      fallbackBodyweightKg: ref.watch(profileProvider).value?.weightKg ?? 0,
+      fallbackBodyweightKg:
+          weightOn(
+            ref.watch(bodyWeightsProvider).value ?? const [],
+            _draft.date ?? ref.watch(todayProvider),
+          ) ??
+          ref.watch(profileProvider).value?.weightKg ??
+          0,
     );
     final history = _editing
         ? const <Workout>[]

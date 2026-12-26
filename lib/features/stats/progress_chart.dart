@@ -94,7 +94,23 @@ class ProgressChart extends ConsumerWidget {
                   maxX: single ? 1 : spots.last.x,
                   minY: 0,
                   maxY: maxY,
-                  lineTouchData: const LineTouchData(enabled: false),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipColor: (_) => AppColors.panelRaised,
+                      getTooltipItems: (touched) => [
+                        for (final s in touched)
+                          LineTooltipItem(
+                            '${date(days[s.spotIndex].day)}\n${s.y.round()}',
+                            const TextStyle(
+                              color: AppColors.text,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                   borderData: FlBorderData(show: false),
                   gridData: FlGridData(
                     drawVerticalLine: false,

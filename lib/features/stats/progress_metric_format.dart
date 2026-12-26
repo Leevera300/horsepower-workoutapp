@@ -25,7 +25,7 @@ String formatMetric(AppLocalizations l, ProgressMetric m, double value) =>
       ProgressMetric.mostReps ||
       ProgressMetric.totalReps => l.progressRepsValue(value.round()),
       ProgressMetric.distance => formatKm(l, value),
-      ProgressMetric.pace => formatPace(l, 1, value.round()),
+      ProgressMetric.pace => formatPace(l, 1, value),
       ProgressMetric.time => formatDuration(value.round()),
     };
 

@@ -211,7 +211,7 @@ void main() {
     expect(_shop('belt_elite_ocean'), findsOneWidget);
 
     await _tap(tester, _in('characterShop_shirt_iron_crimson', 'Buy'));
-    expect(textWith('Crimson Shirt costs 300 medals.'), findsOneWidget);
+    expect(textWith('Crimson Shirt: 300 medals.'), findsOneWidget);
     await _tap(tester, find.byKey(const Key('characterBuyConfirm')));
     await _tap(tester, find.byKey(const Key('characterWearNow')));
     expect(_worn('shirt_iron_crimson'), findsOneWidget);

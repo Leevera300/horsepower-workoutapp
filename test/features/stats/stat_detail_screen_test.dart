@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/domain/enums.dart';
@@ -111,6 +112,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a tapped point says its day and score', (tester) async {
+    await pumpScreen(
+      tester,
+      const StatDetailScreen(statKey: 'overall'),
+      snapshots: [_stats(40, DateTime(2026, 12, 1, 18))],
+    );
+    final data = tester
+        .widget<LineChart>(find.byKey(const Key('progressChart')))
+        .data;
+    expect(data.lineTouchData.enabled, isTrue);
+    final line = data.lineBarsData.single;
+    final items = data.lineTouchData.touchTooltipData.getTooltipItems([
+      LineBarSpot(line, 0, line.spots.single),
+    ]);
+    expect(items.single!.text, 'Dec 1\n${line.spots.single.y.round()}');
+  });
 
   testWidgets('chart dates carry the year across years', (tester) async {
     await pumpScreen(

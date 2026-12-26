@@ -424,7 +424,7 @@
   "@weightUnder": {
     "placeholders": {
       "kg": {
-        "type": "int"
+        "type": "num"
       }
     }
   },
@@ -432,10 +432,10 @@
   "@weightRange": {
     "placeholders": {
       "low": {
-        "type": "int"
+        "type": "num"
       },
       "high": {
-        "type": "int"
+        "type": "num"
       }
     }
   },
@@ -443,7 +443,7 @@
   "@weightFrom": {
     "placeholders": {
       "kg": {
-        "type": "int"
+        "type": "num"
       }
     }
   },
@@ -679,7 +679,7 @@
   "itemColorGold": "Gold",
   "characterBuy": "Buy",
   "characterBuyTitle": "Buy this item?",
-  "characterBuyBody": "{item} costs {price} medals.",
+  "characterBuyBody": "{item}: {price} medals.",
   "characterNeedMore": "Need {count} more",
   "characterShopSoldOut": "You own every item.",
   "medalReasonThreeWorkouts": "3 workouts this week",
@@ -772,7 +772,7 @@
   },
   "medalReasonPackBonus": "Free bonus medals",
   "medalPackEnough": "Enough for this item",
-  "medalItemShort": "{item} costs {price} medals. You need {count} more.",
+  "medalItemShort": "{item}: {price} medals. You need {count} more.",
   "@medalItemShort": {
     "placeholders": {
       "item": {
@@ -1023,7 +1023,7 @@
   "recordBenchE1rm": "Bench est. 1RM",
   "recordSquatE1rm": "Squat est. 1RM",
   "recordDeadliftE1rm": "Deadlift est. 1RM",
-  "medalHistoryOwed": "You spent medals from a workout you deleted. The next {count} medals you earn make up for it. Bought medals are not touched.",
+  "medalHistoryOwed": "You spent medals from a workout you later changed or deleted. The next {count} medals you earn make up for it. Bought medals are not touched.",
   "@medalHistoryOwed": {
     "placeholders": {
       "count": {
@@ -1146,7 +1146,7 @@
   "progressSlower": "{change} slower than the first workout",
   "progressSame": "Same as the first workout",
   "progressOnePoint": "One more workout and you'll see a line here.",
-  "progressTapHint": "Tap a point to see that workout.",
+  "progressTapHint": "Tap the chart to see a workout.",
   "progressNewBest": "New best",
   "progressFirst": "First workout",
   "progressBestStar": "A star marks a new best.",
@@ -1159,7 +1159,7 @@
   "bodyWeightSame": "Same as your first entry",
   "bodyWeightWorkouts": "{count, plural, =1{1 workout in that time} other{{count} workouts in that time}}",
   "bodyWeightOnePoint": "Log your weight again and you'll see a line here.",
-  "bodyWeightTapHint": "Tap a point to see that day.",
+  "bodyWeightTapHint": "Tap the chart to see a day.",
   "bodyWeightFirst": "First entry",
   "bodyWeightPrevious": "Previous entry",
   "bodyWeightNext": "Next entry",
@@ -1362,5 +1362,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "logUseLastTitle": "Replace these sets?",
+  "logUseLastBody": "The sets you entered for this exercise are replaced by last time's.",
+  "rankingsWeeklyDistance": "Weekly running"
 }
