@@ -20,6 +20,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | SU-3 | Impossible age, height and weight are refused; the limits themselves work |
 | SU-4 | A full form opens Home, and Character shows the name |
 | SU-5 | The whole sign up works in Korean |
+| SU-6 | Pounds and inches can be chosen before the form |
 
 ### Coming back
 
@@ -37,6 +38,8 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | WL-4 | An unfinished workout survives closing the app, and can be cleared |
 | WL-5 | An own exercise can be made, logged and found again |
 | WL-6 | A past date can be picked, a future one cannot |
+| WL-7 | A tapped box is empty, and leaving it brings the number back |
+| WL-8 | Each exercise names its target muscles in the list, the log and the saved workout |
 
 ### Running
 
@@ -75,6 +78,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | ST-1 | A workout moves the stats, and records list it |
 | ST-2 | Progress of one exercise compares two days |
 | ST-3 | A logged body weight shows the change and updates the profile |
+| ST-4 | A body weight can be logged for a past day, deleted and brought back |
 
 ### Muscle map
 
@@ -89,6 +93,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | RA-1 | My record gets a rank, and filters start at my groups |
 | RA-2 | A filter changes the rank, never the division |
 | RA-3 | Tapping a person shows their character and their rank in every category |
+| RA-4 | All three lifts give a total, by estimated one-rep max |
 
 ### Character and shop
 
@@ -99,6 +104,9 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | CH-3 | Medal history adds up to the balance |
 | CH-4 | With too few medals, Buy leads to the medal packs and back to the item; free medals are spent first |
 | CH-5 | Tapping the medal count on Home or Character opens the medal page |
+| CH-6 | Every medal pack adds the bought and free medals it says, and changes no stats |
+| CH-7 | Deleting a workout never takes bought medals |
+| CH-8 | Without any gear both bodies wear black swimwear |
 
 ### Coach
 
@@ -128,10 +136,11 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | # | Check |
 |---|---|
 | SE-1 | Language changes at once and is remembered |
-| SE-2 | Pounds, miles and inches, each chosen on its own, change what is shown, not what is saved |
+| SE-2 | Pounds change what is shown, not what is saved |
 | SE-3 | An edited profile shows in Character and Rankings |
 | SE-4 | Reset asks first, then empties the phone |
 | SE-5 | Reset keeps the bought medals that are left |
+| SE-6 | Weight, distance and height units are chosen apart |
 
 ## Cannot run yet: sign in
 
@@ -156,3 +165,5 @@ There are no accounts yet. Sign up today makes a profile on this phone only. D28
 | PH-3 | Google's test ads: rewarded video and banner |
 | PH-4 | Export my workouts opens the share sheet, and the file opens in Excel |
 | PH-5 | Android's back button and the iPhone's back swipe |
+| PH-6 | The purple horse icon shows on the home screen |
+| PH-7 | Updating from an older version keeps the workouts, medals and profile |

@@ -254,6 +254,29 @@ void main() {
       }
       expect(find.text('이번 주 운동'), findsOneWidget);
     });
+
+    check('SU-6 pounds and inches can be chosen before the form', () async {
+      await open();
+      await tap(find.text('Get started'));
+      await tap(find.text('lb'));
+      await tap(find.text('in'));
+      await tap(find.text('Next'));
+      await see('Weight (lb)');
+      await type('profileName', 'Michael');
+      await tap(find.text('Male'));
+      await type('profileAge', '30');
+      await type('profileHeight', '70');
+      await type('profileWeight', '200');
+      for (final c in ['Build muscle', 'Intermediate', 'Save profile']) {
+        await tap(find.text(c));
+      }
+      await tap(find.byTooltip('Settings'));
+      await tap(find.text('kg'));
+      await tap(find.text('cm'));
+      await tap(find.text('Edit profile'));
+      expect(find.text('177.8'), findsOneWidget);
+      expect(find.text('90.7'), findsOneWidget);
+    });
   });
 
   group('Coming back', () {
@@ -373,6 +396,45 @@ void main() {
       await tab('Log');
       await tap(find.byTooltip('Calendar'));
       expect(find.text('2026-12-21 (Mon)'), findsOneWidget);
+    });
+
+    check(
+      'WL-7 a tapped box is empty; leaving it brings the number back',
+      () async {
+        await signUp();
+        await tab('Log');
+        await add('bench_press', 'bench', [('80', '10')]);
+        await tap(key('weight_0_0'));
+        expect(fieldOf('weight_0_0'), isEmpty);
+        expect(textOf('logVolume'), '800 kg');
+        await tap(key('reps_0_0'));
+        expect(fieldOf('weight_0_0'), '80');
+        t.testTextInput.enterText('12');
+        await t.pumpAndSettle();
+        expect(textOf('logVolume'), '960 kg');
+        await tap(key('weight_0_0'));
+        await save(); // with a box still open
+        await see('960 kg');
+      },
+    );
+
+    check('WL-8 each exercise names its target muscles', () async {
+      await signUp();
+      const muscles = 'Target: Chest · Also: Triceps, Shoulders';
+      await tab('Log');
+      await tap(find.text('Add exercise'));
+      await type('exerciseSearch', 'bench press');
+      expect(textWith(muscles), findsWidgets);
+      await tap(key('pick_bench_press'));
+      expect(textWith(muscles), findsOneWidget);
+      await type('weight_0_0', '80');
+      await type('reps_0_0', '10');
+      await save();
+      await done();
+      await tab('Log');
+      await tap(find.byTooltip('Calendar'));
+      await tap(find.text('Push Day'));
+      await see(muscles);
     });
   });
 
@@ -585,6 +647,41 @@ void main() {
       await tab('Rankings');
       expect(textWith('80 – 90 kg'), findsWidgets);
     });
+
+    check(
+      'ST-4 a weight can be logged for a past day, deleted, undone',
+      () async {
+        Future<void> log(String kg) async {
+          await tap(key('bodyWeightLog'));
+          await type('bodyWeightField', kg);
+        }
+
+        await signUp();
+        await tab('Stats');
+        await tap(find.text('Progress'));
+        expect(key('bodyWeightDelete'), findsNothing); // one always stays
+        await log('301');
+        await tap(key('bodyWeightSave'));
+        expect(find.text('Enter a number from 30 to 300'), findsOneWidget);
+        await type('bodyWeightField', '95');
+        await tap(key('bodyWeightDate'));
+        await tap(find.text('1'));
+        await tap(find.text('OK'));
+        await tap(key('bodyWeightSave'));
+        // The past entry comes first; today's weight is still the latest.
+        expect(textOf('progressLatest'), '92 kg');
+        expect(textOf('progressChange'), '−3 kg since your first entry');
+        await tap(key('bodyWeightDelete'));
+        expect(textOf('progressLatest'), '95 kg');
+        await t.tap(find.text('Undo'));
+        await t.pumpAndSettle();
+        expect(textOf('progressLatest'), '92 kg');
+        await open();
+        await tab('Stats');
+        await tap(find.text('Progress'));
+        expect(textOf('progressChange'), '−3 kg since your first entry');
+      },
+    );
   });
 
   group('Muscle map', () {
@@ -667,6 +764,30 @@ void main() {
       );
       await tap(find.byType(CloseButton));
       expect(person, findsNothing);
+    });
+
+    check('RA-4 all three lifts give a total, by one-rep max', () async {
+      await signUp();
+      await tab('Log');
+      await add('bench_press', 'bench', [('80', '10')]);
+      await add('squat', 'squat', [('100', '5')]);
+      await add('deadlift', 'deadlift', [('120', '5')]);
+      await save();
+      await done();
+      await tab('Rankings');
+      // 106.7 + 116.7 + 140
+      await see('363.3 kg');
+      expect(textWith('Needs all 3 lifts'), findsNothing);
+      await _scrollTo(key('rankingsMyRow'));
+      await tap(key('rankingsMyRow'));
+      final person = key('rankingsPerson');
+      for (final value in ['Michael', '363.3 kg', '116.7 kg', '140 kg']) {
+        expect(
+          find.descendant(of: person, matching: textWith(value)),
+          findsOneWidget,
+          reason: value,
+        );
+      }
     });
   });
 
@@ -760,6 +881,105 @@ void main() {
         expect(key('medalsFree'), findsOneWidget);
         await tap(find.byType(BackButton));
       }
+    });
+
+    check('CH-6 every pack adds what it says, and changes no stats', () async {
+      await signUp();
+      await oneLift('80');
+      await tap(find.byType(MedalBalancePill));
+      var free = 40;
+      var paid = 0;
+      for (final (pack, bought, bonus, price) in [
+        ('small', 100, 10, '₩1,100'),
+        ('medium', 300, 45, '₩3,300'),
+        ('large', 500, 100, '₩5,500'),
+        ('huge', 1000, 300, '₩11,000'),
+      ]) {
+        await tap(key('medalPack_$pack'));
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: textWith(price),
+          ),
+          findsOneWidget,
+        );
+        await tap(key('medalBuyConfirm'));
+        free += bonus;
+        paid += bought;
+        await _scrollTo(key('medalsFree'));
+        String shown(String k) => textOf(k).replaceAll(',', '');
+        expect(shown('medalsFree'), '$free');
+        expect(shown('medalsPaid'), '$paid');
+      }
+      await tap(find.byType(BackButton));
+      expect(await medals(), 2395);
+      await tab('Stats');
+      expect(
+        find.descendant(
+          of: key('statsStat_strength'),
+          matching: textWith('25'),
+        ),
+        findsWidgets,
+      );
+    });
+
+    check('CH-7 deleting a workout never takes bought medals', () async {
+      await signUp();
+      await oneLift('80'); // 40 free
+      await tap(find.byType(MedalBalancePill));
+      await tap(key('medalPack_small')); // 50 free, 100 bought
+      await tap(key('medalBuyConfirm'));
+      await tap(find.byType(BackButton));
+      await tab('Character');
+      await tap(find.text('Shop'));
+      await tap(
+        find.descendant(
+          of: key('characterShop_gloves_power'),
+          matching: find.text('Buy'),
+        ),
+      );
+      await tap(key('characterBuyConfirm'));
+      await tap(find.text('Later'));
+      expect(await medals(), 50);
+      await tab('Log');
+      await tap(find.byTooltip('Calendar'));
+      await tap(find.text('Push Day'));
+      await tap(find.text('Delete'));
+      await tap(key('confirmDelete'));
+      await open();
+      expect(await medals(), 50);
+      await tap(find.byType(MedalBalancePill));
+      expect(textOf('medalsPaid'), '50');
+      await see('The next 40 medals you earn make up for it.');
+    });
+
+    check('CH-8 without any gear both bodies wear swimwear', () async {
+      await signUp();
+      await tab('Character');
+      expect(key('characterUnder_shirt'), findsOneWidget);
+      for (final slot in ['shirt', 'shorts']) {
+        await tap(key('CharacterSlot.$slot'));
+        await tap(find.text('Unequip'));
+      }
+      for (final figure in ['Female', 'Male']) {
+        await tap(find.text(figure));
+        for (final part in ['shirt', 'shorts', 'shoes']) {
+          expect(key('characterUnder_$part'), findsNothing, reason: part);
+        }
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName ==
+                    'assets/images/character/${figure.toLowerCase()}/base.png',
+          ),
+          findsWidgets,
+        );
+      }
+      await open();
+      await tab('Character');
+      expect(key('characterUnder_shirt'), findsNothing);
     });
   });
 
@@ -994,7 +1214,7 @@ void main() {
       expect(textOf('progressLatest'), '92 kg');
     });
 
-    check('SE-2 weight, distance and height units are chosen apart', () async {
+    check('SE-6 weight, distance and height units are chosen apart', () async {
       await signUp();
       await settings();
       await tap(find.text('mi'));
