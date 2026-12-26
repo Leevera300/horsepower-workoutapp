@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/coach_controller.dart';
-import 'package:horsepower/data/database.dart';
 import 'package:horsepower/data/derived.dart';
+import 'package:horsepower/data/medal_store.dart';
 import 'package:horsepower/data/pro_membership.dart';
 import 'package:horsepower/data/workout_csv.dart';
 import 'package:horsepower/data/workout_repository.dart';
@@ -78,12 +78,14 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context);
     final ko = Localizations.localeOf(context).languageCode == 'ko';
-    final db = ref.read(databaseProvider);
+    final medals = ref.read(medalStoreProvider);
+    final paid = ref.read(medalSplitProvider).paid;
     final drafts = ref.read(draftStoreProvider);
     final coach = ref.read(coachProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final body = [
       l.settingsResetBody,
+      if (paid > 0) l.settingsResetPaid(paid),
       if (ref.read(coachProvider).waits(refreshToday(ref)))
         l.settingsResetCoachWait,
     ].join(' ');
@@ -116,7 +118,7 @@ class SettingsScreen extends ConsumerWidget {
     try {
       await drafts.write(null);
       await coach.reset();
-      await db.reset();
+      await medals.resetData();
     } on Object catch (e, stack) {
       reportFailure(e, stack, messenger, l.actionFailed);
     }

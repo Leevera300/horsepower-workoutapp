@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:horsepower/app/profile_gate.dart';
+import 'package:horsepower/domain/character_catalog.dart';
 import 'package:horsepower/features/ads/ad_banner_bar.dart';
 import 'package:horsepower/features/ai_coach/ai_coach_screen.dart';
 import 'package:horsepower/features/character/character_screen.dart';
@@ -112,7 +113,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/medal-history',
-        builder: (_, _) => const MedalHistoryScreen(),
+        builder: (_, state) => MedalHistoryScreen(
+          item: catalogItem(state.uri.queryParameters['item']),
+        ),
       ),
       GoRoute(path: '/pro', builder: (_, _) => const ProScreen()),
       GoRoute(path: '/ai-coach', builder: (_, _) => const AiCoachScreen()),

@@ -2,15 +2,18 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:horsepower/app/clock.dart';
+import 'package:horsepower/data/body_weight_repository.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/profile.dart';
 
 /// The one local profile.
 class ProfileRepository {
-  ProfileRepository(this._db);
+  ProfileRepository(this._db, [this._clock = DateTime.now]);
 
   final AppDatabase _db;
+  final DateTime Function() _clock;
 
   SimpleSelectStatement<$ProfilesTable, ProfileRow> get _current =>
       _db.select(_db.profiles)
@@ -21,9 +24,11 @@ class ProfileRepository {
 
   Future<Profile?> load() async => _toModel(await _current.getSingleOrNull());
 
-  /// A profile with a new id replaces the old one.
+  /// A profile with a new id replaces the old one. A changed weight is also
+  /// today's entry in the body weight history.
   Future<void> save(Profile p) => _db.transaction(() async {
     final now = DateTime.now().toUtc();
+    final old = await load();
     await (_db.update(_db.profiles)
           ..where((t) => t.id.equals(p.id).not() & t.deletedAt.isNull()))
         .write(ProfilesCompanion(deletedAt: Value(now), updatedAt: Value(now)));
@@ -45,6 +50,9 @@ class ProfileRepository {
             deletedAt: const Value(null),
           ),
         );
+    if (old?.id != p.id || old?.weightKg != p.weightKg) {
+      await BodyWeightRepository(_db).save(todayOf(_clock), p.weightKg);
+    }
   });
 
   static Profile? _toModel(ProfileRow? r) => r == null
@@ -67,7 +75,8 @@ class ProfileRepository {
 }
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
-  (ref) => ProfileRepository(ref.watch(databaseProvider)),
+  (ref) =>
+      ProfileRepository(ref.watch(databaseProvider), ref.watch(clockProvider)),
 );
 
 final profileProvider = StreamProvider<Profile?>(

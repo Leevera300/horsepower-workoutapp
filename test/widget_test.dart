@@ -371,11 +371,11 @@ void main() {
     expect(find.byKey(const Key('rankings')), findsOneWidget);
     await _tab(tester, 'Character');
     expect(find.byKey(const Key('character')), findsOneWidget);
-    await tester.ensureVisible(find.text('Medal history'));
+    await tester.ensureVisible(find.text('Buy medals & history'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Medal history'));
+    await tester.tap(find.text('Buy medals & history'));
     await tester.pumpAndSettle();
-    expect(_title('Medal history'), findsOneWidget);
+    expect(_title('Buy medals & history'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('character')), findsOneWidget);

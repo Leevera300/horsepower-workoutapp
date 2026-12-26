@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/app/clock.dart';
+import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/character_repository.dart';
 import 'package:horsepower/data/database.dart';
@@ -17,6 +18,7 @@ import 'package:horsepower/features/character/character_screen.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/l10n/app_localizations_en.dart';
 import 'package:horsepower/l10n/app_localizations_ko.dart';
+import 'package:horsepower/shared/character_stage.dart';
 import 'package:horsepower/shared/item_name.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,7 +148,7 @@ void main() {
 
   testWidgets('Korean', (tester) async {
     await _pump(tester, lang: 'ko');
-    for (final t in ['캐릭터', '외형', '상점', '루키 디비전', '메달 내역']) {
+    for (final t in ['캐릭터', '외형', '상점', '루키 디비전', '메달 구매 및 내역']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
     expect(find.text('비어 있음'), findsNWidgets(5));
@@ -224,7 +226,7 @@ void main() {
     await tester.ensureVisible(_shop('gloves_power'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Buy: Power Gloves'), findsOneWidget);
-    expect(find.bySemanticsLabel('Locked: Neon Shirt'), findsOneWidget);
+    expect(find.bySemanticsLabel('Buy: Neon Shirt'), findsOneWidget);
     await _tap(tester, find.text('Owned').first);
     expect(find.bySemanticsLabel('Unequip: Iron Shirt'), findsOneWidget);
     handle.dispose();
@@ -257,7 +259,9 @@ void main() {
     expect(image.assetName, 'assets/images/character/male/shoes_gold.png');
   });
 
-  testWidgets('a debt shows as zero and is added to the price', (tester) async {
+  testWidgets('a debt shows as zero and bought medals need not repay it', (
+    tester,
+  ) async {
     await _pump(tester, db: await _database(medals: -70));
     expect(
       find.descendant(
@@ -267,7 +271,30 @@ void main() {
       findsOneWidget,
     );
     await _tap(tester, find.text('Shop'));
-    expect(_in('characterShop_shoes_gold', 'Need 190 more'), findsOneWidget);
+    expect(_in('characterShop_shoes_gold', 'Need 120 more'), findsOneWidget);
+  });
+
+  testWidgets('swimwear shows only once every garment is off', (tester) async {
+    Finder under(String slot) => find.byKey(ValueKey('characterUnder_$slot'));
+    Future<void> show(List<String> ids) => _pump(
+      tester,
+      home: CharacterFigure({
+        for (final id in ids) catalogItem(id)!.slot: catalogItem(id)!,
+      }, height: 300),
+    );
+
+    await show(['shirt_iron', 'gloves_power']);
+    for (final slot in ['shoes', 'shirt', 'gloves']) {
+      expect(under(slot), findsOneWidget);
+      for (final figure in Figure.values) {
+        final path = 'assets/images/character/${figure.name}/under_$slot.png';
+        expect(File(path).existsSync(), isTrue, reason: path);
+      }
+    }
+    expect(under('shorts'), findsNothing);
+
+    await show([]);
+    expect(find.byType(Image), findsOneWidget);
   });
 
   testWidgets('the slot sheet equips and unequips', (tester) async {
@@ -288,12 +315,6 @@ void main() {
     await _pump(tester, db: db);
     await _tap(tester, find.text('Shop'));
     expect(_in('characterShop_shoes_gold', 'Need 40 more'), findsOneWidget);
-    final button = find.descendant(
-      of: find.byKey(const ValueKey('characterShop_shoes_gold')),
-      matching: find.byType(OutlinedButton),
-    );
-    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
-
     final c = ProviderScope.containerOf(
       tester.element(find.byType(CharacterScreen)),
     );

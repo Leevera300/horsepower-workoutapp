@@ -16,7 +16,10 @@ enum ProgressMetric {
   totalReps,
   distance,
   pace,
-  time;
+  time,
+
+  /// Of the user, not of an exercise; it shares the chart.
+  bodyWeight;
 
   bool get lowerIsBetter => this == pace;
 }
@@ -154,6 +157,8 @@ List<ProgressPoint> exerciseProgress(
         seconds += s.durationSeconds!;
       }
       return (km > 0 ? seconds / km : 0, null);
+    case ProgressMetric.bodyWeight:
+      return (0, null);
   }
 }
 

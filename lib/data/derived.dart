@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/clock.dart';
 import 'package:horsepower/data/coach_controller.dart';
@@ -65,14 +63,14 @@ final statsProvider = Provider<UserStats>(
   ),
 );
 
-/// What the ledger adds up to; see [medalBalance] for when it is negative.
-final ledgerSumProvider = Provider<int>(
-  (ref) => medalBalance(ref.watch(ledgerProvider).value ?? const []),
+/// Free and bought medals apart, for the medal page only.
+final medalSplitProvider = Provider<MedalSplit>(
+  (ref) => medalSplit(ref.watch(ledgerProvider).value ?? const []),
 );
 
 /// The medals there are to spend, never below zero.
 final medalBalanceProvider = Provider<int>(
-  (ref) => math.max(0, ref.watch(ledgerSumProvider)),
+  (ref) => spendableMedals(ref.watch(medalSplitProvider)),
 );
 
 /// What to train next, fitted to the profile.

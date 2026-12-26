@@ -9,6 +9,7 @@ import 'package:horsepower/features/stats/progress_metric_format.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/panel_card.dart';
+import 'package:horsepower/shared/target_muscles.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Every exercise the user has done, each opening its chart. Nothing before
@@ -69,9 +70,17 @@ class _Row extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    exerciseName(l, id),
-                    style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exerciseName(l, id),
+                        style: t.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      TargetMuscles(id),
+                    ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),

@@ -30,8 +30,14 @@ const List<CharacterSlot> _layers = [
   CharacterSlot.gloves,
 ];
 
-/// The character in what it wears: a body in plain clothes with one picture
-/// per worn item on top, `assets/images/character/<figure>/<item id>.png`
+const Set<CharacterSlot> _clothes = {
+  CharacterSlot.shoes,
+  CharacterSlot.shorts,
+  CharacterSlot.shirt,
+};
+
+/// The character in what it wears: a body in black swimwear, the outlines that
+/// hide it under each worn garment, and one picture per worn item on top, `assets/images/character/<figure>/<item id>.png`
 /// (made by tool/make_character_layers.py).
 class CharacterFigure extends ConsumerWidget {
   const CharacterFigure(
@@ -51,6 +57,16 @@ class CharacterFigure extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final worn = [for (final slot in _layers) ?equipped[slot]];
+    final under = [
+      // Plain shoes with any clothes; barefoot only in swimwear.
+      if (worn.any((i) => _clothes.contains(i.slot))) CharacterSlot.shoes,
+      for (final slot in const [
+        CharacterSlot.shorts,
+        CharacterSlot.shirt,
+        CharacterSlot.gloves,
+      ])
+        if (equipped[slot] != null) slot,
+    ];
     final body = figure ?? ref.watch<Figure>(figureProvider);
     final folder = 'assets/images/character/${body.name}';
     Widget layer(String name, {Key? key}) => Image.asset(
@@ -74,6 +90,11 @@ class CharacterFigure extends ConsumerWidget {
           child: Stack(
             children: [
               layer('base'),
+              for (final slot in under)
+                layer(
+                  'under_${slot.name}',
+                  key: ValueKey('characterUnder_${slot.name}'),
+                ),
               for (final item in worn)
                 inItemColor(
                   item,

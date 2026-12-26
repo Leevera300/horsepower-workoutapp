@@ -10,6 +10,7 @@ import 'package:horsepower/shared/exercise_name.dart';
 import 'package:horsepower/shared/muscle_name.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/report_failure.dart';
+import 'package:horsepower/shared/target_muscles.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Returns the picked exercise id. Running has its own tab.
@@ -139,10 +140,7 @@ class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
     Widget tile(Exercise e, {Widget? trailing}) => ListTile(
       key: Key('pick_${e.id}'),
       title: Text(exerciseName(l, e.id)),
-      subtitle: Text(
-        e.muscles.map((m) => muscleName(l, m)).join(' · '),
-        style: const TextStyle(color: AppColors.textMuted),
-      ),
+      subtitle: TargetMuscles(e.id),
       trailing: trailing,
       onTap: () => Navigator.pop(context, e.id),
     );

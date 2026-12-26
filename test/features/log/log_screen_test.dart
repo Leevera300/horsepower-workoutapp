@@ -166,6 +166,47 @@ String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(_key(key)).data!;
 
 void main() {
+  testWidgets('a tapped box is empty, and keeps its number if left', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _add(tester, 'bench_press', 'bench');
+    await _sets(tester, 0, [('80', '10'), ('80', '10')]);
+    String shown(String key) =>
+        tester.widget<TextField>(_key(key)).controller!.text;
+
+    await _tap(tester, _key('reps_0_1'));
+    expect(shown('reps_0_1'), '');
+    // Still counted, and copied by a new set.
+    expect(find.text('1,600 kg'), findsOneWidget);
+    await _tap(tester, find.text('Add Set'));
+    expect(shown('reps_0_1'), '10');
+    expect(shown('reps_0_2'), '10');
+
+    await _tap(tester, _key('weight_0_1'));
+    await _tap(tester, _key('reps_0_1'));
+    expect(shown('weight_0_1'), '80');
+    tester.testTextInput.enterText('8');
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('weight_0_2'));
+    expect(shown('reps_0_1'), '8');
+
+    // Saving with a box still open keeps its number.
+    await _save(tester);
+    final sets = (await _stored()).single.exercises.single.sets;
+    expect(sets.map((s) => s.reps), [10, 8, 10]);
+    expect(sets.map((s) => s.weightKg), [80, 80, 80]);
+  });
+
+  testWidgets('each exercise shows its target muscles', (tester) async {
+    await _pump(tester);
+    await _add(tester, 'bench_press', 'bench');
+    expect(
+      find.text('Target: Chest · Also: Triceps, Shoulders'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('saving scrolls to the first mistake', (tester) async {
     await _pump(tester);
     await _add(tester, 'bench_press', 'bench');

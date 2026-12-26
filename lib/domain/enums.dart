@@ -142,6 +142,7 @@ enum MedalReason {
   sevenDayStreak,
   workoutDouble,
   adBonus,
+  medalPurchase,
   shopPurchase,
   reversal,
 }

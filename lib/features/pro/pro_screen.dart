@@ -7,8 +7,8 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/report_failure.dart';
+import 'package:horsepower/shared/won.dart';
 import 'package:horsepower/shared/workout_format.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 String proPlanName(AppLocalizations l, ProPlan plan) => switch (plan) {
@@ -17,11 +17,7 @@ String proPlanName(AppLocalizations l, ProPlan plan) => switch (plan) {
 };
 
 String _price(AppLocalizations l, ProPlan plan) {
-  final won = NumberFormat.currency(
-    locale: l.localeName,
-    symbol: '₩',
-    decimalDigits: 0,
-  ).format(plan.price);
+  final won = formatWon(l, plan.price);
   return switch (plan) {
     ProPlan.monthly => l.proPricePerMonth(won),
     ProPlan.yearly => l.proPricePerYear(won),

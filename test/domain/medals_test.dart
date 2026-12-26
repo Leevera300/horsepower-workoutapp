@@ -230,4 +230,33 @@ void main() {
     // Shop entries do not affect reconciliation.
     expect(reconcile([curl('a', day(12, 7))], spent), spent);
   });
+
+  test('free medals go first, and a deleted workout spares bought ones', () {
+    const item = CharacterItem(id: 'belt', slot: CharacterSlot.belt, price: 20);
+    MedalTransaction bought(int amount) => MedalTransaction(
+      id: 'm$amount',
+      amount: amount,
+      reason: MedalReason.medalPurchase,
+      createdAt: day(12, 7),
+    );
+    MedalTransaction buy(List<MedalTransaction> l) =>
+        purchase(item, l, () => 'p', day(12, 8));
+    final earned = reconcile([curl('a', day(12, 7))]); // 20
+    final mixed = [...earned, bought(100)];
+    expect(medalSplit(mixed), (free: 20, paid: 100));
+    final once = [...mixed, buy(mixed)];
+    expect(medalSplit(once), (free: 0, paid: 100));
+    final twice = [...once, buy(once)];
+    expect(medalSplit(twice), (free: 0, paid: 80));
+
+    final deleted = reconcile([], twice);
+    expect(medalSplit(deleted), (free: -20, paid: 80));
+    expect(spendableMedals(medalSplit(deleted)), 80);
+    expect(medalSplit([...deleted, buy(deleted)]), (free: -20, paid: 60));
+    // Earned again, it only fills the gap.
+    expect(medalSplit(reconcile([curl('b', day(12, 8))], deleted)), (
+      free: 0,
+      paid: 80,
+    ));
+  });
 }
