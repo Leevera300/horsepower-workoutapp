@@ -248,7 +248,7 @@ def under(old, base):
     return {f"under_{s}": np.where(m[..., None], old, 0).astype(np.uint8) for s, m in areas.items()}
 
 
-def figure(path, name, swimwear="suit"):
+def figure(path, name, swimwear="tank"):
     a = np.array(Image.open(path).convert("RGBA"))
     assert a.shape == (768, 512, 4), a.shape
     out = ASSETS / "character" / name
