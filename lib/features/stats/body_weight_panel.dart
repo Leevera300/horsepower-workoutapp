@@ -110,9 +110,10 @@ class _LogDialog extends ConsumerStatefulWidget {
 
 class _LogDialogState extends ConsumerState<_LogDialog> {
   late final double _unit = AppLocalizations.of(context).units.kg;
-  late final _weight = TextEditingController(
-    text: shownMeasure(widget.latestKg, _unit),
-  );
+  late final String _old = shownMeasure(widget.latestKg, _unit);
+  late final _weight = TextEditingController(text: _old)..selection = _all;
+  TextSelection get _all =>
+      TextSelection(baseOffset: 0, extentOffset: _old.length);
   late DateTime _date = todayOf(ref.read(clockProvider));
   String? _error;
 
@@ -120,6 +121,11 @@ class _LogDialogState extends ConsumerState<_LogDialog> {
   void dispose() {
     _weight.dispose();
     super.dispose();
+  }
+
+  /// Typing replaces the old weight instead of adding to it.
+  void _selectOld() {
+    if (_weight.text == _old) _weight.selection = _all;
   }
 
   Future<void> _pickDate() async {
@@ -168,6 +174,7 @@ class _LogDialogState extends ConsumerState<_LogDialog> {
             key: const Key('bodyWeightField'),
             controller: _weight,
             autofocus: true,
+            onTap: _selectOld,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               labelText: l.profileWeightKg,

@@ -77,7 +77,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 |---|---|
 | ST-1 | A workout moves the stats, and records list it |
 | ST-2 | Progress of one exercise compares two days |
-| ST-3 | A logged body weight shows the change and updates the profile |
+| ST-3 | A logged body weight replaces the number in the box, shows the change and updates the profile |
 | ST-4 | A body weight can be logged for a past day, deleted and brought back |
 
 ### Muscle map
@@ -90,9 +90,9 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 
 | # | Check |
 |---|---|
-| RA-1 | My record gets a rank, and filters start at my groups |
+| RA-1 | My record gets a rank, filters start at my groups, and Total names the missing lifts |
 | RA-2 | A filter changes the rank, never the division |
-| RA-3 | Tapping a person shows their character and their rank in every category |
+| RA-3 | Tapping a person or my own card shows their character and their rank in every category |
 | RA-4 | All three lifts give a total, by estimated one-rep max |
 
 ### Character and shop
@@ -105,14 +105,14 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | CH-4 | With too few medals, Buy leads to the medal packs and back to the item; free medals are spent first |
 | CH-5 | Tapping the medal count on Home or Character opens the medal page |
 | CH-6 | Every medal pack adds the bought and free medals it says, and changes no stats |
-| CH-7 | Deleting a workout never takes bought medals |
-| CH-8 | Without any gear both bodies wear black swimwear |
+| CH-7 | Deleting a workout never takes bought medals, and a pack bought afterwards still arrives in full |
+| CH-8 | Without any gear both bodies wear black swimwear, and every slot says None |
 
 ### Coach
 
 | # | Check |
 |---|---|
-| CO-1 | One full workout unlocks a plan that fills the log |
+| CO-1 | One full workout unlocks a plan that fills the log; after a change to pounds it asks for plate weights |
 | CO-2 | A free user waits 7 days for a new plan |
 
 ### Pro

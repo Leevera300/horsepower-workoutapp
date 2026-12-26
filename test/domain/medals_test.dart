@@ -253,20 +253,36 @@ void main() {
         purchase(item, l, () => 'p', day(12, 8));
     final earned = reconcile([curl('a', day(12, 7))]); // 20
     final mixed = [...earned, bought(100)];
-    expect(medalSplit(mixed), (free: 20, paid: 100));
+    expect(medalSplit(mixed), (free: 20, paid: 100, owed: 0));
     final once = [...mixed, buy(mixed)];
-    expect(medalSplit(once), (free: 0, paid: 100));
+    expect(medalSplit(once), (free: 0, paid: 100, owed: 0));
     final twice = [...once, buy(once)];
-    expect(medalSplit(twice), (free: 0, paid: 80));
+    expect(medalSplit(twice), (free: 0, paid: 80, owed: 0));
 
     final deleted = reconcile([], twice);
-    expect(medalSplit(deleted), (free: -20, paid: 80));
+    expect(medalSplit(deleted), (free: 0, paid: 80, owed: 20));
     expect(spendableMedals(medalSplit(deleted)), 80);
-    expect(medalSplit([...deleted, buy(deleted)]), (free: -20, paid: 60));
+    expect(medalSplit([...deleted, buy(deleted)]), (
+      free: 0,
+      paid: 60,
+      owed: 20,
+    ));
     // Earned again, it only fills the gap.
     expect(medalSplit(reconcile([curl('b', day(12, 8))], deleted)), (
       free: 0,
       paid: 80,
+      owed: 0,
     ));
+    // A pack arrives in full; only earned medals repay.
+    final pack = [
+      ...deleted,
+      bought(100),
+      bought(10).copyWith(id: 'bonus', reason: MedalReason.medalPackBonus),
+    ];
+    expect(medalSplit(pack), (free: 10, paid: 180, owed: 20));
+    final again = reconcile([curl('b', day(12, 8))], pack);
+    expect(medalSplit(again), (free: 10, paid: 180, owed: 0));
+    // Nor does a deletion after the pack take the bonus.
+    expect(medalSplit(reconcile([], again)), (free: 10, paid: 180, owed: 20));
   });
 }

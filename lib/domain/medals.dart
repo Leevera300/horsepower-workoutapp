@@ -220,28 +220,45 @@ List<MedalTransaction> reconcileLedger(
 int medalBalance(Iterable<MedalTransaction> ledger) =>
     ledger.fold(0, (sum, t) => sum + t.amount);
 
-/// The medals left by where they came from. `free` can be negative, after
-/// deleting a workout whose medals were spent: the next earned medals repay
-/// it, never the ones bought with money.
-typedef MedalSplit = ({int free, int paid});
+/// The medals left by where they came from. `owed` is what was spent from a
+/// workout that is now deleted: only earned medals repay it, never bought ones
+/// or the bonus that came with them.
+typedef MedalSplit = ({int free, int paid, int owed});
 
+/// [ledger] is oldest first.
 MedalSplit medalSplit(Iterable<MedalTransaction> ledger) {
-  final paid = ledger.fold(
-    0,
-    (sum, t) => switch (t.reason) {
-      MedalReason.medalPurchase => sum + t.amount,
-      MedalReason.shopPurchase => sum - paidPart(t),
-      _ => sum,
-    },
+  var earned = 0; // Below zero is owed.
+  var bonus = 0;
+  var paid = 0;
+  for (final t in ledger) {
+    if (t.reason == MedalReason.medalPurchase) {
+      paid += t.amount;
+    } else if (t.reason == MedalReason.medalPackBonus) {
+      bonus += t.amount;
+    } else if (t.reason == MedalReason.shopPurchase) {
+      paid -= paidPart(t);
+      // Earned medals go first, then the bonus.
+      final spent = -t.amount - paidPart(t);
+      final int left = math.max(0, earned);
+      final int fromBonus = math.min(math.max(0, spent - left), bonus);
+      bonus -= fromBonus;
+      earned -= spent - fromBonus;
+    } else {
+      earned += t.amount;
+    }
+  }
+  return (
+    free: math.max(0, earned) + bonus,
+    paid: paid,
+    owed: math.max(0, -earned),
   );
-  return (free: medalBalance(ledger) - paid, paid: paid);
 }
 
 /// How many bought medals a shop purchase took.
 int paidPart(MedalTransaction t) => t.params['paid'] as int? ?? 0;
 
-/// The medals there are to spend, never below zero.
-int spendableMedals(MedalSplit split) => math.max(0, split.free) + split.paid;
+/// The medals there are to spend.
+int spendableMedals(MedalSplit split) => split.free + split.paid;
 
 /// The ledger entry buying [item], with free medals first; throws
 /// [InsufficientMedals].
@@ -256,7 +273,7 @@ MedalTransaction purchase(
   if (balance < item.price) {
     throw InsufficientMedals(balance: balance, price: item.price);
   }
-  final paid = item.price - math.max(0, split.free);
+  final paid = item.price - split.free;
   return MedalTransaction(
     id: newId(),
     amount: -item.price,

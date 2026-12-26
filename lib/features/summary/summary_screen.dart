@@ -19,6 +19,7 @@ import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/record_format.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -200,6 +201,16 @@ class SummaryScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: pair(recordName(l, r.type), record(r)),
                 ),
+            if (s.records.any((r) => r.type == RecordType.powerliftingTotal))
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  Localizations.localeOf(context).languageCode == 'ko'
+                      ? keepAll(l.summaryTotalNote)
+                      : l.summaryTotalNote,
+                  style: muted,
+                ),
+              ),
           ],
         ),
       ),
