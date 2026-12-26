@@ -32,9 +32,8 @@ int? _age(String s) {
 }
 
 /// [value] in units of [unit], as it goes into a field.
-String shownMeasure(double? value, double unit) => value == null
-    ? ''
-    : _number(unit == 1 ? value : (value / unit * 10).round() / 10);
+String shownMeasure(double? value, double unit) =>
+    value == null ? '' : _number((value / unit * 10).round() / 10);
 
 /// The metric value typed in [c]. Left as it was, it is [initial] itself, not
 /// what rounding made of it.
@@ -55,8 +54,7 @@ String measureRangeError(AppLocalizations l, int min, int max, double unit) =>
     l.profileRangeError((min / unit).ceil(), (max / unit).floor());
 
 /// '92' rather than '92.0'.
-String _number(double? v) =>
-    v == null ? '' : v.toString().replaceFirst(RegExp(r'\.0$'), '');
+String _number(double v) => v.toString().replaceFirst(RegExp(r'\.0$'), '');
 
 class _ProfileFormState extends ConsumerState<ProfileForm> {
   final _form = GlobalKey<FormState>();
