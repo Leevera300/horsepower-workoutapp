@@ -49,13 +49,6 @@ class CharacterTabNotifier extends Notifier<CharacterTab> {
 
 const _gap = 10.0;
 
-/// Without an item the character wears plain clothes here.
-const Set<CharacterSlot> _plainSlots = {
-  CharacterSlot.shirt,
-  CharacterSlot.shorts,
-  CharacterSlot.shoes,
-};
-
 String _keep(BuildContext context, String s) =>
     Localizations.localeOf(context).languageCode == 'ko' ? keepAll(s) : s;
 
@@ -285,7 +278,15 @@ class _SlotGrid extends StatelessWidget {
               ConstrainedBox(
                 constraints: BoxConstraints.tightFor(width: width)
                     .copyWith(minHeight: 132 * scale),
-                child: _SlotTile(slot, wardrobe.equipped[slot]),
+                child: _SlotTile(
+                  slot,
+                  wardrobe.equipped[slot],
+                  // As CharacterFigure draws it: barefoot only in swimwear.
+                  plain:
+                      slot == CharacterSlot.shoes &&
+                      (wardrobe.equipped[CharacterSlot.shirt] != null ||
+                          wardrobe.equipped[CharacterSlot.shorts] != null),
+                ),
               ),
           ],
         );
@@ -295,10 +296,13 @@ class _SlotGrid extends StatelessWidget {
 }
 
 class _SlotTile extends StatelessWidget {
-  const _SlotTile(this.slot, this.item);
+  const _SlotTile(this.slot, this.item, {required this.plain});
 
   final CharacterSlot slot;
   final CharacterItem? item;
+
+  /// Whether something plain is worn here without an item.
+  final bool plain;
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +360,7 @@ class _SlotTile extends StatelessWidget {
                       ),
                     Text(
                       worn == null
-                          ? _plainSlots.contains(slot)
+                          ? plain
                                 ? l.characterPlain
                                 : l.characterEmpty
                           : _keep(context, itemName(l, worn.id)),

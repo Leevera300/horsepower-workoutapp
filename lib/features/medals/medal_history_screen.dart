@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/derived.dart';
@@ -7,7 +5,6 @@ import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/medal_store.dart';
 import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/medals.dart';
-import 'package:horsepower/features/home/home_screen.dart' show keepAll;
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/item_name.dart';
 import 'package:horsepower/shared/medal_balance_pill.dart';
@@ -15,9 +12,13 @@ import 'package:horsepower/shared/medal_reason.dart';
 import 'package:horsepower/shared/neon_button.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/report_failure.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/won.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+
+String _keep(BuildContext context, String s) =>
+    Localizations.localeOf(context).languageCode == 'ko' ? keepAll(s) : s;
 
 /// Free and bought medals, the packs to buy, and every change so far.
 class MedalHistoryScreen extends ConsumerWidget {
@@ -40,10 +41,15 @@ class MedalHistoryScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.panel,
         scrollable: true,
-        title: Text(l.medalBuyConfirmTitle(pack.medals, pack.bonus)),
+        title: Text(
+          _keep(context, l.medalBuyConfirmTitle(pack.medals, pack.bonus)),
+        ),
         content: Text(
-          '${l.medalBuyConfirmBody(formatWon(l, pack.price), pack.bonus)}\n'
-          '${l.proTestNote}',
+          _keep(
+            context,
+            '${l.medalBuyConfirmBody(formatWon(l, pack.price), pack.bonus)}\n'
+            '${l.proTestNote}',
+          ),
         ),
         actions: [
           TextButton(
@@ -79,20 +85,13 @@ class MedalHistoryScreen extends ConsumerWidget {
     final locale = Localizations.localeOf(context);
     final date = DateFormat.yMMMd(locale.toString());
     final number = NumberFormat.decimalPattern(locale.toString());
-    String k(String s) => locale.languageCode == 'ko' ? keepAll(s) : s;
+    String k(String s) => _keep(context, s);
     final ledger = ref.watch(ledgerProvider).value ?? const [];
     final entries = ledger.reversed.toList();
     final split = ref.watch(medalSplitProvider);
     final balance = ref.watch(medalBalanceProvider);
     final short = item == null ? 0 : item!.price - balance;
-    // Bonus medals first make up for missing free ones.
-    bool enough(MedalPack p) =>
-        short > 0 &&
-        spendableMedals((
-              free: split.free + p.bonus,
-              paid: split.paid + p.medals,
-            )) >=
-            item!.price;
+    bool enough(MedalPack p) => short > 0 && p.medals + p.bonus >= short;
     final smallest = MedalPack.values.where(enough).firstOrNull;
     final muted = t.bodySmall?.copyWith(color: AppColors.textMuted);
 
@@ -126,11 +125,7 @@ class MedalHistoryScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      share(
-                        'medalsFree',
-                        l.medalsFree,
-                        math.max(0, split.free),
-                      ),
+                      share('medalsFree', l.medalsFree, split.free),
                       share('medalsPaid', l.medalsPaid, split.paid),
                     ],
                   ),
@@ -143,11 +138,11 @@ class MedalHistoryScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            if (split.free < 0)
+            if (split.owed > 0)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.md),
                 child: Text(
-                  k(l.medalHistoryOwed(-split.free)),
+                  k(l.medalHistoryOwed(split.owed)),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
@@ -183,23 +178,31 @@ class MedalHistoryScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  l.medalPackSize(pack.medals, pack.bonus),
-                                  style: t.titleMedium,
-                                ),
-                                Text(
-                                  l.medalPackBonus(
-                                    pack.bonus * 100 ~/ pack.medals,
+                                WholeWords(
+                                  Text(
+                                    k(l.medalPackSize(pack.medals, pack.bonus)),
+                                    style: t.titleMedium,
                                   ),
-                                  style: t.bodySmall?.copyWith(
-                                    color: AppColors.medalGold,
+                                ),
+                                WholeWords(
+                                  Text(
+                                    k(
+                                      l.medalPackBonus(
+                                        pack.bonus * 100 ~/ pack.medals,
+                                      ),
+                                    ),
+                                    style: t.bodySmall?.copyWith(
+                                      color: AppColors.medalGold,
+                                    ),
                                   ),
                                 ),
                                 if (pack == smallest)
-                                  Text(
-                                    k(l.medalPackEnough),
-                                    style: t.bodySmall?.copyWith(
-                                      color: AppColors.primary,
+                                  WholeWords(
+                                    Text(
+                                      k(l.medalPackEnough),
+                                      style: t.bodySmall?.copyWith(
+                                        color: AppColors.primary,
+                                      ),
                                     ),
                                   ),
                               ],

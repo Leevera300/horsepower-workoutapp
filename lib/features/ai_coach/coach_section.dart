@@ -21,6 +21,7 @@ import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:horsepower/shared/status_chip.dart';
 import 'package:horsepower/shared/target_muscles.dart';
+import 'package:horsepower/shared/units.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -428,6 +429,10 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
     ];
   }
 
+  /// The units may have changed since the plan was made.
+  double? _kg(AppLocalizations l, PlannedExercise e) =>
+      e.kg == null ? null : plateKg(e.kg!, pounds: l.units.pounds);
+
   /// "3 × 8 · 60 kg", "3 × 30 s" or "20 min".
   String _amount(AppLocalizations l, PlannedExercise e) {
     final seconds = e.seconds;
@@ -439,7 +444,7 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
     }
     return [
       '${e.sets} × ${e.reps}',
-      if (e.kg != null) formatKg(l, e.kg!),
+      if (_kg(l, e) case final kg?) formatKg(l, kg),
     ].join(' · ');
   }
 
@@ -467,7 +472,7 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
                     for (var i = 0; i < e.sets; i++)
                       WorkoutSet(
                         id: '',
-                        weightKg: e.kg,
+                        weightKg: _kg(l, e),
                         reps: e.reps,
                         durationSeconds: e.seconds,
                       ),

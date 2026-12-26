@@ -418,6 +418,23 @@ CoachPlan? makePlan({
 
 const _lbKg = 0.45359237;
 
+/// [x] kilograms or pounds, down to what the plates allow.
+double _onPlates(double x, {required bool pounds}) {
+  final grid = x < (pounds ? 45 : 20)
+      ? (pounds ? 2.0 : 1.0)
+      : (pounds ? 5.0 : 2.5);
+  return math.max(grid, (x / grid + 1e-6).floorToDouble() * grid);
+}
+
+/// [kg] as someone who reads pounds or kilograms can load it. Only a weight
+/// from the other unit, such as 71.65 lb, is rounded; one typed as 52 stays.
+double plateKg(double kg, {required bool pounds}) {
+  final unit = pounds ? _lbKg : 1.0;
+  final x = kg / unit;
+  final typed = [4, 10].any((n) => (x - (x * n).round() / n).abs() < 0.001);
+  return typed ? kg : _onPlates(x, pounds: pounds) * unit;
+}
+
 /// The weight for [sets] of [target] reps, from the last time the exercise was
 /// done. Null without a weight to go by.
 double? _suggestedKg(
@@ -439,13 +456,10 @@ double? _suggestedKg(
   // Steps and rounding follow the plates of the unit the user reads.
   final unit = pounds ? _lbKg : 1.0;
   final smallBelow = pounds ? 45 : 20;
-  double rounded(double x) {
-    final grid = x < smallBelow ? (pounds ? 2.0 : 1.0) : (pounds ? 5.0 : 2.5);
-    return math.max(grid, (x / grid + 1e-6).floorToDouble() * grid);
-  }
+  double rounded(double x) => _onPlates(x, pounds: pounds);
 
   final topKg = weighted.map((s) => s.weightKg!).reduce(math.max);
-  final top = topKg / unit;
+  final top = plateKg(topKg, pounds: pounds) / unit;
   final atTop = [
     for (final s in weighted)
       if (s.weightKg == topKg) s.reps!,

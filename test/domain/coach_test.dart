@@ -379,6 +379,12 @@ void main() {
       expect(pounds('squat', 200), closeTo(210, 1e-6));
       expect(pounds('bench_press', 100), closeTo(105, 1e-6));
       expect(pounds('bench_press', 30), closeTo(32, 1e-6));
+      // Lifted in kilograms: 71.65 lb is not on any bar.
+      expect(pounds('bench_press', 32.5 / lb), closeTo(75, 1e-6));
+      expect(kg('bench_press', four(32.5, 4), pounds: true)! / lb, 70);
+      // Odd weights typed by the user stay.
+      expect(kg('bench_press', four(61.2, 4)), 61.2);
+      expect(kg('bench_press', four(52 * lb, 4), pounds: true)! / lb, 52);
     });
 
     test('do not rise from fewer sets than planned', () {

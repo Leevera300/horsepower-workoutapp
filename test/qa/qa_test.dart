@@ -710,7 +710,7 @@ void main() {
       await tab('Home');
       await oneLift('80');
       await tab('Rankings');
-      await see('Needs all 3 lifts');
+      await see('Missing: Squat, Deadlift');
       await tap(find.text('Bench Press'));
       expect(textWith('#'), findsWidgets);
       await see('106.7 kg'); // 80 kg for 10 reps
@@ -764,6 +764,11 @@ void main() {
       );
       await tap(find.byType(CloseButton));
       expect(person, findsNothing);
+      await tap(key('rankingsMine'));
+      expect(
+        find.descendant(of: person, matching: textWith('Michael')),
+        findsOneWidget,
+      );
     });
 
     check('RA-4 all three lifts give a total, by one-rep max', () async {
@@ -777,7 +782,7 @@ void main() {
       await tab('Rankings');
       // 106.7 + 116.7 + 140
       await see('363.3 kg');
-      expect(textWith('Needs all 3 lifts'), findsNothing);
+      expect(textWith('Missing'), findsNothing);
       await _scrollTo(key('rankingsMyRow'));
       await tap(key('rankingsMyRow'));
       final person = key('rankingsPerson');
@@ -951,6 +956,12 @@ void main() {
       await tap(find.byType(MedalBalancePill));
       expect(textOf('medalsPaid'), '50');
       await see('The next 40 medals you earn make up for it.');
+      // A pack bought now still arrives in full.
+      await tap(key('medalPack_small'));
+      await tap(key('medalBuyConfirm'));
+      await _scrollTo(key('medalsFree'));
+      expect(textOf('medalsFree'), '10');
+      expect(textOf('medalsPaid'), '150');
     });
 
     check('CH-8 without any gear both bodies wear swimwear', () async {
@@ -977,6 +988,8 @@ void main() {
           findsWidgets,
         );
       }
+      expect(find.text('Plain'), findsNothing);
+      expect(find.text('None'), findsNWidgets(8));
       await open();
       await tab('Character');
       expect(key('characterUnder_shirt'), findsNothing);
@@ -1018,6 +1031,18 @@ void main() {
       await coach();
       await _scrollTo(key('coachDay2'));
       expect(key('coachDay2'), findsOneWidget);
+      await open();
+      await tap(find.byTooltip('Settings'));
+      await tap(textWith('lb'));
+      await open();
+      await coach();
+      final weight = RegExp(r'· ([\d.]+) lb$');
+      final weights = [
+        for (final text in t.widgetList<Text>(find.byType(Text)))
+          ?weight.firstMatch(text.data ?? '')?[1],
+      ];
+      expect(weights, isNotEmpty);
+      expect(weights, everyElement(isNot(contains('.'))));
       await tap(key('coachStartDay0'));
       expect(key('log'), findsOneWidget);
       expect(key('exerciseMenu_0'), findsOneWidget);
