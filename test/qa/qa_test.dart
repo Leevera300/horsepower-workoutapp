@@ -675,7 +675,7 @@ void main() {
       await signUp();
       await pushDay();
       await tab('Character');
-      await tap(find.text('Medal history'));
+      await tap(find.text('Buy medals & history'));
       for (final line in [
         'Log a workout',
         '3+ exercises bonus',
@@ -686,6 +686,34 @@ void main() {
       }
       expect(textWith('+20'), findsNWidgets(2));
       expect(textWith('50'), findsWidgets);
+    });
+
+    check('CH-4 too few medals: buy some, free ones go first', () async {
+      await signUp();
+      await oneLift('80'); // 40 free medals
+      await tab('Character');
+      await tap(find.text('Shop'));
+      final buyGloves = find.descendant(
+        of: key('characterShop_gloves_power'),
+        matching: find.text('Buy'),
+      );
+      await tap(buyGloves);
+      expect(textOf('medalItemShort'), contains('60 more'));
+      await tap(key('medalPack_small'));
+      await tap(find.text('Cancel'));
+      expect(textOf('medalsPaid'), '0');
+      await tap(key('medalPack_small'));
+      await tap(key('medalBuyConfirm'));
+      // Straight on to the item.
+      await tap(key('characterBuyConfirm'));
+      await tap(key('characterWearNow'));
+      expect(await medals(), 40);
+      await open();
+      await tab('Character');
+      await tap(find.text('Buy medals & history'));
+      expect(textOf('medalsFree'), '0');
+      expect(textOf('medalsPaid'), '40');
+      await see('40 free, 60 bought');
     });
   });
 
@@ -935,6 +963,24 @@ void main() {
       await signUp();
       expect(await medals(), 0);
       await see('Welcome! Start here');
+    });
+
+    check('SE-5 reset keeps the bought medals', () async {
+      await signUp();
+      await oneLift('80');
+      await tab('Character');
+      await tap(find.text('Buy medals & history'));
+      await tap(key('medalPack_small'));
+      await tap(key('medalBuyConfirm'));
+      expect(textOf('medalsPaid'), '100');
+      await tap(find.byType(BackButton));
+      await tab('Home');
+      await settings();
+      await tap(find.text('Reset all data'));
+      await see('The 100 medals you bought stay.');
+      await tap(key('settingsResetConfirm'));
+      await signUp();
+      expect(await medals(), 100);
     });
   });
 }

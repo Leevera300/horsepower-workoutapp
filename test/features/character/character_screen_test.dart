@@ -146,7 +146,7 @@ void main() {
 
   testWidgets('Korean', (tester) async {
     await _pump(tester, lang: 'ko');
-    for (final t in ['캐릭터', '외형', '상점', '루키 디비전', '메달 내역']) {
+    for (final t in ['캐릭터', '외형', '상점', '루키 디비전', '메달 구매 및 내역']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
     expect(find.text('비어 있음'), findsNWidgets(5));
@@ -224,7 +224,7 @@ void main() {
     await tester.ensureVisible(_shop('gloves_power'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Buy: Power Gloves'), findsOneWidget);
-    expect(find.bySemanticsLabel('Locked: Neon Shirt'), findsOneWidget);
+    expect(find.bySemanticsLabel('Buy: Neon Shirt'), findsOneWidget);
     await _tap(tester, find.text('Owned').first);
     expect(find.bySemanticsLabel('Unequip: Iron Shirt'), findsOneWidget);
     handle.dispose();
@@ -257,7 +257,9 @@ void main() {
     expect(image.assetName, 'assets/images/character/male/shoes_gold.png');
   });
 
-  testWidgets('a debt shows as zero and is added to the price', (tester) async {
+  testWidgets('a debt shows as zero and bought medals need not repay it', (
+    tester,
+  ) async {
     await _pump(tester, db: await _database(medals: -70));
     expect(
       find.descendant(
@@ -267,7 +269,7 @@ void main() {
       findsOneWidget,
     );
     await _tap(tester, find.text('Shop'));
-    expect(_in('characterShop_shoes_gold', 'Need 190 more'), findsOneWidget);
+    expect(_in('characterShop_shoes_gold', 'Need 120 more'), findsOneWidget);
   });
 
   testWidgets('the slot sheet equips and unequips', (tester) async {
@@ -288,12 +290,6 @@ void main() {
     await _pump(tester, db: db);
     await _tap(tester, find.text('Shop'));
     expect(_in('characterShop_shoes_gold', 'Need 40 more'), findsOneWidget);
-    final button = find.descendant(
-      of: find.byKey(const ValueKey('characterShop_shoes_gold')),
-      matching: find.byType(OutlinedButton),
-    );
-    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
-
     final c = ProviderScope.containerOf(
       tester.element(find.byType(CharacterScreen)),
     );

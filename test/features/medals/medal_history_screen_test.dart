@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/app/theme.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/data/ledger_repository.dart';
+import 'package:horsepower/domain/character_catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medal_transaction.dart';
 import 'package:horsepower/features/medals/medal_history_screen.dart';
@@ -10,6 +11,7 @@ import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/test_database.dart';
+import '../screen_harness.dart';
 
 MedalTransaction _entry(
   int day,
@@ -60,9 +62,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('1,660'), findsOneWidget);
+      expect(find.text('1,860'), findsOneWidget);
       expect(find.text('-120'), findsOneWidget);
-      expect(find.text('+200'), findsNWidgets(9));
+      expect(find.text('+200'), findsNWidgets(10));
       if (lang == 'en') {
         expect(find.text('Unlocked Gold Sprint Shoes'), findsOneWidget);
         expect(find.text('Correction: Log a workout'), findsOneWidget);
@@ -73,6 +75,20 @@ void main() {
           lessThan(tester.getTopLeft(find.text('-120')).dy),
         );
       }
+    });
+  }
+
+  for (final (lang, scale, width) in layouts) {
+    testWidgets('fits $lang x$scale at $width', (tester) async {
+      await pumpScreen(
+        tester,
+        MedalHistoryScreen(item: catalogItem('shirt_iron_gold')),
+        lang: lang,
+        scale: scale,
+        width: width,
+      );
+      await scrollThrough(tester);
+      expect(tester.takeException(), isNull);
     });
   }
 
@@ -96,6 +112,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('No medals yet'), findsOneWidget);
-    expect(find.text('0'), findsOneWidget);
+    // The total, free and bought.
+    expect(find.text('0'), findsNWidgets(3));
   });
 }
