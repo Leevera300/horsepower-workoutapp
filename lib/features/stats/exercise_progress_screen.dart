@@ -72,7 +72,7 @@ class _State extends ConsumerState<ExerciseProgressScreen> {
                         ),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      _ProgressPanel(
+                      ProgressPanel(
                         // A new metric starts at its latest point.
                         key: ValueKey(metric),
                         metric: metric,
@@ -87,17 +87,26 @@ class _State extends ConsumerState<ExerciseProgressScreen> {
   }
 }
 
-class _ProgressPanel extends StatefulWidget {
-  const _ProgressPanel({required this.metric, required this.points, super.key});
+/// The chart of one [metric], with the picked point below it.
+class ProgressPanel extends StatefulWidget {
+  const ProgressPanel({
+    required this.metric,
+    required this.points,
+    this.footer,
+    super.key,
+  });
 
   final ProgressMetric metric;
   final List<ProgressPoint> points;
 
+  /// Below the chart, for the picked point.
+  final Widget Function(ProgressPoint picked)? footer;
+
   @override
-  State<_ProgressPanel> createState() => _ProgressPanelState();
+  State<ProgressPanel> createState() => _ProgressPanelState();
 }
 
-class _ProgressPanelState extends State<_ProgressPanel> {
+class _ProgressPanelState extends State<ProgressPanel> {
   /// The tapped point; the latest until then.
   int? _picked;
 
@@ -109,6 +118,7 @@ class _ProgressPanelState extends State<_ProgressPanel> {
     String k(String s) => ko ? keepAll(s) : s;
     const muted = TextStyle(color: AppColors.textMuted);
     final metric = widget.metric;
+    final body = metric == ProgressMetric.bodyWeight;
     final points = widget.points;
     final last = points.length - 1;
     final selected = math.min(_picked ?? last, last);
@@ -134,7 +144,7 @@ class _ProgressPanelState extends State<_ProgressPanel> {
           Text(
             k(
               last == 0
-                  ? l.progressOnePoint
+                  ? (body ? l.bodyWeightOnePoint : l.progressOnePoint)
                   : formatChange(
                       l,
                       metric,
@@ -169,9 +179,13 @@ class _ProgressPanelState extends State<_ProgressPanel> {
           ),
           if (last > 0) ...[
             const SizedBox(height: AppSpacing.sm),
-            Text(k(l.progressTapHint), style: muted),
+            Text(
+              k(body ? l.bodyWeightTapHint : l.progressTapHint),
+              style: muted,
+            ),
           ],
           if (starred) Text(k(l.progressBestStar), style: muted),
+          ?widget.footer?.call(points[selected]),
         ],
       ),
     );
@@ -200,6 +214,7 @@ class _Detail extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final value = formatMetric(l, metric, point.value);
+    final body = metric == ProgressMetric.bodyWeight;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.panelRaised,
@@ -209,7 +224,7 @@ class _Detail extends StatelessWidget {
         children: [
           IconButton(
             key: const Key('progressPrevious'),
-            tooltip: l.progressPrevious,
+            tooltip: body ? l.bodyWeightPrevious : l.progressPrevious,
             onPressed: onPrevious,
             icon: const Icon(Icons.chevron_left),
           ),
@@ -254,7 +269,7 @@ class _Detail extends StatelessWidget {
                       )
                     else if (isFirst)
                       Text(
-                        l.progressFirst,
+                        body ? l.bodyWeightFirst : l.progressFirst,
                         style: const TextStyle(color: AppColors.textMuted),
                       ),
                   ],
@@ -264,7 +279,7 @@ class _Detail extends StatelessWidget {
           ),
           IconButton(
             key: const Key('progressNext'),
-            tooltip: l.progressNext,
+            tooltip: body ? l.bodyWeightNext : l.progressNext,
             onPressed: onNext,
             icon: const Icon(Icons.chevron_right),
           ),

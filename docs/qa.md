@@ -74,6 +74,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 |---|---|
 | ST-1 | A workout moves the stats, and records list it |
 | ST-2 | Progress of one exercise compares two days |
+| ST-3 | A logged body weight shows the change and updates the profile |
 
 ### Muscle map
 

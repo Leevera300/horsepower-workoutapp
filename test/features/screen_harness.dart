@@ -60,7 +60,10 @@ Future<({GoRouter router, AppDatabase db})> pumpScreen(
   addTearDown(tester.view.reset);
   final db = memoryDatabase();
   addTearDown(db.close);
-  await ProfileRepository(db).save(sampleProfile);
+  await ProfileRepository(
+    db,
+    () => now ?? DateTime(2026, 12, 3, 12),
+  ).save(sampleProfile);
   for (final w in workouts) {
     await WorkoutRepository(db).save(w);
   }

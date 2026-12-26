@@ -1113,6 +1113,42 @@
   "progressEmpty": "No workout with this exercise yet.",
   "progressPrevious": "Previous workout",
   "progressNext": "Next workout",
+  "bodyWeight": "Body weight",
+  "bodyWeightUp": "+{change} since your first entry",
+  "bodyWeightDown": "−{change} since your first entry",
+  "bodyWeightSame": "Same as your first entry",
+  "bodyWeightWorkouts": "{count, plural, =1{1 workout in that time} other{{count} workouts in that time}}",
+  "bodyWeightOnePoint": "Log your weight again and you'll see a line here.",
+  "bodyWeightTapHint": "Tap a point to see that day.",
+  "bodyWeightFirst": "First entry",
+  "bodyWeightPrevious": "Previous entry",
+  "bodyWeightNext": "Next entry",
+  "bodyWeightLog": "Log weight",
+  "bodyWeightLogHint": "One entry a day. Saving again replaces that day's.",
+  "bodyWeightDelete": "Delete this entry",
+  "bodyWeightDeleted": "Entry deleted",
+  "bodyWeightUndo": "Undo",
+  "@bodyWeightUp": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyWeightDown": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyWeightWorkouts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@exerciseProgressTitle": {
     "placeholders": {
       "name": {

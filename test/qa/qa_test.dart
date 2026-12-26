@@ -570,6 +570,20 @@ void main() {
         findsWidgets,
       );
     });
+
+    check('ST-3 a logged body weight shows the change', () async {
+      await signUp();
+      await reopenOn(DateTime(2026, 12, 29, 12));
+      await tab('Stats');
+      await tap(find.text('Progress'));
+      await tap(key('bodyWeightLog'));
+      await type('bodyWeightField', '89.5');
+      await tap(key('bodyWeightSave'));
+      expect(textOf('progressLatest'), contains('89.5'));
+      expect(textOf('progressChange'), '−2.5 kg since your first entry');
+      await tab('Rankings');
+      expect(textWith('80 – 90 kg'), findsWidgets);
+    });
   });
 
   group('Muscle map', () {
@@ -917,6 +931,12 @@ void main() {
       await settings();
       await tap(textWith('lb'));
       await open();
+      await tab('Stats');
+      await tap(find.text('Progress'));
+      expect(textOf('progressLatest'), '202.8 lb');
+      await tap(key('bodyWeightLog'));
+      expect(fieldOf('bodyWeightField'), '202.8');
+      await tap(key('bodyWeightSave'));
       await tab('Log');
       await tap(find.byTooltip('Calendar'));
       await tap(find.text('Push Day'));
@@ -933,6 +953,13 @@ void main() {
       await tap(find.byTooltip('Calendar'));
       await tap(find.text('Push Day'));
       await see('100 kg × 10');
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tab('Stats');
+      await tap(find.text('Progress'));
+      expect(textOf('progressLatest'), '92 kg');
     });
 
     check('SE-3 an edited profile shows everywhere', () async {

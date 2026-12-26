@@ -61,6 +61,14 @@ class CustomExercises extends Table with UserTable {
   TextColumn get name => text()();
 }
 
+/// Body weight over time, one entry a day. The latest is also the profile's.
+@DataClassName('BodyWeightRow')
+class BodyWeights extends Table with UserTable {
+  /// 'yyyy-MM-dd'.
+  TextColumn get date => text().unique()();
+  RealColumn get weightKg => real()();
+}
+
 @DataClassName('WorkoutRow')
 @TableIndex(name: 'workouts_by_date', columns: {#date, #createdAt})
 class Workouts extends Table with UserTable {
@@ -162,6 +170,7 @@ class StatSnapshots extends Table with UserTable {
     Profiles,
     Exercises,
     CustomExercises,
+    BodyWeights,
     Workouts,
     WorkoutExercises,
     WorkoutSets,
@@ -184,12 +193,21 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(customExercises);
+      if (from < 3) {
+        await m.createTable(bodyWeights);
+        // The only weight known so far is where the chart starts.
+        await customStatement(
+          'INSERT INTO body_weights (id, updated_at, date, weight_kg) '
+          "SELECT id, updated_at, date(updated_at, 'localtime'), "
+          'weight_kg FROM profile WHERE deleted_at IS NULL LIMIT 1',
+        );
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -253,6 +271,7 @@ class AppDatabase extends _$AppDatabase {
       workoutExercises,
       workouts,
       profiles,
+      bodyWeights,
       personalRecords,
       medalLedger,
       characterItems,
