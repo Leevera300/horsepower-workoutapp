@@ -88,6 +88,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 |---|---|
 | RA-1 | My record gets a rank, and filters start at my groups |
 | RA-2 | A filter changes the rank, never the division |
+| RA-3 | Tapping a person shows their character and their rank in every category |
 
 ### Character and shop
 

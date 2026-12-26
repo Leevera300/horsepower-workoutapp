@@ -107,7 +107,7 @@ enum RecordType {
   benchPress, // value: kg
   squat, // kg
   deadlift, // kg
-  powerliftingTotal, // kg
+  powerliftingTotal, // kg, of the three one-rep maxes below
   fastestMile, // seconds
   fastest5k, // seconds
   longestRun, // km
@@ -115,7 +115,7 @@ enum RecordType {
   longestStreak, // days
   mostWeeklyVolume, // kg volume
   // The weight one repetition would allow, from any number of reps. They drive
-  // the strength stat; rankings compare the lifted weights above.
+  // the strength stat, the powerlifting total and the lift rankings.
   benchE1rm, // kg
   squatE1rm, // kg
   deadliftE1rm; // kg

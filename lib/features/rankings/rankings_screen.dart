@@ -6,6 +6,7 @@ import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/mock_rankings.dart';
 import 'package:horsepower/features/rankings/my_ranking.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
+import 'package:horsepower/shared/character_stage.dart';
 import 'package:horsepower/shared/division_badge.dart';
 import 'package:horsepower/shared/neon_chip.dart';
 import 'package:horsepower/shared/neon_frame.dart';
@@ -16,9 +17,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 String _categoryName(AppLocalizations l, RecordType t) => switch (t) {
-  RecordType.benchPress => l.benchPress,
-  RecordType.squat => l.squat,
-  RecordType.deadlift => l.deadlift,
+  RecordType.benchE1rm => l.benchPress,
+  RecordType.squatE1rm => l.squat,
+  RecordType.deadliftE1rm => l.deadlift,
   RecordType.powerliftingTotal => l.rankingsTotal,
   RecordType.fastestMile => l.rankingsMile,
   RecordType.fastest5k => l.rankings5k,
@@ -26,18 +27,25 @@ String _categoryName(AppLocalizations l, RecordType t) => switch (t) {
   RecordType.longestStreak => l.rankingsStreak,
   RecordType.longestRun => l.longestRun,
   RecordType.mostWeeklyVolume => l.rankingsVolume,
-  // Not ranked: only lifted weights compare fairly.
-  RecordType.benchE1rm => l.recordBenchE1rm,
-  RecordType.squatE1rm => l.recordSquatE1rm,
-  RecordType.deadliftE1rm => l.recordDeadliftE1rm,
+  // Not ranked: the lifts compare by one-rep max.
+  RecordType.benchPress ||
+  RecordType.squat ||
+  RecordType.deadlift => recordName(l, t),
 };
 
-/// Mockup order, then the two categories it lacks.
+/// [_categoryName] where there is room to say that a lift is a one-rep max.
+String _valueName(AppLocalizations l, RecordType t) => t.isOneRepMax
+    ? recordName(l, t)
+    : t == RecordType.powerliftingTotal
+    ? l.rankingsTotalE1rm
+    : _categoryName(l, t);
+
+/// The total first, then mockup order and the two categories it lacks.
 const List<RecordType> _categories = [
-  RecordType.benchPress,
-  RecordType.squat,
-  RecordType.deadlift,
   RecordType.powerliftingTotal,
+  RecordType.benchE1rm,
+  RecordType.squatE1rm,
+  RecordType.deadliftE1rm,
   RecordType.fastestMile,
   RecordType.fastest5k,
   RecordType.mostWeeklyDistance,
@@ -66,7 +74,7 @@ class RankingsScreen extends ConsumerStatefulWidget {
 }
 
 class _RankingsScreenState extends ConsumerState<RankingsScreen> {
-  RecordType _category = RecordType.benchPress;
+  RecordType _category = _categories.first;
   // Filters start at my own groups; null means "All".
   late RankingPerson _me = ref.read(myRankingProvider);
   late Gender? _gender = _filterFor(_me.gender);
@@ -84,6 +92,51 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
     _me = me;
   }
 
+  Ranking _rank(AppLocalizations l, RecordType category) => rank(
+    category,
+    me: _me,
+    gender: _gender,
+    weightClass: _weight,
+    ageGroup: _age,
+    kg: l.units.kg,
+    km: l.units.km,
+  );
+
+  void _open(RankRow row) {
+    final l = AppLocalizations.of(context);
+    final group = [
+      if (_gender case final g?) genderName(l, g),
+      if (_weight case final w?) weightClassName(l, w),
+      if (_age case final a?) ageGroupName(l, a),
+    ].join(' · ');
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.panel,
+      builder: (_) => _PersonSheet(
+        row.person,
+        figure: row.isMe
+            ? ref.read(figureProvider)
+            : figureOf(row.person.gender),
+        group: group.isEmpty ? l.rankingsAll : group,
+        ranks: [
+          for (final c in _categories)
+            () {
+              final ranking = _rank(l, c);
+              return (
+                category: c,
+                row: ranking.rows
+                    .where((r) => r.person == row.person)
+                    .firstOrNull,
+                total: ranking.total,
+              );
+            }(),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -91,15 +144,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
     _follow(me);
     final stats = ref.watch(statsProvider);
     final category = _category;
-    final ranking = rank(
-      category,
-      me: me,
-      gender: _gender,
-      weightClass: _weight,
-      ageGroup: _age,
-      kg: l.units.kg,
-      km: l.units.km,
-    );
+    final ranking = _rank(l, category);
     final myValue = me.values[category];
     const gap = SizedBox(height: AppSpacing.md);
     return ColoredBox(
@@ -173,7 +218,10 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                     status: ranking.status,
                     rank: ranking.mine?.rank,
                     total: ranking.total,
-                    category: _categoryName(l, category),
+                    category: _valueName(l, category),
+                    noRecord: category == RecordType.powerliftingTotal
+                        ? l.rankingsNeedsAllLifts
+                        : l.noRecordYet,
                     value: myValue == null
                         ? '–'
                         : formatRecordValue(l, category, myValue),
@@ -186,9 +234,10 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, AppSpacing.xl),
               sliver: _Table(
-                category: _categoryName(l, category),
+                category: _valueName(l, category),
                 type: category,
                 rows: ranking.rows,
+                onTap: _open,
               ),
             ),
           ],
@@ -360,6 +409,7 @@ class _YourRank extends ConsumerWidget {
     required this.rank,
     required this.total,
     required this.category,
+    required this.noRecord,
     required this.value,
     required this.division,
   });
@@ -370,6 +420,9 @@ class _YourRank extends ConsumerWidget {
   final int? rank;
   final int total;
   final String category;
+
+  /// Shown while I have no value.
+  final String noRecord;
   final String value;
   final Division division;
 
@@ -416,7 +469,7 @@ class _YourRank extends ConsumerWidget {
                     switch (status) {
                       MyRankStatus.ranked =>
                         '#${number.format(rank)} / ${number.format(total)}',
-                      MyRankStatus.noRecord => l.noRecordYet,
+                      MyRankStatus.noRecord => noRecord,
                       MyRankStatus.outsideFilter => l.rankingsOutside,
                     },
                     t.bodyMedium,
@@ -480,11 +533,13 @@ class _Table extends ConsumerWidget {
     required this.category,
     required this.type,
     required this.rows,
+    required this.onTap,
   });
 
   final String category;
   final RecordType type;
   final List<RankRow> rows;
+  final ValueChanged<RankRow> onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -561,40 +616,51 @@ class _Table extends ConsumerWidget {
                   final name = row.person.name;
                   return MergeSemantics(
                     child: Semantics(
+                      button: true,
                       selected: row.isMe,
-                      child: Container(
+                      child: Material(
                         key: row.isMe ? const Key('rankingsMyRow') : null,
-                        color: row.isMe ? AppColors.primaryDim : null,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                        child: Row(
-                          children: [
-                            SizedBox(width: rankWidth, child: _Rank(row.rank)),
-                            const SizedBox(width: AppSpacing.sm),
-                            _Avatar(
-                              figure: row.isMe
-                                  ? ref.watch(figureProvider)
-                                  : figureOf(row.person.gender),
-                              tint: _tints[row.person.tint],
+                        color: row.isMe
+                            ? AppColors.primaryDim
+                            : Colors.transparent,
+                        child: InkWell(
+                          onTap: () => onTap(row),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
                             ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Text(
-                                ko ? name.ko : name.en,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: row.isMe ? bold : null,
-                              ),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: rankWidth,
+                                  child: _Rank(row.rank),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                _Avatar(
+                                  figure: row.isMe
+                                      ? ref.watch(figureProvider)
+                                      : figureOf(row.person.gender),
+                                  tint: _tints[row.person.tint],
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    ko ? name.ko : name.en,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: row.isMe ? bold : null,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  formatRecordValue(l, type, row.value),
+                                  maxLines: 1,
+                                  style: bold,
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              formatRecordValue(l, type, row.value),
-                              maxLines: 1,
-                              style: bold,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -645,6 +711,102 @@ class _Rank extends StatelessWidget {
         ),
         number,
       ],
+    );
+  }
+}
+
+/// One person: how they dress their character, and their place in each
+/// category within the board's filters.
+class _PersonSheet extends StatelessWidget {
+  const _PersonSheet(
+    this.person, {
+    required this.figure,
+    required this.group,
+    required this.ranks,
+  });
+
+  final RankingPerson person;
+  final Figure figure;
+  final String group;
+
+  /// A null row means no record in that category.
+  final List<({RecordType category, RankRow? row, int total})> ranks;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    final muted = t.bodySmall?.copyWith(color: AppColors.textMuted);
+    return SafeArea(
+      child: SingleChildScrollView(
+        key: const Key('rankingsPerson'),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ko ? person.name.ko : person.name.en,
+                    style: t.headlineSmall,
+                  ),
+                ),
+                const CloseButton(),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            CharacterStage(
+              person.outfit,
+              figure: figure,
+              width: 220,
+              height: 240,
+              characterHeight: 210,
+              feet: 14,
+              badgeSize: 40,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l.rankingsAmong(group),
+              textAlign: TextAlign.center,
+              style: muted,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final (:category, :row, :total) in ranks)
+              MergeSemantics(
+                key: ValueKey(category),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Expanded(flex: 4, child: Text(_valueName(l, category))),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          row == null
+                              ? '–'
+                              : formatRecordValue(l, category, row.value),
+                          textAlign: TextAlign.end,
+                          style: muted,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          row == null ? '–' : '#${row.rank} / $total',
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

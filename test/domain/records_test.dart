@@ -89,7 +89,8 @@ void main() {
       ]),
     );
     final total = best(history, RecordType.powerliftingTotal)!;
-    expect(total.value, 420);
+    expect(total.value, closeTo(490, 1e-9)); // 5 reps are worth 7/6
+    expect(total.isEstimate, isTrue);
     expect(total.id, 'powerliftingTotal:c');
     expect(best(history, RecordType.benchPress)!.value, 100);
     final deadlift = best(history, RecordType.deadlift)!;

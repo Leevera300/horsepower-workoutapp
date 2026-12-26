@@ -2,17 +2,21 @@
 // there are real users. Pure Dart; the same seed every run.
 import 'dart:math' as math;
 
+import 'package:horsepower/domain/character.dart';
+import 'package:horsepower/domain/character_catalog.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/user_stats.dart';
 
 const mockPopulationSize = 500;
 
+/// The values hold one-rep maxes for the lifts, and their sum as the total.
 typedef RankingPerson = ({
   ({String en, String ko}) name,
   Gender gender,
   WeightClass weightClass,
   AgeGroup ageGroup,
   int tint,
+  Map<CharacterSlot, CharacterItem> outfit,
   Map<RecordType, double> values,
 });
 
@@ -178,8 +182,23 @@ const _animals = [
 
 const List<Gender> _genders = [Gender.male, Gender.female];
 
+/// Nearly everyone wears a shirt and shorts, fewer the rest.
+Map<CharacterSlot, CharacterItem> _outfit(math.Random random) {
+  final outfit = <CharacterSlot, CharacterItem>{};
+  for (final slot in CharacterSlot.values) {
+    final basic = slot == CharacterSlot.shirt || slot == CharacterSlot.shorts;
+    if (random.nextDouble() < (basic ? 0.95 : 0.5)) {
+      final items = characterCatalog.where((i) => i.slot == slot).toList();
+      outfit[slot] = items[random.nextInt(items.length)];
+    }
+  }
+  return Map.unmodifiable(outfit);
+}
+
 List<RankingPerson> _generate(int seed) {
   final random = math.Random(seed);
+  // Apart, so that a new item in the shop never changes anyone's numbers.
+  final style = math.Random(seed + 1);
   double between(double low, double high) =>
       low + random.nextDouble() * (high - low);
   // Roughly normal in -1..1.
@@ -258,10 +277,11 @@ List<RankingPerson> _generate(int seed) {
           weightClass: weight,
           ageGroup: age,
           tint: random.nextInt(6),
+          outfit: _outfit(style),
           values: Map<RecordType, double>.unmodifiable({
-            RecordType.benchPress: bench,
-            RecordType.squat: squat,
-            RecordType.deadlift: deadlift,
+            RecordType.benchE1rm: bench,
+            RecordType.squatE1rm: squat,
+            RecordType.deadliftE1rm: deadlift,
             RecordType.powerliftingTotal: bench + squat + deadlift,
             RecordType.fastestMile: mile,
             RecordType.fastest5k: (mile * 3.35 * between(0.97, 1.05))

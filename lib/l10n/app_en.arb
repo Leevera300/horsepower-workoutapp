@@ -393,6 +393,16 @@
     }
   },
   "rankingsTotal": "Total",
+  "rankingsTotalE1rm": "Total est. 1RM",
+  "rankingsNeedsAllLifts": "Needs all 3 lifts",
+  "rankingsAmong": "Ranked among: {group}",
+  "@rankingsAmong": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
   "rankingsMile": "Mile",
   "rankings5k": "5K",
   "rankingsStreak": "Streak",
