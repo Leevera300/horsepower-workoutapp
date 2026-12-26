@@ -739,16 +739,27 @@ void main() {
       expect(textOf('medalsPaid'), '0');
       await tap(key('medalPack_small'));
       await tap(key('medalBuyConfirm'));
-      // Straight on to the item.
+      // 100 bought and 10 free. Straight on to the item.
       await tap(key('characterBuyConfirm'));
       await tap(key('characterWearNow'));
-      expect(await medals(), 40);
+      expect(await medals(), 50);
       await open();
       await tab('Character');
       await tap(find.text('Buy medals & history'));
       expect(textOf('medalsFree'), '0');
-      expect(textOf('medalsPaid'), '40');
-      await see('40 free, 60 bought');
+      expect(textOf('medalsPaid'), '50');
+      await see('50 free, 50 bought');
+    });
+
+    check('CH-5 the medal count opens the medal page', () async {
+      await signUp();
+      for (final screen in ['Home', 'Character']) {
+        await tab(screen);
+        await tap(find.byType(MedalBalancePill));
+        expect(find.text('Buy medals & history'), findsOneWidget);
+        expect(key('medalsFree'), findsOneWidget);
+        await tap(find.byType(BackButton));
+      }
     });
   });
 

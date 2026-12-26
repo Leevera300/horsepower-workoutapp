@@ -61,7 +61,7 @@ Stats have no maximum. Each score maps to a division at fixed thresholds:
 - Workout medals count once a day; the weekly workout bonus needs three different days
 - A workout added to a past date earns the record bonus only if it beats everything logged before it
 - The balance never shows below zero: medals spent from a workout you later delete are made up by the next ones
-- Users short of medals can buy more (test purchases for now, nothing is charged). Free medals are always spent first; the medal page shows free and bought ones apart, every other page shows the total
+- Users short of medals can buy more (test purchases for now, nothing is charged). Every bought medal costs the same, and bigger packs add a bigger share of free ones. Free medals are always spent first; the medal page shows free and bought ones apart, every other page shows the total
 - Bought medals are never taken back by a deleted workout, and "Reset all data" keeps the ones left
 - Every medal change is a line in a history, so you can see why you earned or spent each one
 - Medals buy cosmetic items (shirt, shoes, belt, background, frame, badge) for your character, who has a male and a female figure

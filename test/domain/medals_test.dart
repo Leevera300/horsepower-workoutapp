@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/data/medal_store.dart';
 import 'package:horsepower/domain/calendar.dart';
 import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/enums.dart';
@@ -229,6 +230,15 @@ void main() {
     expect(() => buy(spent), throwsA(isA<InsufficientMedals>()));
     // Shop entries do not affect reconciliation.
     expect(reconcile([curl('a', day(12, 7))], spent), spent);
+  });
+
+  test('every medal costs the same, bigger packs add a bigger bonus', () {
+    var share = 0.0;
+    for (final p in MedalPack.values) {
+      expect(p.price, p.medals * 11);
+      expect(p.bonus / p.medals, greaterThan(share));
+      share = p.bonus / p.medals;
+    }
   });
 
   test('free medals go first, and a deleted workout spares bought ones', () {

@@ -30,9 +30,9 @@ class MedalHistoryScreen extends ConsumerWidget {
   Future<void> _buy(
     BuildContext context,
     WidgetRef ref,
-    MedalPack pack,
-    int short,
-  ) async {
+    MedalPack pack, {
+    required bool enough,
+  }) async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
@@ -40,9 +40,9 @@ class MedalHistoryScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.panel,
         scrollable: true,
-        title: Text(l.medalBuyConfirmTitle(pack.medals)),
+        title: Text(l.medalBuyConfirmTitle(pack.medals, pack.bonus)),
         content: Text(
-          '${l.medalBuyConfirmBody(formatWon(l, pack.price))}\n'
+          '${l.medalBuyConfirmBody(formatWon(l, pack.price), pack.bonus)}\n'
           '${l.proTestNote}',
         ),
         actions: [
@@ -62,9 +62,9 @@ class MedalHistoryScreen extends ConsumerWidget {
     try {
       await ref.read(medalStoreProvider).buy(pack);
       messenger.showSnackBar(
-        SnackBar(content: Text(l.medalBought(pack.medals))),
+        SnackBar(content: Text(l.medalBought(pack.medals + pack.bonus))),
       );
-      if (context.mounted && short > 0 && pack.medals >= short) {
+      if (context.mounted && enough) {
         Navigator.pop(context, true);
       }
     } on Object catch (e, stack) {
@@ -85,9 +85,15 @@ class MedalHistoryScreen extends ConsumerWidget {
     final split = ref.watch(medalSplitProvider);
     final balance = ref.watch(medalBalanceProvider);
     final short = item == null ? 0 : item!.price - balance;
-    final enough = short <= 0
-        ? null
-        : MedalPack.values.where((p) => p.medals >= short).firstOrNull;
+    // Bonus medals first make up for missing free ones.
+    bool enough(MedalPack p) =>
+        short > 0 &&
+        spendableMedals((
+              free: split.free + p.bonus,
+              paid: split.paid + p.medals,
+            )) >=
+            item!.price;
+    final smallest = MedalPack.values.where(enough).firstOrNull;
     final muted = t.bodySmall?.copyWith(color: AppColors.textMuted);
 
     Widget share(String key, String label, int medals) => Expanded(
@@ -178,10 +184,18 @@ class MedalHistoryScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  l.medalPackSize(pack.medals),
+                                  l.medalPackSize(pack.medals, pack.bonus),
                                   style: t.titleMedium,
                                 ),
-                                if (pack == enough)
+                                Text(
+                                  l.medalPackBonus(
+                                    pack.bonus * 100 ~/ pack.medals,
+                                  ),
+                                  style: t.bodySmall?.copyWith(
+                                    color: AppColors.medalGold,
+                                  ),
+                                ),
+                                if (pack == smallest)
                                   Text(
                                     k(l.medalPackEnough),
                                     style: t.bodySmall?.copyWith(
@@ -195,9 +209,10 @@ class MedalHistoryScreen extends ConsumerWidget {
                             key: Key('medalPack_${pack.name}'),
                             label: formatWon(l, pack.price),
                             semanticLabel:
-                                '${l.medalPackSize(pack.medals)}: '
+                                '${l.medalPackSize(pack.medals, pack.bonus)}: '
                                 '${formatWon(l, pack.price)}',
-                            onPressed: () => _buy(context, ref, pack, short),
+                            onPressed: () =>
+                                _buy(context, ref, pack, enough: enough(pack)),
                           ),
                         ],
                       ),
