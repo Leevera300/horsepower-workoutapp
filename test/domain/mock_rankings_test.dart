@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/mock_rankings.dart';
+import 'package:horsepower/domain/records.dart' show lowerIsBetter;
 import 'package:horsepower/domain/user_stats.dart';
 
 RankingPerson _person(

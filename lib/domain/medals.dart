@@ -159,19 +159,32 @@ List<MedalTransaction> reconcileLedger(
   DateTime now,
 ) {
   final held = heldAwards(ledger);
-  // A doubled workout stays worth twice what it earns now.
-  final doubles = <Award>{
-    for (final (reason, id) in held.keys)
-      if (reason == MedalReason.workoutDouble)
-        (
-          reason: reason,
-          periodKey: id,
-          workoutId: id,
-          amount: desired
-              .where((a) => a.workoutId == id)
-              .fold(0, (sum, a) => sum + a.amount),
-        ),
+  // A doubled workout stays worth twice what it earns now. One that fell to
+  // nothing gave its day's double back, so it returns only if no other workout
+  // took that.
+  int doubled(MedalTransaction t) => held[(t.reason, t.periodKey!)]!.net;
+  final given = [
+    for (final t in ledger)
+      if (t.reason == MedalReason.workoutDouble) t,
+  ];
+  final daysTaken = {
+    for (final t in given)
+      if (doubled(t) > 0) t.params['day'],
   };
+  final doubles = <Award>{};
+  for (final t in given) {
+    final earned = desired
+        .where((a) => a.workoutId == t.periodKey)
+        .fold(0, (sum, a) => sum + a.amount);
+    final returns =
+        doubled(t) > 0 || (earned > 0 && daysTaken.add(t.params['day']));
+    doubles.add((
+      reason: t.reason,
+      periodKey: t.periodKey!,
+      workoutId: t.periodKey,
+      amount: returns ? earned : 0,
+    ));
+  }
 
   MedalTransaction reversal(
     MedalReason reason,

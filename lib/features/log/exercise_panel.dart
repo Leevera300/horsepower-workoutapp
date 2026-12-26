@@ -107,7 +107,18 @@ class ExercisePanel extends StatelessWidget {
                 ),
                 TextButton(
                   key: Key('useLast_$index'),
-                  onPressed: () {
+                  onPressed: () async {
+                    // Planned sets are unticked until they are done.
+                    if (exercise.sets.any((s) => s.done && !s.isEmpty) &&
+                        !await confirmChange(
+                          context,
+                          l.logUseLastTitle,
+                          l.logUseLastBody,
+                          l.logReplace,
+                        )) {
+                      return;
+                    }
+                    if (!context.mounted) return;
                     draft.fill(exercise, sets);
                     onChanged();
                   },

@@ -6,6 +6,13 @@ import 'package:uuid/uuid.dart';
 
 typedef BodyWeight = ({DateTime date, double kg});
 
+/// The weight known on [date]: the latest until then, or else the first one.
+/// [weights] are oldest first.
+double? weightOn(List<BodyWeight> weights, DateTime date) =>
+    (weights.where((w) => !w.date.isAfter(date)).lastOrNull ??
+            weights.firstOrNull)
+        ?.kg;
+
 /// Body weight by day. The profile always has the latest one.
 class BodyWeightRepository {
   BodyWeightRepository(this._db);
@@ -15,17 +22,19 @@ class BodyWeightRepository {
   static const _day = DateOnlyConverter();
 
   /// Oldest first.
-  Stream<List<BodyWeight>> watch() =>
-      (_db.select(_db.bodyWeights)
-            ..where((t) => t.deletedAt.isNull())
-            ..orderBy([(t) => OrderingTerm(expression: t.date)]))
-          .watch()
-          .map(
-            (rows) => [
-              for (final r in rows)
-                (date: _day.fromJson(r.date), kg: r.weightKg),
-            ],
-          );
+  Stream<List<BodyWeight>> watch() => _all.watch().map(_toModels);
+
+  /// Oldest first.
+  Future<List<BodyWeight>> load() async => _toModels(await _all.get());
+
+  SimpleSelectStatement<$BodyWeightsTable, BodyWeightRow> get _all =>
+      _db.select(_db.bodyWeights)
+        ..where((t) => t.deletedAt.isNull())
+        ..orderBy([(t) => OrderingTerm(expression: t.date)]);
+
+  static List<BodyWeight> _toModels(List<BodyWeightRow> rows) => [
+    for (final r in rows) (date: _day.fromJson(r.date), kg: r.weightKg),
+  ];
 
   /// Replaces what [date] had.
   Future<void> save(DateTime date, double kg) => _db.transaction(() async {

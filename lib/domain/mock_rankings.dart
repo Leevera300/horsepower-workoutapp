@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:horsepower/domain/character.dart';
 import 'package:horsepower/domain/character_catalog.dart';
 import 'package:horsepower/domain/enums.dart';
+import 'package:horsepower/domain/records.dart' show lowerIsBetter;
 import 'package:horsepower/domain/user_stats.dart';
 
 const mockPopulationSize = 500;
@@ -52,9 +53,6 @@ int _shown(
   RecordType.mostWeeklyDistance => (value / km * 100).round(),
   _ => (value / kg * 10).round(),
 };
-
-bool lowerIsBetter(RecordType type) =>
-    type == RecordType.fastestMile || type == RecordType.fastest5k;
 
 /// The stat score whose division belongs to [category].
 int statScore(RecordType category, UserStats s) => switch (category) {

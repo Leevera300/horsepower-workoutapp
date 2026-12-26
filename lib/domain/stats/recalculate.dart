@@ -9,8 +9,8 @@ import 'package:horsepower/domain/stats/formulas.dart';
 import 'package:horsepower/domain/user_stats.dart';
 import 'package:horsepower/domain/workout.dart';
 
-/// Bodyweight exercises that also show strength in one of the three lifts, and
-/// how much of the estimated one-repetition load carries over to it.
+/// Exercises with the body as load that also show strength in one of the three
+/// lifts, and how much of the estimated one-repetition load carries over to it.
 const Map<String, (StrengthLift, double)> _carryOver = {
   'push_up': (StrengthLift.bench, 1),
   'dip': (StrengthLift.bench, 0.8),
@@ -41,7 +41,8 @@ UserStats recalculateStats(
     return record == null ? null : record.value / 60 / km;
   }
 
-  // Bodyweight training counts for strength until a lift beats it.
+  // Bodyweight training, with or without added weight, counts for strength
+  // until a lift beats it.
   final equivalent = <StrengthLift, double>{};
   for (final workout in past) {
     for (final e in workout.exercises) {
@@ -49,7 +50,6 @@ UserStats recalculateStats(
       if (carry == null) continue;
       final (lift, factor) = carry;
       for (final s in e.sets) {
-        if ((s.weightKg ?? 0) > 0) continue;
         final load = loadKg(
           exerciseById(e.exerciseId),
           s,

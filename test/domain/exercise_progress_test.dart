@@ -101,4 +101,20 @@ void main() {
     expect(progressMetrics(history, 'running'), isEmpty);
     expect(progressMetrics(history, 'squat'), isEmpty);
   });
+
+  test('one ride with a distance leaves the times of the others', () {
+    Workout ride(int d, {double? km}) => workout('$d', day(12, d), [
+      ex('cycling', [
+        WorkoutSet(id: 's$d', distanceKm: km, durationSeconds: 1800),
+      ]),
+    ]);
+    expect(
+      progressMetrics([ride(1), ride(2), ride(3, km: 12)], 'cycling'),
+      contains(ProgressMetric.time),
+    );
+    expect(
+      progressMetrics([ride(3, km: 12)], 'cycling'),
+      isNot(contains(ProgressMetric.time)),
+    );
+  });
 }

@@ -13,6 +13,13 @@ const distanceTolerance = 0.995;
 /// Absorbs floating-point noise in sums and unit conversions.
 const _epsilon = 1e-9;
 
+bool lowerIsBetter(RecordType type) =>
+    type == RecordType.fastestMile || type == RecordType.fastest5k;
+
+/// Whether [value] is a better record of [type] than [other].
+bool beats(RecordType type, double value, double other) =>
+    lowerIsBetter(type) ? value < other - _epsilon : value > other + _epsilon;
+
 /// Replays the whole history and returns every improvement, oldest first.
 /// The fallbacks are used for workouts saved without bodyweight or age.
 ///
@@ -52,15 +59,8 @@ List<PersonalRecord> replayRecords(
       double? Function()? previous,
     }) {
       final best = current[type];
-      final lowerIsBetter =
-          type == RecordType.fastestMile || type == RecordType.fastest5k;
       if (value <= 0 || !value.isFinite) return;
-      if (best != null &&
-          (lowerIsBetter
-              ? value >= best.value - _epsilon
-              : value <= best.value + _epsilon)) {
-        return;
-      }
+      if (best != null && !beats(type, value, best.value)) return;
       final event = PersonalRecord(
         id: '${type.name}:${workout.id}',
         type: type,

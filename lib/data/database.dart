@@ -201,12 +201,18 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) await m.createTable(customExercises);
       if (from < 3) {
         await m.createTable(bodyWeights);
-        // The only weight known so far is where the chart starts.
-        await customStatement(
-          'INSERT INTO body_weights (id, updated_at, date, weight_kg) '
-          "SELECT id, updated_at, date(updated_at, 'localtime'), "
-          'weight_kg FROM profile WHERE deleted_at IS NULL LIMIT 1',
-        );
+        // The only weight known so far is where the chart starts: on the day of
+        // the first workout saved with it since any other weight. Without one,
+        // the last change of the profile has to do.
+        await customStatement('''
+INSERT INTO body_weights (id, updated_at, date, weight_kg)
+SELECT id, updated_at, date(MIN(updated_at, COALESCE((
+  SELECT MIN(created_at) FROM workouts
+  WHERE bodyweight_kg = p.weight_kg AND created_at > COALESCE((
+    SELECT MAX(created_at) FROM workouts WHERE bodyweight_kg <> p.weight_kg
+  ), '')
+), updated_at)), 'localtime'), weight_kg
+FROM profile p WHERE deleted_at IS NULL LIMIT 1''');
       }
     },
     beforeOpen: (details) async {

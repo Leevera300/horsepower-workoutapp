@@ -131,7 +131,7 @@ class SummaryScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             pair(l.totalVolume, formatVolume(l, s.volume)),
-            if (cardioKm(s.workout) case final km when km > 0)
+            if (cardioTotals(s.workout).km case final km when km > 0)
               pair(l.distance, formatKm(l, km)),
             if (run.km > 0 && run.seconds > 0)
               pair(l.averagePace, formatPace(l, run.km, run.seconds)),

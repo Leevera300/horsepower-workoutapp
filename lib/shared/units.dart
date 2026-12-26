@@ -57,7 +57,10 @@ mixin _InUnits on AppLocalizations {
 
   String _weight(String s) => units.pounds ? s.replaceAll('kg', 'lb') : s;
   String _distance(String s) => units.miles ? s.replaceAll('km', 'mi') : s;
-  int _fromKg(int kg) => (kg / units.kg).round();
+
+  /// To one decimal, as body weights are shown: in whole pounds, 110 lb would
+  /// be "under 110 lb".
+  num _fromKg(num kg) => units.pounds ? (kg / units.kg * 10).round() / 10 : kg;
 
   @override
   String get weightKg => _weight(super.weightKg);
@@ -66,14 +69,15 @@ mixin _InUnits on AppLocalizations {
   @override
   String kgValue(num value) => _weight(super.kgValue(value));
   @override
-  String weightUnder(int kg) => _weight(super.weightUnder(_fromKg(kg)));
+  String weightUnder(num kg) => _weight(super.weightUnder(_fromKg(kg)));
   @override
-  String weightRange(int low, int high) =>
+  String weightRange(num low, num high) =>
       _weight(super.weightRange(_fromKg(low), _fromKg(high)));
   @override
-  String weightFrom(int kg) => _weight(super.weightFrom(_fromKg(kg)));
+  String weightFrom(num kg) => _weight(super.weightFrom(_fromKg(kg)));
   @override
-  String logErrorWeight(int max) => _weight(super.logErrorWeight(_fromKg(max)));
+  String logErrorWeight(int max) =>
+      _weight(super.logErrorWeight((max / units.kg).floor()));
 
   @override
   String get distanceKm => _distance(super.distanceKm);
@@ -83,7 +87,7 @@ mixin _InUnits on AppLocalizations {
   String paceValue(String pace) => _distance(super.paceValue(pace));
   @override
   String logErrorDistance(int max) =>
-      _distance(super.logErrorDistance((max / units.km).round()));
+      _distance(super.logErrorDistance((max / units.km).floor()));
   @override
   String logErrorPace(String pace) => _distance(super.logErrorPace(pace));
 

@@ -69,8 +69,10 @@ enum WeightClass {
   from110to120,
   from120;
 
-  /// Lower bound inclusive, upper bound exclusive.
-  static WeightClass fromKg(double kg) {
+  /// Lower bound inclusive, upper bound exclusive. The margin is half of the
+  /// 0.1 lb that weights are typed and shown in, so 110.2 lb counts as 50 kg.
+  static WeightClass fromKg(double weightKg) {
+    final kg = weightKg + 0.023;
     if (kg < 50) return under50;
     if (kg >= 120) return from120;
     return values[1 + (kg - 50) ~/ 10];

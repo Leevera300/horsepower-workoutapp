@@ -77,7 +77,9 @@ List<ProgressMetric> progressMetrics(List<Workout> history, String id) {
       const {ProgressMetric.mostReps, ProgressMetric.totalReps}.contains,
     );
   }
-  if (usable.contains(ProgressMetric.distance)) {
+  // Time says little next to a distance, unless some workouts have no distance.
+  if (exerciseProgress(history, id, ProgressMetric.distance).length ==
+      exerciseProgress(history, id, ProgressMetric.time).length) {
     usable.remove(ProgressMetric.time);
   }
   return usable;

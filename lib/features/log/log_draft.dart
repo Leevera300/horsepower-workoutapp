@@ -58,13 +58,17 @@ class SetDraft {
     .._exactKg = other._exactKg
     .._exactKm = other._exactKm;
 
+  /// From [_toJson].
   SetDraft._saved(Map<String, dynamic> json)
     : id = json['id'] as String,
       weight = TextEditingController(text: json['weight'] as String),
       reps = TextEditingController(text: json['reps'] as String),
       distance = TextEditingController(text: json['distance'] as String),
       time = TextEditingController(text: json['time'] as String),
-      done = json['done'] as bool;
+      done = json['done'] as bool {
+    if (json['kg'] case final num kg) _exactKg = (weight.text, kg.toDouble());
+    if (json['km'] case final num km) _exactKm = (distance.text, km.toDouble());
+  }
 
   final String id;
   final TextEditingController weight;
@@ -87,6 +91,10 @@ class SetDraft {
     return typed == null ? null : typed * unit;
   }
 
+  /// The value behind a converted text, unless that was typed over since.
+  static double? _behind(TextEditingController c, (String, double)? exact) =>
+      exact?.$1 == c.text ? exact?.$2 : null;
+
   double? _kg(Units units) => _exact(weight, _exactKg, units.kg);
   double? _km(Units units) => _exact(distance, _exactKm, units.km);
 
@@ -98,6 +106,8 @@ class SetDraft {
     'weight': weight.text,
     'reps': reps.text,
     'distance': distance.text,
+    'kg': _behind(weight, _exactKg),
+    'km': _behind(distance, _exactKm),
     'time': time.text,
     'done': done,
   };
@@ -134,7 +144,9 @@ typedef DraftResult = ({
 });
 
 class WorkoutDraft {
-  WorkoutDraft([Workout? w, this.units = Units.metric]) : date = w?.date {
+  WorkoutDraft([Workout? w, this.units = Units.metric, String? id])
+    : id = w?.id ?? id ?? _uuid.v4(),
+      date = w?.date {
     if (w == null) return;
     name.text = w.name;
     notes.text = w.notes;
@@ -156,7 +168,7 @@ class WorkoutDraft {
   }
 
   /// A new workout planned after [w]: its exercises, with nothing ticked yet.
-  /// A run without a distance is left out, since the form needs one.
+  /// The form asks for the distance of a run that has none.
   factory WorkoutDraft.planned(Workout w, Units units) {
     final draft = WorkoutDraft(null, units)..name.text = w.name;
     for (final e in w.exercises) {
@@ -171,11 +183,8 @@ class WorkoutDraft {
         ),
       );
     }
-    if (runTotals(w).km > 0) {
-      draft
-        .._fillRun(w)
-        ..runDone = false;
-    }
+    draft._fillRun(w);
+    if (draft.hasRunInput) draft.runDone = false;
     return draft;
   }
 
@@ -187,16 +196,24 @@ class WorkoutDraft {
       const date = DateOnlyConverter();
       final saved = date.fromJson(map['savedOn'] as String);
       final chosen = map['date'] as String?;
-      final draft = WorkoutDraft(null, Units.parse(map['units'] as String))
-        ..name.text = map['name'] as String
-        ..notes.text = map['notes'] as String
-        ..date = chosen != null
-            ? date.fromJson(chosen)
-            : saved == today
-            ? null
-            : saved;
+      final draft =
+          WorkoutDraft(
+              null,
+              Units.parse(map['units'] as String),
+              map['id'] as String?,
+            )
+            ..name.text = map['name'] as String
+            ..notes.text = map['notes'] as String
+            ..date = chosen != null
+                ? date.fromJson(chosen)
+                : saved == today
+                ? null
+                : saved;
       for (final (i, text) in (map['run'] as List).cast<String>().indexed) {
         draft._runFields[i].text = text;
+      }
+      if (map['runKm'] case final num km) {
+        draft._exactRunKm = (draft.runDistance.text, km.toDouble());
       }
       draft.runDone = map['runDone'] as bool?;
       for (final e in (map['exercises'] as List).cast<Map<String, dynamic>>()) {
@@ -234,12 +251,14 @@ class WorkoutDraft {
     const converter = DateOnlyConverter();
     final chosen = date;
     return jsonEncode({
+      'id': id,
       'savedOn': converter.toJson(today),
       'units': units.saved,
       'date': chosen == null ? null : converter.toJson(chosen),
       'name': name.text,
       'notes': notes.text,
       'run': [for (final c in _runFields) c.text],
+      'runKm': SetDraft._behind(runDistance, _exactRunKm),
       'runDone': runDone,
       'exercises': [
         for (final e in exercises)
@@ -251,6 +270,9 @@ class WorkoutDraft {
       ],
     });
   }
+
+  /// Of the workout this becomes.
+  final String id;
 
   /// What the weights and distances are typed in.
   Units units;
@@ -352,7 +374,7 @@ class WorkoutDraft {
 
   double? get runKm {
     final km = SetDraft._exact(runDistance, _exactRunKm, units.km);
-    return km != null && km > 0 ? km : null;
+    return km != null && km >= minDistanceKm ? km : null;
   }
 
   void removeSet(ExerciseDraft e, SetDraft s) {
@@ -468,7 +490,7 @@ class WorkoutDraft {
         }
         final km = s.distance.text.trim().isEmpty ? null : s._km(units);
         if (s.distance.text.trim().isNotEmpty &&
-            (km == null || km == 0 || km > maxDistanceKm)) {
+            (km == null || km < minDistanceKm || km > maxDistanceKm)) {
           return (null, InputError.distance);
         }
         return (

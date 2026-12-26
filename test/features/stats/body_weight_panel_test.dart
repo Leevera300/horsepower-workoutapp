@@ -61,6 +61,43 @@ void main() {
     expect(_text(tester, 'progressChange'), '−2.5 kg since your first entry');
   });
 
+  testWidgets('a picked day shows the weight it already has', (tester) async {
+    final (:db, router: _) = await pumpScreen(
+      tester,
+      _panel,
+      workouts: [liftWorkout('squat', 60)],
+    );
+    final weights = BodyWeightRepository(db);
+    await weights.save(DateTime.utc(2026, 12), 94.5);
+    await weights.save(DateTime.utc(2026, 12, 2), 93);
+    await weights.delete(testToday);
+    await tester.pumpAndSettle();
+    // Today's workout is later than the last weight on the chart.
+    expect(find.byKey(const Key('bodyWeightWorkouts')), findsNothing);
+
+    String field() => tester
+        .widget<TextField>(find.byKey(const Key('bodyWeightField')))
+        .controller!
+        .text;
+    Future<void> pick(String day) async {
+      await _tap(tester, 'bodyWeightDate');
+      await tester.tap(find.text(day));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    await _tap(tester, 'bodyWeightLog');
+    expect(field(), '93');
+    await pick('1');
+    expect(field(), '94.5');
+    await pick('3');
+    expect(field(), '93');
+    // What was typed stays.
+    await tester.enterText(find.byKey(const Key('bodyWeightField')), '91');
+    await pick('1');
+    expect(field(), '91');
+  });
+
   for (final (lang, scale, width) in [...layouts, ('ko', 2.0, 320.0)]) {
     testWidgets('fits $lang ×$scale at $width', (tester) async {
       final (:db, router: _) = await pumpScreen(

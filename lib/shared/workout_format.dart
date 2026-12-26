@@ -1,4 +1,5 @@
 import 'package:horsepower/domain/catalog.dart';
+import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/workout.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/units.dart';
@@ -96,11 +97,23 @@ String formatDate(BuildContext context, DateTime date) => DateFormat(
 ).format(date);
 
 /// Distance in km and time in seconds over all runs of [workout].
-({double km, int seconds}) runTotals(Workout workout) {
+({double km, int seconds}) runTotals(Workout workout) =>
+    _totals(workout, (id) => id == 'running');
+
+/// Distance in km and time in seconds of all cardio in [workout].
+({double km, int seconds}) cardioTotals(Workout workout) => _totals(
+  workout,
+  (id) => exerciseById(id)?.tracking == ExerciseTracking.distanceTime,
+);
+
+({double km, int seconds}) _totals(
+  Workout workout,
+  bool Function(String exerciseId) counts,
+) {
   var km = 0.0;
   var seconds = 0;
   for (final e in workout.exercises) {
-    if (e.exerciseId != 'running') continue;
+    if (!counts(e.exerciseId)) continue;
     for (final s in e.sets) {
       km += s.distanceKm ?? 0;
       seconds += s.durationSeconds ?? 0;
@@ -109,12 +122,6 @@ String formatDate(BuildContext context, DateTime date) => DateFormat(
   return (km: km, seconds: seconds);
 }
 
-/// Distance in km of all cardio in [workout].
-double cardioKm(Workout workout) => [
-  for (final e in workout.exercises)
-    for (final s in e.sets) s.distanceKm ?? 0,
-].fold(0, (a, b) => a + b);
-
 /// "6:00 /km"
-String formatPace(AppLocalizations l, double km, int seconds) =>
+String formatPace(AppLocalizations l, double km, num seconds) =>
     l.paceValue(formatDuration((seconds / km * l.units.km).round()));

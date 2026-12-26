@@ -133,6 +133,7 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
     const muted = TextStyle(color: AppColors.textMuted);
     final volume = calculateWorkoutVolume(w);
     final run = runTotals(w);
+    final cardio = cardioTotals(w);
     return [
       Text(
         w.name,
@@ -151,8 +152,8 @@ class _DetailState extends ConsumerState<WorkoutDetailScreen> {
       ),
       gap,
       if (volume > 0) _Fact(l.totalVolume, formatVolume(l, volume)),
-      if (run.km > 0) _Fact(l.distance, formatKm(l, run.km)),
-      if (run.seconds > 0) _Fact(l.duration, formatDuration(run.seconds)),
+      if (cardio.km > 0) _Fact(l.distance, formatKm(l, cardio.km)),
+      if (cardio.seconds > 0) _Fact(l.duration, formatDuration(cardio.seconds)),
       if (run.km > 0 && run.seconds > 0)
         _Fact(l.averagePace, formatPace(l, run.km, run.seconds)),
       gap,

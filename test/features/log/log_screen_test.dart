@@ -10,6 +10,7 @@ import 'package:horsepower/app/locale.dart';
 import 'package:horsepower/app/preferences.dart';
 import 'package:horsepower/app/profile_gate.dart';
 import 'package:horsepower/app/router.dart';
+import 'package:horsepower/data/body_weight_repository.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/data/derived.dart';
 import 'package:horsepower/data/ledger_repository.dart';
@@ -20,6 +21,7 @@ import 'package:horsepower/domain/enums.dart';
 import 'package:horsepower/domain/medals.dart';
 import 'package:horsepower/domain/workout.dart';
 import 'package:horsepower/features/log/form_fields.dart';
+import 'package:horsepower/features/log/planned_workout.dart';
 import 'package:horsepower/shared/units.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -672,6 +674,71 @@ void main() {
       expect(_field(tester, 'time_0_0'), '25:30');
     });
 
+    testWidgets('last time asks before it replaces typed sets', (tester) async {
+      await _pump(tester);
+      await _add(tester, 'bench_press', 'bench');
+      await _sets(tester, 0, [('80', '10')]);
+      await _save(tester);
+      _router.go('/log');
+      await tester.pumpAndSettle();
+      await _add(tester, 'bench_press', 'bench');
+      await _type(tester, 'weight_0_0', '95');
+      await _tap(tester, _key('useLast_0'));
+      await _tap(tester, find.text('Keep editing'));
+      expect(_field(tester, 'weight_0_0'), '95');
+      await _tap(tester, _key('useLast_0'));
+      await _tap(tester, _key('logConfirm'));
+      expect(_field(tester, 'weight_0_0'), '80');
+    });
+
+    testWidgets('a draft left behind by a save is dropped', (tester) async {
+      await _pump(tester);
+      await _add(tester, 'bench_press', 'bench');
+      await _sets(tester, 0, [('80', '10')]);
+      final prefs = await SharedPreferences.getInstance();
+      final draft = prefs.getString('logDraft')!;
+      await _save(tester);
+      // As if the app had closed before the draft was gone.
+      await prefs.setString('logDraft', draft);
+      await _restart(tester);
+      expect(_key('weight_0_0'), findsNothing);
+      expect(prefs.getString('logDraft'), isNull);
+      expect((await _stored()).single.exercises.single.sets, hasLength(1));
+    });
+
+    testWidgets('a suggested run opens with its time, unticked', (
+      tester,
+    ) async {
+      await _pump(tester);
+      _container
+          .read(plannedWorkoutProvider.notifier)
+          .plan(
+            Workout(
+              id: '',
+              name: 'Cardio Day',
+              date: DateTime.utc(2026, 12, 22),
+              createdAt: _now,
+              exercises: const [
+                WorkoutExercise(
+                  id: '',
+                  exerciseId: 'running',
+                  sets: [WorkoutSet(id: '', durationSeconds: 1200)],
+                ),
+              ],
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(_field(tester, 'runM'), '20');
+      expect(tester.widget<CheckboxListTile>(_key('runDone')).value, isFalse);
+      // The distance is asked for once the run is done.
+      await _tap(tester, _key('runDone'));
+      await _save(tester);
+      expect(find.textContaining('Enter a distance'), findsOneWidget);
+      await _type(tester, 'runDistance', '3');
+      await _save(tester);
+      expect((await _stored()).single.exercises.single.exerciseId, 'running');
+    });
+
     testWidgets('the suggestion fills the form', (tester) async {
       await _pump(tester);
       _router.go('/dashboard');
@@ -780,5 +847,76 @@ void main() {
     expect(w.exercises.last.sets.single.distanceKm, 5);
     expect(find.textContaining('220.5 lb'), findsWidgets);
     expect(find.textContaining('5 km'), findsWidgets);
+  });
+
+  testWidgets('a restart after switching units keeps the exact weight', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _add(tester, 'bench_press', 'bench');
+    await _sets(tester, 0, [('100', '5')]);
+    await _tap(tester, find.text('Running').first);
+    await _type(tester, 'runDistance', '5');
+    await _type(tester, 'runM', '25');
+    await _container.read(unitsProvider.notifier).set(Units.imperial);
+    await tester.pumpAndSettle();
+    await _restart(tester);
+    await _save(tester);
+    final w = (await _stored()).single;
+    expect(w.exercises.first.sets.single.weightKg, 100);
+    expect(w.exercises.last.sets.single.distanceKm, 5);
+  });
+
+  testWidgets('limits read true in pounds and miles', (tester) async {
+    await _pump(tester);
+    await _container.read(unitsProvider.notifier).set(Units.imperial);
+    await tester.pumpAndSettle();
+    await _add(tester, 'bench_press', 'bench');
+    await _sets(tester, 0, [('1323', '5')]);
+    await _save(tester);
+    expect(find.text('Enter a weight from 0 to 1322 lb'), findsOneWidget);
+    await _type(tester, 'weight_0_0', '1322');
+    await _tap(tester, find.text('Running').first);
+    await _type(tester, 'runDistance', '311');
+    await _type(tester, 'runH', '40');
+    await _save(tester);
+    expect(find.textContaining('up to 310 mi'), findsOneWidget);
+    await _type(tester, 'runH', '');
+    await _type(tester, 'runDistance', '1');
+    await _type(tester, 'runM', '3');
+    await _type(tester, 'runS', '13');
+    expect(find.textContaining('faster than 3:14 /mi'), findsOneWidget);
+    await _type(tester, 'runS', '14');
+    await _save(tester);
+    expect(await _stored(), hasLength(1));
+  });
+
+  testWidgets('a speck of a distance does not break the pace', (tester) async {
+    await _pump(tester);
+    await _tap(tester, find.text('Running').first);
+    await _type(tester, 'runM', '25');
+    await _type(tester, 'runDistance', '1e-307');
+    expect(tester.takeException(), isNull);
+    await _save(tester);
+    expect(find.textContaining('Enter a distance'), findsOneWidget);
+  });
+
+  testWidgets('a past workout shows the volume at the weight of its date', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final weights = BodyWeightRepository(_db);
+    await weights.save(DateTime.utc(2026, 11), 80);
+    await weights.save(DateTime.utc(2026, 12, 22), 92);
+    await _add(tester, 'squat', 'squat');
+    await _type(tester, 'reps_0_0', '10');
+    expect(_text(tester, 'logVolume'), '644 kg');
+    await _tap(tester, _key('logDate'));
+    await tester.tap(find.text('1').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'logVolume'), '560 kg');
+    await _save(tester);
+    expect((await _stored()).single.bodyweightKg, 80);
   });
 }

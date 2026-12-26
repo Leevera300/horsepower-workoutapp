@@ -287,4 +287,15 @@ void main() {
     expect(calculateMedalsEarned(w, records), 40);
     expect(getSuggestedWorkoutFocus({}).focus, WorkoutFocus.leg);
   });
+
+  test('added weight never lowers strength', () {
+    int strength(double? kg) => stats([
+      workout('a', day(12, 1), [
+        ex('lunge', [WorkoutSet(id: 's', weightKg: kg, reps: 5)]),
+      ]).copyWith(bodyweightKg: 80),
+    ], day(12, 2)).strength;
+    expect(strength(null), greaterThan(0));
+    expect(strength(5), strength(null));
+    expect(strength(100), greaterThan(strength(null)));
+  });
 }

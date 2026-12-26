@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:horsepower/data/body_weight_repository.dart';
 import 'package:horsepower/data/database.dart';
 import 'package:horsepower/data/ledger_repository.dart';
 import 'package:horsepower/data/profile_repository.dart';
@@ -86,5 +87,37 @@ void main() {
     expect(medalBalance(await LedgerRepository(db).load()), before);
     await service.delete('a');
     expect(medalBalance(await LedgerRepository(db).load()), 0);
+  });
+
+  test('a lowered lift is no record; a raised one is', () async {
+    await service.save(_bench('a', 80, day: 20));
+    await service.save(_bench('b', 100));
+    expect((await service.save(_bench('b', 90))).records, isEmpty);
+    final raised = await service.save(_bench('b', 95));
+    final record = raised.records.firstWhere(
+      (r) => r.type == RecordType.benchPress,
+    );
+    expect(record.value, 95);
+  });
+
+  test('a workout has the body weight of its date', () async {
+    await ProfileRepository(
+      db,
+      () => DateTime(2026, 12, 22),
+    ).save(sampleProfile);
+    final weights = BodyWeightRepository(db);
+    await weights.save(DateTime.utc(2026, 12, 5), 88);
+    await weights.save(DateTime.utc(2026, 12, 10), 90);
+    Future<double?> on(int day) async =>
+        (await service.save(_bench('d$day', 80, day: day)))
+            .workout
+            .bodyweightKg;
+    expect(await on(22), 92);
+    expect(await on(21), 90);
+    expect(await on(5), 88);
+    expect(await on(1), 88, reason: 'before the first entry');
+    // Moved to another day.
+    final moved = await service.save(_bench('d22', 80, day: 12));
+    expect(moved.workout.bodyweightKg, 90);
   });
 }

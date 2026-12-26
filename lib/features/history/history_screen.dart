@@ -97,7 +97,7 @@ class _WorkoutCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final muscles = detectMuscles(workout.exercises);
     final volume = calculateWorkoutVolume(workout);
-    final run = runTotals(workout);
+    final km = cardioTotals(workout).km;
     const muted = TextStyle(color: AppColors.textMuted);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -129,7 +129,7 @@ class _WorkoutCard extends StatelessWidget {
                     children: [
                       for (final value in [
                         if (volume > 0) formatVolume(l, volume),
-                        if (run.km > 0) formatKm(l, run.km),
+                        if (km > 0) formatKm(l, km),
                       ])
                         Text(
                           value,
