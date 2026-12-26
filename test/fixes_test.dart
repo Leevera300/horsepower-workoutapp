@@ -226,6 +226,8 @@ void main() {
     testWidgets('reset', (tester) async {
       await _pump(tester, database: _BrokenDatabase());
       await _go(tester, '/settings');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -1000));
+      await tester.pumpAndSettle();
       await _tap(tester, find.byIcon(Icons.delete_forever));
       await _tap(tester, find.byKey(const Key('settingsResetConfirm')));
       expect(tester.takeException(), isStateError);
@@ -466,7 +468,7 @@ void main() {
       await _go(tester, '/settings');
       hold.complete();
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.delete_forever), findsOneWidget);
+      expect(find.byIcon(Icons.straighten), findsOneWidget);
     });
   });
 

@@ -962,6 +962,36 @@ void main() {
       expect(textOf('progressLatest'), '92 kg');
     });
 
+    check('SE-2 weight, distance and height units are chosen apart', () async {
+      await signUp();
+      await settings();
+      await tap(find.text('mi'));
+      await open();
+      await settings();
+      await tap(find.text('Edit profile'));
+      await see('Weight (kg)');
+      await see('Height (cm)');
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(find.text('lb'));
+      await tap(find.text('km'));
+      await open();
+      await settings();
+      await tap(find.text('Edit profile'));
+      await see('Weight (lb)');
+      await see('Height (cm)');
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(find.text('kg'));
+      await tap(find.text('in'));
+      await open();
+      await settings();
+      await tap(find.text('Edit profile'));
+      await see('Weight (kg)');
+      await see('Height (in)');
+      expect(find.text('70.1'), findsOneWidget);
+    });
+
     check('SE-3 an edited profile shows everywhere', () async {
       await signUp();
       await settings();

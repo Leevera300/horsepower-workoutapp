@@ -433,6 +433,8 @@ void main() {
     ]);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1000));
+    await tester.pumpAndSettle();
     expect(find.text('Version 1.2.3 (4)'), findsOneWidget);
 
     await tester.tap(find.text('Reset all data'));

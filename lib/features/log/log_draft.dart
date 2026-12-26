@@ -187,15 +187,14 @@ class WorkoutDraft {
       const date = DateOnlyConverter();
       final saved = date.fromJson(map['savedOn'] as String);
       final chosen = map['date'] as String?;
-      final draft =
-          WorkoutDraft(null, Units.values.byName(map['units'] as String))
-            ..name.text = map['name'] as String
-            ..notes.text = map['notes'] as String
-            ..date = chosen != null
-                ? date.fromJson(chosen)
-                : saved == today
-                ? null
-                : saved;
+      final draft = WorkoutDraft(null, Units.parse(map['units'] as String))
+        ..name.text = map['name'] as String
+        ..notes.text = map['notes'] as String
+        ..date = chosen != null
+            ? date.fromJson(chosen)
+            : saved == today
+            ? null
+            : saved;
       for (final (i, text) in (map['run'] as List).cast<String>().indexed) {
         draft._runFields[i].text = text;
       }
@@ -236,7 +235,7 @@ class WorkoutDraft {
     final chosen = date;
     return jsonEncode({
       'savedOn': converter.toJson(today),
-      'units': units.name,
+      'units': units.saved,
       'date': chosen == null ? null : converter.toJson(chosen),
       'name': name.text,
       'notes': notes.text,

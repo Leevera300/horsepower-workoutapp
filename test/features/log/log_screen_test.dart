@@ -755,4 +755,30 @@ void main() {
     expect(w.exercises.last.sets.single.distanceKm, closeTo(4.828, 0.001));
     expect(find.textContaining('225 lb'), findsWidgets);
   });
+
+  testWidgets('kilograms with miles, then pounds with kilometres', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _add(tester, 'bench_press', 'bench');
+    await _sets(tester, 0, [('100', '5')]);
+    await _tap(tester, find.text('Running').first);
+    await _type(tester, 'runDistance', '5');
+    await _type(tester, 'runM', '25');
+    final units = _container.read(unitsProvider.notifier);
+    await units.set(const Units(miles: true));
+    await tester.pumpAndSettle();
+    expect(_field(tester, 'runDistance'), '3.11');
+    expect(_text(tester, 'logPace'), '8:03 /mi');
+    await units.set(const Units(pounds: true));
+    await tester.pumpAndSettle();
+    expect(_field(tester, 'runDistance'), '5');
+    expect(_text(tester, 'logPace'), '5:00 /km');
+    await _save(tester);
+    final w = (await _stored()).single;
+    expect(w.exercises.first.sets.single.weightKg, 100);
+    expect(w.exercises.last.sets.single.distanceKm, 5);
+    expect(find.textContaining('220.5 lb'), findsWidgets);
+    expect(find.textContaining('5 km'), findsWidgets);
+  });
 }
