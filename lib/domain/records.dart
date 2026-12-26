@@ -166,13 +166,14 @@ List<PersonalRecord> replayRecords(
         );
       }
     }
-    final bench = current[RecordType.benchPress];
-    final squat = current[RecordType.squat];
-    final deadlift = current[RecordType.deadlift];
+    final bench = current[RecordType.benchE1rm];
+    final squat = current[RecordType.squatE1rm];
+    final deadlift = current[RecordType.deadliftE1rm];
     if (bench != null && squat != null && deadlift != null) {
       offer(
         RecordType.powerliftingTotal,
         bench.value + squat.value + deadlift.value,
+        isEstimate: bench.isEstimate || squat.isEstimate || deadlift.isEstimate,
       );
     }
     for (final (type, run) in [

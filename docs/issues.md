@@ -382,7 +382,7 @@ Depends on: D18, D12
 `P2 Stats & records` · `type:feature` · Medium · S · 2027-03-05 → 2027-03-08
 
 - The 9 spec records plus most weekly volume, with value, date and previous value; estimated mile/5K marked
-- Powerlifting total from the best of each lift, not the latest record
+- Powerlifting total from the best estimated one-rep max of each lift, not the latest record
 
 ## Done when
 - [ ] Each record shows "No record yet" (translated) until earned

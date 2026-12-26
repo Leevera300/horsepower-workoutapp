@@ -190,7 +190,7 @@ void main() {
     await tester.tap(find.text('PRs'));
     await tester.pumpAndSettle();
     expect(find.text('Powerlifting Total'), findsOneWidget);
-    expect(find.text('470 kg'), findsOneWidget);
+    expect(find.text('548.3 kg'), findsOneWidget);
     await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
     expect(find.text('Your Stats'), findsOneWidget);

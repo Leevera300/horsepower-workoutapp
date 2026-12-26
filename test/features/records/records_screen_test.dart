@@ -59,8 +59,8 @@ void main() {
     expect(_in(RecordType.benchPress, '110 kg'), findsOneWidget);
     expect(_in(RecordType.benchPress, 'Dec 3, 2026'), findsOneWidget);
     expect(_in(RecordType.benchPress, 'Previous: 100 kg'), findsOneWidget);
-    // The best of each lift, not the latest record.
-    expect(_in(RecordType.powerliftingTotal, '420 kg'), findsOneWidget);
+    // The best one-rep max of each lift, not the latest record.
+    expect(_in(RecordType.powerliftingTotal, '490 kg'), findsOneWidget);
     expect(_in(RecordType.fastest5k, '25:00'), findsOneWidget);
     expect(_in(RecordType.fastest5k, 'Estimated'), findsOneWidget);
     expect(_in(RecordType.longestRun, '6 km'), findsOneWidget);

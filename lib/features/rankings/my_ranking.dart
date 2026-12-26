@@ -11,16 +11,6 @@ final myRankingProvider = Provider<RankingPerson>((ref) {
   final profile =
       ref.watch(profileProvider).value ?? ref.watch(initialProfileProvider);
   final name = profile?.name ?? '';
-  final values = {
-    for (final r in ref.watch(standingRecordsProvider).values) r.type: r.value,
-  };
-  // The total record adds the lifted weights; the board adds one-rep maxes.
-  final bench = values[RecordType.benchE1rm];
-  final squat = values[RecordType.squatE1rm];
-  final deadlift = values[RecordType.deadliftE1rm];
-  if (bench != null && squat != null && deadlift != null) {
-    values[RecordType.powerliftingTotal] = bench + squat + deadlift;
-  }
   return (
     name: (en: name, ko: name),
     // The app is behind the profile gate, so the fallbacks never show.
@@ -29,6 +19,9 @@ final myRankingProvider = Provider<RankingPerson>((ref) {
     ageGroup: profile?.ageGroup ?? AgeGroup.from25to29,
     tint: 0,
     outfit: ref.watch(wardrobeProvider).equipped,
-    values: values,
+    values: {
+      for (final r in ref.watch(standingRecordsProvider).values)
+        r.type: r.value,
+    },
   );
 });
