@@ -20,6 +20,7 @@ import 'package:horsepower/shared/neon_chip.dart';
 import 'package:horsepower/shared/panel_card.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:horsepower/shared/status_chip.dart';
+import 'package:horsepower/shared/target_muscles.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -376,6 +377,7 @@ class _CoachSectionState extends ConsumerState<CoachSection> {
             children: [
               for (final e in day.exercises) ...[
                 Text(_k(exerciseName(l, e.exerciseId)), style: t.labelLarge),
+                TargetMuscles(e.exerciseId),
                 Text(
                   _amount(l, e),
                   style: t.bodyMedium?.copyWith(color: AppColors.textMuted),

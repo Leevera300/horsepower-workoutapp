@@ -926,6 +926,22 @@
     }
   },
   "logUseLast": "Use",
+  "targetMuscles": "Target: {muscles}",
+  "@targetMuscles": {
+    "placeholders": {
+      "muscles": {
+        "type": "String"
+      }
+    }
+  },
+  "alsoMuscles": "Also: {muscles}",
+  "@alsoMuscles": {
+    "placeholders": {
+      "muscles": {
+        "type": "String"
+      }
+    }
+  },
   "logReplaceTitle": "Replace your workout?",
   "logReplaceBody": "The Log tab already has an unfinished workout. Starting this one removes it.",
   "logReplace": "Replace",
