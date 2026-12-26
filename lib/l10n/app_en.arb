@@ -740,15 +740,28 @@
   "medalsPaid": "Bought",
   "medalSpendNote": "Free medals are always spent first. Medals only change how your character looks, never your stats or ranking.",
   "medalBuyTitle": "Buy medals",
-  "medalPackSize": "{count} medals",
+  "medalPackSize": "{count} + {bonus} medals",
   "@medalPackSize": {
     "placeholders": {
       "count": {
         "type": "int",
         "format": "decimalPattern"
+      },
+      "bonus": {
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
+  "medalPackBonus": "{percent}% extra free",
+  "@medalPackBonus": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "medalReasonPackBonus": "Free bonus medals",
   "medalPackEnough": "Enough for this item",
   "medalItemShort": "{item} costs {price} medals. You need {count} more.",
   "@medalItemShort": {
@@ -766,20 +779,28 @@
       }
     }
   },
-  "medalBuyConfirmTitle": "Buy {count} medals?",
+  "medalBuyConfirmTitle": "Buy {count} + {bonus} medals?",
   "@medalBuyConfirmTitle": {
     "placeholders": {
       "count": {
         "type": "int",
         "format": "decimalPattern"
+      },
+      "bonus": {
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
-  "medalBuyConfirmBody": "Price: {price}.",
+  "medalBuyConfirmBody": "Price: {price}. The extra {bonus} are free.",
   "@medalBuyConfirmBody": {
     "placeholders": {
       "price": {
         "type": "String"
+      },
+      "bonus": {
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },

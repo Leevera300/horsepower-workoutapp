@@ -143,6 +143,7 @@ enum MedalReason {
   workoutDouble,
   adBonus,
   medalPurchase,
+  medalPackBonus,
   shopPurchase,
   reversal,
 }

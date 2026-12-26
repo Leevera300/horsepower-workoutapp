@@ -30,6 +30,7 @@ String _reason(
   MedalReason.adBonus => l.medalReasonAdBonus,
   MedalReason.medalPurchase =>
     params['kept'] == true ? l.medalReasonKept : l.medalReasonBought,
+  MedalReason.medalPackBonus => l.medalReasonPackBonus,
   MedalReason.shopPurchase => l.medalReasonUnlocked(
     itemName(l, params['itemId'] as String? ?? ''),
   ),

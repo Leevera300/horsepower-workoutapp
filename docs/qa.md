@@ -98,6 +98,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | CH-2 | Without enough medals the shop says how many are missing |
 | CH-3 | Medal history adds up to the balance |
 | CH-4 | With too few medals, Buy leads to the medal packs and back to the item; free medals are spent first |
+| CH-5 | Tapping the medal count on Home or Character opens the medal page |
 
 ### Coach
 

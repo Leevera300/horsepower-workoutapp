@@ -179,7 +179,10 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        MedalBalancePill(balance: medals),
+        MedalBalancePill(
+          balance: medals,
+          onTap: () => context.push('/medal-history'),
+        ),
       ],
     );
   }

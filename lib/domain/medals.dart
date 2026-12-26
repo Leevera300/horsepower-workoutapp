@@ -130,6 +130,7 @@ Map<(MedalReason, String), ({int net, String? workoutId})> heldAwards(
   for (final t in ledger) {
     if (t.reason == MedalReason.shopPurchase ||
         t.reason == MedalReason.medalPurchase ||
+        t.reason == MedalReason.medalPackBonus ||
         t.reason == MedalReason.adBonus) {
       continue;
     }
