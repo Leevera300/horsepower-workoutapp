@@ -395,6 +395,14 @@
   "rankingsTotal": "Total",
   "rankingsTotalE1rm": "Total est. 1RM",
   "rankingsNeedsAllLifts": "Needs all 3 lifts",
+  "rankingsMissingLifts": "Missing: {lifts}",
+  "@rankingsMissingLifts": {
+    "placeholders": {
+      "lifts": {
+        "type": "String"
+      }
+    }
+  },
   "rankingsAmong": "Ranked among: {group}",
   "@rankingsAmong": {
     "placeholders": {
@@ -621,6 +629,7 @@
   "summaryNoMedals": "No new medals. Workout medals count once a day.",
   "summaryNoPrs": "No new records",
   "summaryEstimate": "estimate",
+  "summaryTotalNote": "The Powerlifting Total adds your estimated one-rep maxes (1RM), not the weights you lifted.",
   "summaryNewDivision": "New division: {division}",
   "summaryDivisionChange": "Division: {division}",
   "medalReasonStreak": "7-day streak",
@@ -651,7 +660,7 @@
   "characterItemSunsetBackground": "Sunset Background",
   "characterItemNeonFrame": "Neon Frame",
   "characterItemGoldFrame": "Gold Frame",
-  "characterEmpty": "Empty",
+  "characterEmpty": "None",
   "characterUnequip": "Unequip",
   "characterSlotNothing": "You own nothing for this slot yet.",
   "characterGoShop": "Go to Shop",

@@ -3,6 +3,7 @@ import 'package:horsepower/features/log/input_limits.dart';
 import 'package:horsepower/features/log/log_draft.dart';
 import 'package:horsepower/l10n/app_localizations.dart';
 import 'package:horsepower/shared/units.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:horsepower/shared/workout_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,7 +57,11 @@ Future<bool> confirmChange(
         backgroundColor: AppColors.panelRaised,
         scrollable: true,
         title: Text(title),
-        content: Text(body),
+        content: Text(
+          Localizations.localeOf(context).languageCode == 'ko'
+              ? keepAll(body)
+              : body,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

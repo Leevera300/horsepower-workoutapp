@@ -35,6 +35,15 @@ void main() {
 
     // A wrong number is refused.
     await _tap(tester, 'bodyWeightLog');
+    // The old weight is selected, before and after a tap: typing replaces it.
+    TextSelection selection() => tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .textEditingValue
+        .selection;
+    const all = TextSelection(baseOffset: 0, extentOffset: 2);
+    expect(selection(), all);
+    await _tap(tester, 'bodyWeightField');
+    expect(selection(), all);
     await tester.enterText(find.byKey(const Key('bodyWeightField')), '9');
     await _tap(tester, 'bodyWeightSave');
     expect(find.text('Enter a number from 30 to 300'), findsOneWidget);

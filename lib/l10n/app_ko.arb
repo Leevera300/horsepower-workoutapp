@@ -307,6 +307,7 @@
   "rankingsTotal": "합계",
   "rankingsTotalE1rm": "합계 예상 1RM",
   "rankingsNeedsAllLifts": "3대 운동 기록 필요",
+  "rankingsMissingLifts": "필요한 기록: {lifts}",
   "rankingsAmong": "비교 대상: {group}",
   "@rankingsAmong": {
     "placeholders": {
@@ -506,6 +507,7 @@
   "summaryNoMedals": "새 메달이 없어요. 운동 메달은 하루에 한 번만 받을 수 있어요.",
   "summaryNoPrs": "새 기록 없음",
   "summaryEstimate": "추정",
+  "summaryTotalNote": "파워리프팅 합계는 들어 올린 무게가 아니라 예상 1RM을 더한 값이에요.",
   "summaryNewDivision": "새 디비전: {division}",
   "summaryDivisionChange": "디비전: {division}",
   "medalReasonStreak": "7일 연속 운동",
@@ -515,7 +517,7 @@
   "characterItemSunsetBackground": "노을 배경",
   "characterItemNeonFrame": "네온 프레임",
   "characterItemGoldFrame": "골드 프레임",
-  "characterEmpty": "비어 있음",
+  "characterEmpty": "없음",
   "characterUnequip": "해제",
   "characterSlotNothing": "이 부위에는 아직 보유한 아이템이 없어요.",
   "characterGoShop": "상점 가기",

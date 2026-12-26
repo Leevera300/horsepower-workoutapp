@@ -140,7 +140,7 @@ void main() {
     }
     // No shoes bought: plain ones, not bare feet.
     expect(find.text('Plain'), findsOneWidget);
-    expect(find.text('Empty'), findsNWidgets(5));
+    expect(find.text('None'), findsNWidgets(5));
     expect(_worn('shirt_iron'), findsOneWidget);
     expect(_worn('shorts_black'), findsOneWidget);
     expect(find.byKey(const Key('characterBackground')), findsNothing);
@@ -151,7 +151,7 @@ void main() {
     for (final t in ['캐릭터', '외형', '상점', '루키 디비전', '메달 구매 및 내역']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('비어 있음'), findsNWidgets(5));
+    expect(find.text('없음'), findsNWidgets(5));
   });
 
   testWidgets('buy, equip and see it in the preview', (tester) async {

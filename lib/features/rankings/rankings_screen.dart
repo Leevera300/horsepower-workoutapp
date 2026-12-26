@@ -13,8 +13,12 @@ import 'package:horsepower/shared/neon_frame.dart';
 import 'package:horsepower/shared/profile_labels.dart';
 import 'package:horsepower/shared/record_format.dart';
 import 'package:horsepower/shared/units.dart';
+import 'package:horsepower/shared/whole_words.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+
+String _keep(BuildContext context, String s) =>
+    Localizations.localeOf(context).languageCode == 'ko' ? keepAll(s) : s;
 
 String _categoryName(AppLocalizations l, RecordType t) => switch (t) {
   RecordType.benchE1rm => l.benchPress,
@@ -52,6 +56,13 @@ const List<RecordType> _categories = [
   RecordType.longestStreak,
   RecordType.longestRun,
   RecordType.mostWeeklyVolume,
+];
+
+/// What the total adds up.
+const List<RecordType> _lifts = [
+  RecordType.benchE1rm,
+  RecordType.squatE1rm,
+  RecordType.deadliftE1rm,
 ];
 
 const _rankAccent = Color(0xFFD99BFF);
@@ -102,7 +113,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
     km: l.units.km,
   );
 
-  void _open(RankRow row) {
+  void _open(RankingPerson person, {required bool isMe}) {
     final l = AppLocalizations.of(context);
     final group = [
       if (_gender case final g?) genderName(l, g),
@@ -115,10 +126,8 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.panel,
       builder: (_) => _PersonSheet(
-        row.person,
-        figure: row.isMe
-            ? ref.read(figureProvider)
-            : figureOf(row.person.gender),
+        person,
+        figure: isMe ? ref.read(figureProvider) : figureOf(person.gender),
         group: group.isEmpty ? l.rankingsAll : group,
         ranks: [
           for (final c in _categories)
@@ -126,9 +135,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
               final ranking = _rank(l, c);
               return (
                 category: c,
-                row: ranking.rows
-                    .where((r) => r.person == row.person)
-                    .firstOrNull,
+                row: ranking.rows.where((r) => r.person == person).firstOrNull,
                 total: ranking.total,
               );
             }(),
@@ -146,6 +153,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
     final category = _category;
     final ranking = _rank(l, category);
     final myValue = me.values[category];
+    final missing = _lifts.where((c) => me.values[c] == null);
     const gap = SizedBox(height: AppSpacing.md);
     return ColoredBox(
       key: const Key('rankings'),
@@ -161,7 +169,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                   const _Title(),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    l.rankingsSampleNote,
+                    _keep(context, l.rankingsSampleNote),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.textMuted),
@@ -219,9 +227,15 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                     rank: ranking.mine?.rank,
                     total: ranking.total,
                     category: _valueName(l, category),
-                    noRecord: category == RecordType.powerliftingTotal
+                    noRecord: category != RecordType.powerliftingTotal
+                        ? l.noRecordYet
+                        : missing.length == _lifts.length
                         ? l.rankingsNeedsAllLifts
-                        : l.noRecordYet,
+                        : l.rankingsMissingLifts(
+                            [for (final c in missing) _categoryName(l, c)]
+                                .join(', '),
+                          ),
+                    onTap: () => _open(me, isMe: true),
                     value: myValue == null
                         ? '–'
                         : formatRecordValue(l, category, myValue),
@@ -237,7 +251,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                 category: _valueName(l, category),
                 type: category,
                 rows: ranking.rows,
-                onTap: _open,
+                onTap: (row) => _open(row.person, isMe: row.isMe),
               ),
             ),
           ],
@@ -412,6 +426,7 @@ class _YourRank extends ConsumerWidget {
     required this.noRecord,
     required this.value,
     required this.division,
+    required this.onTap,
   });
 
   final MyRankStatus status;
@@ -425,6 +440,7 @@ class _YourRank extends ConsumerWidget {
   final String noRecord;
   final String value;
   final Division division;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -439,58 +455,79 @@ class _YourRank extends ConsumerWidget {
       alignment: a,
       child: Text(s, maxLines: 1, style: style),
     );
-    return NeonFrame(
-      accent: _rankAccent,
-      fill: const Color(0xFF2A1552),
-      radius: AppRadius.control,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: [
-            const ExcludeSemantics(
-              child: CustomPaint(size: Size(32, 26), painter: _CrownPainter()),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            _Avatar(
-              figure: ref.watch(figureProvider),
-              tint: _rankAccent,
-              size: 48,
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  line(l.rankingsYourRank, bold, Alignment.centerLeft),
-                  line(
-                    switch (status) {
-                      MyRankStatus.ranked =>
-                        '#${number.format(rank)} / ${number.format(total)}',
-                      MyRankStatus.noRecord => noRecord,
-                      MyRankStatus.outsideFilter => l.rankingsOutside,
-                    },
-                    t.bodyMedium,
-                    Alignment.centerLeft,
-                  ),
-                ],
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: NeonFrame(
+          key: const Key('rankingsMine'),
+          accent: _rankAccent,
+          fill: const Color(0xFF2A1552),
+          radius: AppRadius.control,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.md,
+                ),
+                child: Row(
+                  children: [
+                    const ExcludeSemantics(
+                      child: CustomPaint(
+                        size: Size(32, 26),
+                        painter: _CrownPainter(),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    _Avatar(
+                      figure: ref.watch(figureProvider),
+                      tint: _rankAccent,
+                      size: 48,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          line(l.rankingsYourRank, bold, Alignment.centerLeft),
+                          if (status == MyRankStatus.noRecord)
+                            WholeWords(
+                              Text(
+                                _keep(context, noRecord),
+                                style: t.bodyMedium,
+                              ),
+                            )
+                          else
+                            line(
+                              status == MyRankStatus.ranked
+                                  ? '#${number.format(rank)} / ${number.format(total)}'
+                                  : l.rankingsOutside,
+                              t.bodyMedium,
+                              Alignment.centerLeft,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    DivisionBadge(division, dimension: 40),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          line(category, t.bodyMedium, Alignment.centerRight),
+                          line(value, bold, Alignment.centerRight),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            DivisionBadge(division, dimension: 40),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  line(category, t.bodyMedium, Alignment.centerRight),
-                  line(value, bold, Alignment.centerRight),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -768,7 +805,7 @@ class _PersonSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              l.rankingsAmong(group),
+              _keep(context, l.rankingsAmong(group)),
               textAlign: TextAlign.center,
               style: muted,
             ),
@@ -780,13 +817,19 @@ class _PersonSheet extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
-                      Expanded(flex: 4, child: Text(_valueName(l, category))),
+                      Expanded(
+                        flex: 4,
+                        child: WholeWords(
+                          Text(_keep(context, _valueName(l, category))),
+                        ),
+                      ),
                       Expanded(
                         flex: 3,
                         child: Text(
-                          row == null
-                              ? '–'
-                              : formatRecordValue(l, category, row.value),
+                          switch (person.values[category]) {
+                            null => '–',
+                            final v => formatRecordValue(l, category, v),
+                          },
                           textAlign: TextAlign.end,
                           style: muted,
                         ),
