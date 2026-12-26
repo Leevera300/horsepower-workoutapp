@@ -53,14 +53,11 @@ class UnitsNotifier extends Notifier<Units> {
 
   @override
   Units build() =>
-      Units.values.asNameMap()[ref
-          .read(sharedPreferencesProvider)
-          .getString(_key)] ??
-      Units.metric;
+      Units.parse(ref.read(sharedPreferencesProvider).getString(_key) ?? '');
 
   Future<void> set(Units units) async {
     state = units;
-    await ref.read(sharedPreferencesProvider).setString(_key, units.name);
+    await ref.read(sharedPreferencesProvider).setString(_key, units.saved);
   }
 }
 

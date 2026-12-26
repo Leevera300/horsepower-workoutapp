@@ -725,11 +725,11 @@ void main() {
     await _type(tester, 'runDistance', '5');
     await _type(tester, 'runM', '25');
     final units = _container.read(unitsProvider.notifier);
-    await units.set(Units.kgMiles);
+    await units.set(const Units(miles: true));
     await tester.pumpAndSettle();
     expect(_field(tester, 'runDistance'), '3.11');
     expect(_text(tester, 'logPace'), '8:03 /mi');
-    await units.set(Units.poundsKm);
+    await units.set(const Units(pounds: true));
     await tester.pumpAndSettle();
     expect(_field(tester, 'runDistance'), '5');
     expect(_text(tester, 'logPace'), '5:00 /km');

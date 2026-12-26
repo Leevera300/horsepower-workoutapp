@@ -124,7 +124,7 @@ When a screen changes, change this list, `docs/qa.ko.md` and the check together.
 | # | Check |
 |---|---|
 | SE-1 | Language changes at once and is remembered |
-| SE-2 | Pounds and miles, each chosen on its own, change what is shown, not what is saved |
+| SE-2 | Pounds, miles and inches, each chosen on its own, change what is shown, not what is saved |
 | SE-3 | An edited profile shows in Character and Rankings |
 | SE-4 | Reset asks first, then empties the phone |
 

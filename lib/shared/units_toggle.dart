@@ -23,7 +23,8 @@ class UnitsToggle extends ConsumerWidget {
           // The same in every language.
           options: const [(false, 'kg'), (true, 'lb')],
           selected: units.pounds,
-          onChanged: (v) => set(Units.of(pounds: v, miles: units.miles)),
+          onChanged: (v) =>
+              set(Units(pounds: v, miles: units.miles, inches: units.inches)),
         ),
         const SizedBox(height: AppSpacing.md),
         Text(l.distance),
@@ -31,7 +32,17 @@ class UnitsToggle extends ConsumerWidget {
         SegmentedTabs<bool>(
           options: const [(false, 'km'), (true, 'mi')],
           selected: units.miles,
-          onChanged: (v) => set(Units.of(pounds: units.pounds, miles: v)),
+          onChanged: (v) =>
+              set(Units(pounds: units.pounds, miles: v, inches: units.inches)),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(l.height),
+        const SizedBox(height: AppSpacing.xs),
+        SegmentedTabs<bool>(
+          options: const [(false, 'cm'), (true, 'in')],
+          selected: units.inches,
+          onChanged: (v) =>
+              set(Units(pounds: units.pounds, miles: units.miles, inches: v)),
         ),
       ],
     );
